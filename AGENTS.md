@@ -1,0 +1,39 @@
+# LekhaPro: rules for the AI (read before every task)
+
+## What this is
+Offline Windows desktop accounting software for Indian small businesses.
+Tally-style keyboard-first workflow. Stack: Electron + React + TypeScript + Tailwind + SQLite (better-sqlite3) + Vitest.
+The owner is an accountant with NO coding knowledge. Explain everything in plain English. Never assume I know a technical term.
+
+## Money and numbers (never break these)
+1. All money is an INTEGER number of paise. Never use floating point for money.
+2. All quantities are INTEGER thousandths (qty_milli). 2.5 kg = 2500.
+3. Rupee display strings are made ONLY by the formatter in src/utils/formatters.ts.
+4. Rounding rule is written in docs/DECISIONS.md. Do not invent your own.
+
+## Accounting rules
+5. Every voucher must satisfy Total Debit == Total Credit, checked in code AND inside one database transaction.
+6. Posted vouchers are never physically deleted. Use cancel/void + audit log.
+7. All database writes go through the engine in electron/engine/*. The React screens must NEVER write data directly.
+8. No data in localStorage. SQLite only.
+9. Changing a posted voucher, ledger, or stock item writes an audit_log row.
+
+## Code habits
+10. Keep every file under 300 lines. If bigger, split it.
+11. One task at a time. Do not touch files outside the task. Do not "improve" other things.
+12. Do not add any new library without asking me first and explaining why.
+13. Every function in electron/engine/* must have a Vitest test.
+14. Before saying "done": run `npm run test` and `npm run build`, and report both results honestly. If something fails, say so. Never claim success you did not verify.
+
+## UI rules
+15. Keyboard-first: every screen must be fully usable without a mouse. Mouse must also work.
+16. Every report, list, voucher form, and master opens in its own TAB. The Home (dashboard) tab is pinned and never closes.
+17. Shortcuts are defined in ONE file: src/shortcuts/shortcutMap.ts. Never hard-code a key elsewhere.
+18. Follow Tally's field order and shortcut meanings unless docs/DECISIONS.md says otherwise.
+19. Do not use the Tally name or logo in the app.
+
+## At the end of every task, tell me
+- What you changed (plain English, 5 lines max)
+- Exactly what I should click to verify
+- Test results
+- A suggested one-line Git commit message
