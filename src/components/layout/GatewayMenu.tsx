@@ -1,0 +1,224 @@
+import React from 'react';
+import { useApp, AppView } from '../../context/AppContext';
+import { 
+  PlusCircle, 
+  Edit3, 
+  Receipt, 
+  BookOpen, 
+  FileSpreadsheet, 
+  BarChart3, 
+  Scale, 
+  Package, 
+  FileCheck, 
+  Database, 
+  SlidersHorizontal,
+  ChevronRight
+} from 'lucide-react';
+
+interface GatewayMenuItem {
+  keyChar: string;
+  beforeChar?: string;
+  char: string;
+  afterChar?: string;
+  title: string;
+  desc: string;
+  icon: any;
+  action: () => void;
+  active?: boolean;
+}
+
+export const GatewayMenu: React.FC = () => {
+  const { 
+    activeView, 
+    setActiveView, 
+    openVoucherModal, 
+    openMasterModal, 
+    handleBackup 
+  } = useApp();
+
+  const mastersItems: GatewayMenuItem[] = [
+    {
+      keyChar: 'C',
+      char: 'C',
+      afterChar: 'reate Master',
+      title: 'Create Master',
+      desc: 'Ledgers, Stock Items, Units',
+      icon: PlusCircle,
+      action: () => openMasterModal('ledger')
+    },
+    {
+      keyChar: 'A',
+      char: 'A',
+      afterChar: 'lter Masters',
+      title: 'Alter Masters',
+      desc: 'Edit Chart of Accounts',
+      icon: Edit3,
+      action: () => setActiveView('masters'),
+      active: activeView === 'masters'
+    }
+  ];
+
+  const transactionsItems: GatewayMenuItem[] = [
+    {
+      keyChar: 'V',
+      char: 'V',
+      afterChar: 'ouchers Entry',
+      title: 'Vouchers Entry',
+      desc: 'Sales, Purchase, Cash/Bank',
+      icon: Receipt,
+      action: () => openVoucherModal('Sales')
+    },
+    {
+      keyChar: 'D',
+      char: 'D',
+      afterChar: 'ay Book',
+      title: 'Day Book',
+      desc: 'Daily Chronological Log',
+      icon: BookOpen,
+      action: () => setActiveView('daybook'),
+      active: activeView === 'daybook'
+    }
+  ];
+
+  const reportsItems: GatewayMenuItem[] = [
+    {
+      keyChar: 'B',
+      char: 'B',
+      afterChar: 'alance Sheet',
+      title: 'Balance Sheet',
+      desc: 'Assets vs Liabilities & Capital',
+      icon: Scale,
+      action: () => setActiveView('balanceSheet'),
+      active: activeView === 'balanceSheet'
+    },
+    {
+      keyChar: 'P',
+      char: 'P',
+      afterChar: 'rofit & Loss',
+      title: 'Profit & Loss A/c',
+      desc: 'Trading & Net Income',
+      icon: BarChart3,
+      action: () => setActiveView('pnl'),
+      active: activeView === 'pnl'
+    },
+    {
+      keyChar: 'T',
+      char: 'T',
+      afterChar: 'rial Balance',
+      title: 'Trial Balance',
+      desc: 'Debit / Credit Verification',
+      icon: FileSpreadsheet,
+      action: () => setActiveView('trialBalance'),
+      active: activeView === 'trialBalance'
+    },
+    {
+      keyChar: 'S',
+      char: 'S',
+      afterChar: 'tock Summary',
+      title: 'Stock Summary',
+      desc: 'Inventory Qty & Valuation',
+      icon: Package,
+      action: () => setActiveView('stockSummary'),
+      active: activeView === 'stockSummary'
+    },
+    {
+      keyChar: 'G',
+      char: 'G',
+      afterChar: 'ST Summary',
+      title: 'GST Summary',
+      desc: 'GSTR-1 / 3B Tax Breakdown',
+      icon: FileCheck,
+      action: () => setActiveView('gstSummary'),
+      active: activeView === 'gstSummary'
+    }
+  ];
+
+  const utilitiesItems: GatewayMenuItem[] = [
+    {
+      keyChar: 'U',
+      char: 'U',
+      afterChar: 'tilities / XML',
+      title: 'Utilities / XML',
+      desc: 'Tally XML Import/Export',
+      icon: Database,
+      action: () => setActiveView('xmlMigration'),
+      active: activeView === 'xmlMigration'
+    },
+    {
+      keyChar: 'F',
+      char: 'F',
+      afterChar: '11 Add-ons',
+      title: 'F11 Add-ons',
+      desc: 'POS, WhatsApp, Columns',
+      icon: SlidersHorizontal,
+      action: () => setActiveView('plugins'),
+      active: activeView === 'plugins'
+    }
+  ];
+
+  const renderSection = (title: string, items: GatewayMenuItem[]) => (
+    <div className="mb-4">
+      <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#F7B500] border-b border-[#2C4F76] pb-1 mb-1 px-2 flex justify-between items-center">
+        <span>{title}</span>
+        <span className="text-[9px] text-slate-400 font-normal">Press Highlighted Key</span>
+      </div>
+      <div className="space-y-0.5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.keyChar}
+              onClick={item.action}
+              className={`w-full group text-left px-2.5 py-1.5 rounded transition flex items-center justify-between ${
+                item.active
+                  ? 'bg-[#F7B500] text-slate-950 font-bold shadow-md'
+                  : 'hover:bg-[#1C3E60] text-slate-200'
+              }`}
+            >
+              <div className="flex items-center space-x-2.5 min-w-0">
+                <Icon className={`w-3.5 h-3.5 shrink-0 ${item.active ? 'text-slate-950' : 'text-slate-400 group-hover:text-amber-400'}`} />
+                <div className="truncate">
+                  <div className="text-xs flex items-center leading-tight">
+                    {item.beforeChar && <span>{item.beforeChar}</span>}
+                    <span className={`font-mono font-extrabold ${item.active ? 'text-slate-950 underline' : 'text-[#F7B500] group-hover:text-amber-300'}`}>
+                      {item.char}
+                    </span>
+                    <span>{item.afterChar}</span>
+                  </div>
+                  <div className={`text-[10px] truncate leading-tight ${item.active ? 'text-slate-800' : 'text-slate-400'}`}>
+                    {item.desc}
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className={`w-3 h-3 shrink-0 transition-transform group-hover:translate-x-0.5 ${item.active ? 'text-slate-950' : 'text-slate-500'}`} />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="w-80 bg-[#102840] border-l border-[#2C4F76] flex flex-col select-none overflow-y-auto shrink-0 shadow-lg">
+      {/* Tally Gateway Header Box */}
+      <div className="bg-[#1B3A5B] p-3 border-b border-[#2C4F76] text-center shadow-inner">
+        <h2 className="text-sm font-bold text-white tracking-wide uppercase font-mono">
+          Gateway of LekhaPro
+        </h2>
+        <p className="text-[11px] text-amber-300 mt-0.5">TallyPrime Navigation Center</p>
+      </div>
+
+      <div className="p-2.5 flex-1 space-y-2">
+        {renderSection('Masters', mastersItems)}
+        {renderSection('Transactions', transactionsItems)}
+        {renderSection('Reports', reportsItems)}
+        {renderSection('Utilities & Plugins', utilitiesItems)}
+      </div>
+
+      {/* Gateway Footer hint */}
+      <div className="bg-[#0B1E32] p-2 border-t border-[#1C3E60] text-[10px] text-slate-400 text-center font-mono">
+        Navigation: Click or Press hotkey letter • <span className="text-amber-400 font-bold">Esc</span> to return
+      </div>
+    </div>
+  );
+};

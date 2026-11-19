@@ -1,0 +1,136 @@
+/**
+ * Utility functions for exact currency handling in Paise (avoiding floating point errors)
+ * and Indian Numbering System formatting (Lakhs, Crores).
+ */
+
+export function paiseToRupees(paise: number): number {
+  return (paise || 0) / 100;
+}
+
+export function rupeesToPaise(rupees: number | string): number {
+  if (typeof rupees === 'string') {
+    const cleaned = rupees.replace(/[^0-9.-]+/g, '');
+    const num = parseFloat(cleaned);
+    return isNaN(num) ? 0 : Math.round(num * 100);
+  }
+  return isNaN(rupees) ? 0 : Math.round(rupees * 100);
+}
+
+/**
+ * Formats paise into Indian Rupee format: e.g. 12345678 => "₹1,23,456.78"
+ */
+export function formatPaise(paise: number | undefined | null, includeSymbol: boolean = true): string {
+  if (paise === undefined || paise === null || isNaN(paise)) {
+    return includeSymbol ? '₹0.00' : '0.00';
+  }
+
+  const isNegative = paise < 0;
+  const absPaise = Math.abs(paise);
+  const rupees = Math.floor(absPaise / 100);
+  const fraction = absPaise % 100;
+
+  const fractionStr = fraction.toString().padStart(2, '0');
+
+  // Format integer part using Indian grouping: last 3 digits, then groups of 2
+  const rupeesStr = rupees.toString();
+  let formattedInteger = '';
+
+  if (rupeesStr.length <= 3) {
+    formattedInteger = rupeesStr;
+  } else {
+    const lastThree = rupeesStr.substring(rupeesStr.length - 3);
+    const rest = rupeesStr.substring(0, rupeesStr.length - 3);
+    // Group remaining into pairs of 2
+    const groupedRest = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    formattedInteger = groupedRest + ',' + lastThree;
+  }
+
+  const result = `${formattedInteger}.${fractionStr}`;
+  const prefix = isNegative ? '-' : '';
+  const symbol = includeSymbol ? '₹' : '';
+
+  return `${prefix}${symbol}${result}`;
+}
+
+/**
+ * Converts paise into Indian English words for invoices and vouchers
+ * e.g., 125050 => "Rupees One Thousand Two Hundred Fifty and Fifty Paise Only"
+ */
+export function numberToIndianWords(paise: number): string {
+  if (!paise || paise === 0) return 'Rupees Zero Only';
+
+  const absPaise = Math.abs(paise);
+  const rupees = Math.floor(absPaise / 100);
+  const paiseFrac = absPaise % 100;
+
+  const a = [
+    '', 'One ', 'Two ', 'Three ', 'Four ', 'Five ', 'Six ', 'Seven ', 'Eight ', 'Nine ',
+    'Ten ', 'Eleven ', 'Twelve ', 'Thirteen ', 'Fourteen ', 'Fifteen ', 'Sixteen ',
+    'Seventeen ', 'Eighteen ', 'Nineteen '
+  ];
+  const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+  function convertNumber(n: number): string {
+    if (n === 0) return '';
+    let str = '';
+
+    if (Math.floor(n / 10000000) > 0) {
+      str += convertNumber(Math.floor(n / 10000000)) + 'Crore ';
+      n %= 10000000;
+    }
+    if (Math.floor(n / 100000) > 0) {
+      str += convertNumber(Math.floor(n / 100000)) + 'Lakh ';
+      n %= 100000;
+    }
+    if (Math.floor(n / 1000) > 0) {
+      str += convertNumber(Math.floor(n / 1000)) + 'Thousand ';
+      n %= 1000;
+    }
+    if (Math.floor(n / 100) > 0) {
+      str += convertNumber(Math.floor(n / 100)) + 'Hundred ';
+      n %= 100;
+    }
+    if (n > 0) {
+      if (n < 20) {
+        str += a[n];
+      } else {
+        str += b[Math.floor(n / 10)] + ' ' + a[n % 10];
+      }
+    }
+    return str;
+  }
+
+  let words = 'Rupees ' + convertNumber(rupees).trim();
+  if (paiseFrac > 0) {
+    words += ' and ' + convertNumber(paiseFrac).trim() + ' Paise';
+  }
+  words += ' Only';
+  return words;
+}
+
+export function generateId(prefix: string = 'id'): string {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+}
+
+export function getTodayIsoString(): string {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function formatDateToDisplay(isoDateStr: string): string {
+  if (!isoDateStr) return '';
+  const parts = isoDateStr.split('-');
+  if (parts.length !== 3) return isoDateStr;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthIdx = parseInt(parts[1], 10) - 1;
+  const monthName = months[monthIdx] || parts[1];
+  return `${parseInt(parts[2], 10)}-${monthName}-${parts[0]}`;
+}
+
+export function extractStateCodeFromGstin(gstin: string): string {
+  if (!gstin || gstin.length < 2) return '';
+  return gstin.substring(0, 2);
+}

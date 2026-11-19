@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0A192F" />
+    <meta name="description" content="LekhaPro - Modern, 100% Offline Double-Entry Accounting, Inventory & GST Web App" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>LekhaPro — Double-Entry Accounting, Inventory & GST</title>
+  </head>
+  <body class="bg-[#0A192F] text-slate-100 font-sans antialiased overflow-hidden select-none">
+    <div id="root" class="h-screen w-screen flex flex-col"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Register offline service worker if supported
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(err => {
+            console.log('SW registration skipped:', err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>
