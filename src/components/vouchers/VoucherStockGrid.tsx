@@ -1,6 +1,6 @@
 import React from 'react';
 import { VoucherFormReturn } from './useVoucherForm';
-import { formatPaise, paiseToRupees, rupeesToPaise } from '../../utils/formatters';
+import { formatPaise, paiseToRupees, rupeesToPaise, parseQty, formatQty } from '../../utils/formatters';
 import { Plus, Trash2 } from 'lucide-react';
 
 interface VoucherStockGridProps {
@@ -144,9 +144,18 @@ export const VoucherStockGrid: React.FC<VoucherStockGridProps> = ({ form }) => {
                     <td className="py-2 px-2 text-right">
                       <input
                         type="number"
-                        min="1"
+                        step="any"
+                        min="0"
                         value={se.qty}
-                        onChange={(e) => handleUpdateStockEntry(idx, { qty: parseFloat(e.target.value) || 0 })}
+                        onChange={(e) => {
+                          const valStr = e.target.value;
+                          try {
+                            const qMilli = parseQty(valStr);
+                            handleUpdateStockEntry(idx, { qty: qMilli / 1000, qtyMilli: qMilli });
+                          } catch {
+                            // ignore negative/invalid
+                          }
+                        }}
                         className="w-16 bg-[#0A1828] border border-[#2C4F76] rounded px-1.5 py-0.5 text-right font-mono text-white"
                       />
                     </td>

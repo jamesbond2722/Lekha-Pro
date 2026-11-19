@@ -90,12 +90,15 @@ export interface StockItem {
   hsnCode: string;
   gstRatePercent: number; // 0, 5, 12, 18, 28
   openingQty: number;
+  openingQtyMilli?: number;
   openingRatePaise: number;
   openingValuePaise: number;
   currentQty: number;
+  currentQtyMilli?: number;
   standardSellingPricePaise: number;
   standardPurchasePricePaise: number;
   minStockLevel?: number;
+  minStockLevelMilli?: number;
 }
 
 export type VoucherType = 'Contra' | 'Payment' | 'Receipt' | 'Journal' | 'Sales' | 'Purchase';
@@ -115,6 +118,7 @@ export interface StockEntry {
   itemName: string;
   hsnCode: string;
   qty: number;
+  qtyMilli?: number;
   unitSymbol: string;
   ratePaise: number;
   amountPaise: number; // qty * ratePaise

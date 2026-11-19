@@ -114,9 +114,11 @@ export function useVoucherForm(
     const updated = [...stockEntries];
     const current = { ...updated[index], ...updates };
 
-    const qty = current.qty || 0;
+    const qtyMilli = updates.qtyMilli !== undefined ? updates.qtyMilli : Math.round((current.qty || 0) * 1000);
     const ratePaise = current.ratePaise || 0;
-    current.amountPaise = Math.round(qty * ratePaise);
+    current.qtyMilli = qtyMilli;
+    current.qty = qtyMilli / 1000;
+    current.amountPaise = Math.round((qtyMilli * ratePaise) / 1000);
 
     const tax = calculateGst(current.amountPaise, current.gstRatePercent, isInterState);
     current.cgstPaise = tax.cgstPaise;

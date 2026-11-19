@@ -134,3 +134,55 @@ export function extractStateCodeFromGstin(gstin: string): string {
   if (!gstin || gstin.length < 2) return '';
   return gstin.substring(0, 2);
 }
+
+/**
+ * Formats integer thousandths (qty_milli) to a clean human-readable quantity string.
+ * e.g., 2500 with decimalPlaces=2 => "2.50"
+ * e.g., 2500 with decimalPlaces=0 => "2.5"
+ * e.g., 10000 with decimalPlaces=0 => "10"
+ */
+export function formatQty(qtyMilli: number | undefined | null, decimalPlaces: number = 0): string {
+  if (qtyMilli === undefined || qtyMilli === null || isNaN(qtyMilli)) {
+    return (0).toFixed(decimalPlaces);
+  }
+
+  const standard = qtyMilli / 1000;
+  if (decimalPlaces > 0) {
+    return standard.toFixed(decimalPlaces);
+  }
+
+  return Number.isInteger(standard)
+    ? standard.toString()
+    : standard.toFixed(3).replace(/\.?0+$/, '');
+}
+
+/**
+ * Parses user input string into an INTEGER number of thousandths (qty_milli).
+ * 2.5 kg = 2500
+ * 10 pcs = 10000
+ * 0.001 = 1
+ * Negative throws an Error.
+ */
+export function parseQty(input: string | number): number {
+  if (typeof input === 'number') {
+    if (isNaN(input)) return 0;
+    if (input < 0) {
+      throw new Error('Quantity cannot be negative.');
+    }
+    return Math.round(input * 1000);
+  }
+
+  const str = (input || '').trim();
+  if (!str) return 0;
+
+  const match = str.match(/^[-+]?[0-9]*\.?[0-9]+/);
+  if (!match) return 0;
+
+  const num = parseFloat(match[0]);
+  if (isNaN(num)) return 0;
+  if (num < 0) {
+    throw new Error('Quantity cannot be negative.');
+  }
+
+  return Math.round(num * 1000);
+}

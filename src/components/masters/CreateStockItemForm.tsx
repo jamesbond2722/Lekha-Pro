@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StockItem } from '../../types';
-import { generateId, rupeesToPaise } from '../../utils/formatters';
+import { generateId, rupeesToPaise, parseQty } from '../../utils/formatters';
 import { Check } from 'lucide-react';
 
 interface CreateStockItemFormProps {
@@ -29,7 +29,8 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({ onSucc
     }
 
     const unit = units.find(u => u.id === unitId);
-    const qty = parseFloat(openingQty) || 0;
+    const qtyMilli = parseQty(openingQty);
+    const qty = qtyMilli / 1000;
     const purRatePaise = rupeesToPaise(purchaseRateRupees || 0);
     const sellRatePaise = rupeesToPaise(sellingRateRupees || 0);
 
@@ -43,9 +44,11 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({ onSucc
       hsnCode: hsnCode.trim() || '8471',
       gstRatePercent: gstRate,
       openingQty: qty,
+      openingQtyMilli: qtyMilli,
       openingRatePaise: purRatePaise,
-      openingValuePaise: Math.round(qty * purRatePaise),
+      openingValuePaise: Math.round((qtyMilli * purRatePaise) / 1000),
       currentQty: qty,
+      currentQtyMilli: qtyMilli,
       standardPurchasePricePaise: purRatePaise,
       standardSellingPricePaise: sellRatePaise
     };
