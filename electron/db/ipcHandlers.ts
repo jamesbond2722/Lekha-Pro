@@ -6,6 +6,14 @@ import {
   runInCompanyTransaction 
 } from './dbManager';
 import { executeNamedQuery } from './queries';
+import {
+  generateDayBookReport,
+  generateTrialBalanceReport,
+  generateProfitAndLossReport,
+  generateBalanceSheetReport,
+  generateStockSummaryReport,
+  generateGstSummaryReport
+} from '../engine/reports';
 
 export function registerDbIpcHandlers(): void {
   // 1. Open company database file (.lekha)
@@ -52,4 +60,53 @@ export function registerDbIpcHandlers(): void {
       }
     }
   );
+
+  // 5. Financial & Statutory Report Calculations
+  ipcMain.handle('reports:dayBook', async (_event, filter) => {
+    try {
+      return { success: true, data: generateDayBookReport(getCompanyDb(), filter) };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
+  ipcMain.handle('reports:trialBalance', async (_event, filter) => {
+    try {
+      return { success: true, data: generateTrialBalanceReport(getCompanyDb(), filter) };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
+  ipcMain.handle('reports:pnl', async (_event, filter) => {
+    try {
+      return { success: true, data: generateProfitAndLossReport(getCompanyDb(), filter) };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
+  ipcMain.handle('reports:balanceSheet', async (_event, filter) => {
+    try {
+      return { success: true, data: generateBalanceSheetReport(getCompanyDb(), filter) };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
+  ipcMain.handle('reports:stockSummary', async (_event, filter) => {
+    try {
+      return { success: true, data: generateStockSummaryReport(getCompanyDb(), filter) };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
+  ipcMain.handle('reports:gstSummary', async (_event, filter) => {
+    try {
+      return { success: true, data: generateGstSummaryReport(getCompanyDb(), filter) };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
 }

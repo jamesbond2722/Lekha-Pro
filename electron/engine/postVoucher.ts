@@ -48,30 +48,29 @@ export function postVoucher(
         throw new Error('Cancelled vouchers are immutable and cannot be edited.');
       }
 
-      // 2. Assign Next Consecutive Voucher Number (No Gaps)
+      // 2. Ensure voucher_type exists in voucher_types table
+      let vType = db.prepare(
+        'SELECT * FROM voucher_types WHERE id = ? OR name = ?'
+      ).get(input.voucherTypeId, input.voucherType) as {
+        id: string;
+        prefix: string | null;
+        suffix: string | null;
+        next_number: number;
+      } | undefined;
+
+      if (!vType) {
+        const newTypeId = input.voucherTypeId || `vtype_${input.voucherType.toLowerCase()}`;
+        db.prepare(`
+          INSERT INTO voucher_types (id, name, category, numbering_method, next_number, is_default)
+          VALUES (?, ?, ?, 'Auto', 1, 1)
+        `).run(newTypeId, input.voucherType, input.voucherType);
+
+        vType = { id: newTypeId, prefix: `${input.voucherType.slice(0, 4).toUpperCase()}/`, suffix: null, next_number: 1 };
+      }
+
+      // Assign Next Consecutive Voucher Number (No Gaps) if not provided
       let assignedNumber = input.voucherNumber;
       if (!assignedNumber) {
-        // Query voucher type
-        let vType = db.prepare(
-          'SELECT * FROM voucher_types WHERE id = ? OR name = ?'
-        ).get(input.voucherTypeId, input.voucherType) as {
-          id: string;
-          prefix: string | null;
-          suffix: string | null;
-          next_number: number;
-        } | undefined;
-
-        if (!vType) {
-          // Auto-create voucher type if missing
-          const newTypeId = input.voucherTypeId || `vtype_${input.voucherType.toLowerCase()}`;
-          db.prepare(`
-            INSERT INTO voucher_types (id, name, category, numbering_method, next_number, is_default)
-            VALUES (?, ?, ?, 'Auto', 1, 1)
-          `).run(newTypeId, input.voucherType, input.voucherType);
-
-          vType = { id: newTypeId, prefix: `${input.voucherType.slice(0, 4).toUpperCase()}/`, suffix: null, next_number: 1 };
-        }
-
         const num = vType.next_number || 1;
         const prefix = vType.prefix || '';
         const suffix = vType.suffix || '';
@@ -102,7 +101,7 @@ export function postVoucher(
           WHERE id = @id
         `).run({
           id: voucherId,
-          voucher_type_id: input.voucherTypeId,
+          voucher_type_id: vType.id,
           voucher_type: input.voucherType,
           date: input.date,
           reference_no: input.referenceNo ?? null,
@@ -132,7 +131,7 @@ export function postVoucher(
           )
         `).run({
           id: voucherId,
-          voucher_type_id: input.voucherTypeId,
+          voucher_type_id: vType.id,
           voucher_type: input.voucherType,
           voucher_number: assignedNumber,
           date: input.date,
