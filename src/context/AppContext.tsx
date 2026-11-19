@@ -37,6 +37,11 @@ export interface AppContextType {
   openTab: (view: AppView, customTitle?: string) => void;
   closeTab: (tabId: string) => void;
   switchTab: (tabId: string) => void;
+  nextTab: () => void;
+  previousTab: () => void;
+  closeActiveTab: () => void;
+  jumpToTabIndex: (index: number) => void;
+  jumpToHome: () => void;
 
   // View state
   activeView: AppView;
@@ -114,6 +119,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     openTab: ui.openTab,
     closeTab: ui.closeTab,
     switchTab: ui.switchTab,
+    nextTab: ui.nextTab,
+    previousTab: ui.previousTab,
+    closeActiveTab: ui.closeActiveTab,
+    jumpToTabIndex: ui.jumpToTabIndex,
+    jumpToHome: ui.jumpToHome,
 
     // UI state
     activeView: ui.activeView,

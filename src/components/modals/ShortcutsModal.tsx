@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
+import { getShortcutsByCategory } from '../../shortcuts/shortcutMap';
 import { Keyboard, X } from 'lucide-react';
 
 export const ShortcutsModal: React.FC = () => {
@@ -7,37 +8,10 @@ export const ShortcutsModal: React.FC = () => {
 
   if (!isShortcutsModalOpen) return null;
 
-  const functionKeys = [
-    { key: 'F2', desc: 'Date (Change voucher / reporting date)' },
-    { key: 'F4', desc: 'Contra (Bank deposit / withdrawal / inter-bank)' },
-    { key: 'F5', desc: 'Payment (Money paid out for vendor or expense)' },
-    { key: 'F6', desc: 'Receipt (Money received from client / income)' },
-    { key: 'F7', desc: 'Journal (Adjustment & depreciation entries)' },
-    { key: 'F8', desc: 'Sales (B2B / B2C Tax Invoice with Stock & GST)' },
-    { key: 'F9', desc: 'Purchase (Inward supply & stock addition)' },
-    { key: 'F11', desc: 'Features / Plugins (POS, WhatsApp, Columns)' },
-  ];
-
-  const globalShortcuts = [
-    { key: 'Alt + G', desc: 'Go To (Search any report, voucher, or ledger)' },
-    { key: 'Alt + C', desc: 'Create Master on the fly (Ledger / Stock Item)' },
-    { key: 'Ctrl + A', desc: 'Quick Save current voucher without extra clicks' },
-    { key: 'Esc', desc: 'Back to previous screen or close open popup' },
-    { key: '?', desc: 'Open this Keyboard Shortcuts Cheatsheet' },
-  ];
-
-  const gatewayLetters = [
-    { key: 'C', desc: 'Create Master' },
-    { key: 'A', desc: 'Alter Masters' },
-    { key: 'V', desc: 'Vouchers Entry' },
-    { key: 'D', desc: 'Day Book' },
-    { key: 'B', desc: 'Balance Sheet' },
-    { key: 'P', desc: 'Profit & Loss A/c' },
-    { key: 'T', desc: 'Trial Balance' },
-    { key: 'S', desc: 'Stock Summary' },
-    { key: 'G', desc: 'GST Summary' },
-    { key: 'U', desc: 'Utilities / Tally XML' },
-  ];
+  const tabShortcuts = getShortcutsByCategory('Tabs');
+  const functionKeys = getShortcutsByCategory('FunctionRibbon');
+  const globalShortcuts = getShortcutsByCategory('Global');
+  const gatewayLetters = getShortcutsByCategory('Gateway');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
@@ -46,7 +20,7 @@ export const ShortcutsModal: React.FC = () => {
           <div className="flex items-center space-x-2">
             <Keyboard className="w-5 h-5 text-[#F7B500]" />
             <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
-              TallyPrime Muscle-Memory Keyboard Shortcuts
+              Tally & Keyboard Shortcuts Cheatsheet
             </h2>
           </div>
           <button
@@ -58,6 +32,23 @@ export const ShortcutsModal: React.FC = () => {
         </div>
 
         <div className="p-4 overflow-y-auto space-y-4 text-xs">
+          {/* Workspace Tabs Navigation */}
+          <div>
+            <h3 className="font-mono font-bold uppercase text-sky-400 border-b border-[#2C4F76] pb-1 mb-2">
+              Workspace Tab Navigation (Ctrl + Tab / Alt + 1..9)
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {tabShortcuts.map((item) => (
+                <div key={item.id} className="flex items-center justify-between bg-[#0B1A2C] p-2 rounded border border-[#203F64]">
+                  <kbd className="bg-[#153457] text-sky-300 font-mono font-bold px-2 py-0.5 rounded border border-[#2C4F76]">
+                    {item.keyCombo}
+                  </kbd>
+                  <span className="text-slate-300 ml-2 text-right">{item.description}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Function keys */}
           <div>
             <h3 className="font-mono font-bold uppercase text-[#F7B500] border-b border-[#2C4F76] pb-1 mb-2">
@@ -65,11 +56,11 @@ export const ShortcutsModal: React.FC = () => {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {functionKeys.map((item) => (
-                <div key={item.key} className="flex items-center justify-between bg-[#0B1A2C] p-2 rounded border border-[#203F64]">
+                <div key={item.id} className="flex items-center justify-between bg-[#0B1A2C] p-2 rounded border border-[#203F64]">
                   <kbd className="bg-[#153457] text-[#F7B500] font-mono font-bold px-2 py-0.5 rounded border border-[#2C4F76]">
-                    {item.key}
+                    {item.keyCombo}
                   </kbd>
-                  <span className="text-slate-300 ml-2 text-right">{item.desc}</span>
+                  <span className="text-slate-300 ml-2 text-right">{item.description}</span>
                 </div>
               ))}
             </div>
@@ -82,11 +73,11 @@ export const ShortcutsModal: React.FC = () => {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {globalShortcuts.map((item) => (
-                <div key={item.key} className="flex items-center justify-between bg-[#0B1A2C] p-2 rounded border border-[#203F64]">
+                <div key={item.id} className="flex items-center justify-between bg-[#0B1A2C] p-2 rounded border border-[#203F64]">
                   <kbd className="bg-[#153457] text-emerald-400 font-mono font-bold px-2 py-0.5 rounded border border-[#2C4F76]">
-                    {item.key}
+                    {item.keyCombo}
                   </kbd>
-                  <span className="text-slate-300 ml-2 text-right">{item.desc}</span>
+                  <span className="text-slate-300 ml-2 text-right">{item.description}</span>
                 </div>
               ))}
             </div>
@@ -95,23 +86,19 @@ export const ShortcutsModal: React.FC = () => {
           {/* Gateway Hotkeys */}
           <div>
             <h3 className="font-mono font-bold uppercase text-amber-300 border-b border-[#2C4F76] pb-1 mb-2">
-              Gateway of LekhaPro Letter Hotkeys (Press anytime on dashboard)
+              Gateway Letter Hotkeys (Press anytime on dashboard)
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {gatewayLetters.map((item) => (
-                <div key={item.key} className="flex items-center justify-between bg-[#0B1A2C] p-2 rounded border border-[#203F64]">
-                  <kbd className="bg-[#F7B500] text-slate-950 font-mono font-extrabold px-2 py-0.5 rounded">
-                    {item.key}
+                <div key={item.id} className="flex items-center justify-between bg-[#0B1A2C] p-2 rounded border border-[#203F64]">
+                  <kbd className="bg-[#153457] text-amber-400 font-mono font-bold px-2 py-0.5 rounded border border-[#2C4F76]">
+                    {item.keyCombo}
                   </kbd>
-                  <span className="text-slate-300 ml-2 truncate">{item.desc}</span>
+                  <span className="text-slate-300 ml-2 text-right">{item.label}</span>
                 </div>
               ))}
             </div>
           </div>
-        </div>
-
-        <div className="bg-[#0B1E32] px-4 py-2 border-t border-[#1C3E60] text-center font-mono text-[11px] text-slate-400">
-          Press <span className="text-amber-400 font-bold">Esc</span> to dismiss cheatsheet
         </div>
       </div>
     </div>

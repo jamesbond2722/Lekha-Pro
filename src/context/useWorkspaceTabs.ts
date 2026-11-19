@@ -61,14 +61,12 @@ export function useWorkspaceTabs() {
   };
 
   const closeTab = (tabId: string) => {
-    // Pinned Home tab cannot be closed
     if (tabId === 'home') return;
 
     const remainingTabs = tabs.filter((t) => t.id !== tabId);
     const updatedHistory = tabHistory.filter((id) => id !== tabId);
 
     if (activeTabId === tabId) {
-      // Find the most recent active tab that is still open
       let nextActiveId = 'home';
       for (let i = updatedHistory.length - 1; i >= 0; i--) {
         const histId = updatedHistory[i];
@@ -91,6 +89,34 @@ export function useWorkspaceTabs() {
     }
   };
 
+  const nextTab = () => {
+    if (tabs.length <= 1) return;
+    const currentIndex = tabs.findIndex((t) => t.id === activeTabId);
+    const nextIndex = (currentIndex + 1) % tabs.length;
+    switchTab(tabs[nextIndex].id);
+  };
+
+  const previousTab = () => {
+    if (tabs.length <= 1) return;
+    const currentIndex = tabs.findIndex((t) => t.id === activeTabId);
+    const prevIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    switchTab(tabs[prevIndex].id);
+  };
+
+  const closeActiveTab = () => {
+    closeTab(activeTabId);
+  };
+
+  const jumpToTabIndex = (index: number) => {
+    if (index >= 0 && index < tabs.length) {
+      switchTab(tabs[index].id);
+    }
+  };
+
+  const jumpToHome = () => {
+    switchTab('home');
+  };
+
   return {
     tabs,
     activeTabId,
@@ -99,6 +125,11 @@ export function useWorkspaceTabs() {
     openTab,
     closeTab,
     switchTab,
+    nextTab,
+    previousTab,
+    closeActiveTab,
+    jumpToTabIndex,
+    jumpToHome,
     setActiveView: openTab
   };
 }

@@ -63,6 +63,11 @@ export function useUIState() {
     openTab: workspaceTabs.openTab,
     closeTab: workspaceTabs.closeTab,
     switchTab: workspaceTabs.switchTab,
+    nextTab: workspaceTabs.nextTab,
+    previousTab: workspaceTabs.previousTab,
+    closeActiveTab: workspaceTabs.closeActiveTab,
+    jumpToTabIndex: workspaceTabs.jumpToTabIndex,
+    jumpToHome: workspaceTabs.jumpToHome,
     setActiveView: workspaceTabs.setActiveView,
 
     isVisualMode,
