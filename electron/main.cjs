@@ -2,6 +2,26 @@ const { app, BrowserWindow, ipcMain, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
+// Enable seamless TypeScript module loading in main process
+try {
+  const esbuild = require('esbuild');
+  require.extensions['.ts'] = function(module, filename) {
+    const content = fs.readFileSync(filename, 'utf8');
+    const { code } = esbuild.transformSync(content, { loader: 'ts', format: 'cjs', target: 'node20' });
+    module._compile(code, filename);
+  };
+} catch (e) {
+  console.warn('esbuild loader setup note:', e.message);
+}
+
+// Register SQLite Database IPC handlers
+try {
+  const { registerDbIpcHandlers } = require('./db/ipcHandlers.ts');
+  registerDbIpcHandlers();
+} catch (dbErr) {
+  console.error('Failed to register DB IPC handlers:', dbErr);
+}
+
 let mainWindow = null;
 
 function createWindow() {
