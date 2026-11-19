@@ -11,10 +11,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
 // Narrow, typed SQLite Database API (No raw SQL strings)
 contextBridge.exposeInMainWorld('lekhaDb', {
+  getDefaultCompanyPath: () => ipcRenderer.invoke('db:getDefaultCompanyPath'),
   openCompany: (filePath) => ipcRenderer.invoke('db:openCompany', filePath),
   closeCompany: () => ipcRenderer.invoke('db:closeCompany'),
   query: (queryName, params) => ipcRenderer.invoke('db:query', { queryName, params }),
   runInTransaction: (operations) => ipcRenderer.invoke('db:runInTransaction', operations),
+  postVoucher: (voucherInput) => ipcRenderer.invoke('engine:postVoucher', voucherInput),
+  cancelVoucher: (voucherId, reason, performedBy) => ipcRenderer.invoke('engine:cancelVoucher', { voucherId, reason, performedBy }),
   reports: {
     dayBook: (filter) => ipcRenderer.invoke('reports:dayBook', filter),
     trialBalance: (filter) => ipcRenderer.invoke('reports:trialBalance', filter),

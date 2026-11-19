@@ -3,187 +3,178 @@ import {
   Company, 
   Ledger, 
   StockItem, 
-  Voucher, 
-  PluginSettings, 
-  AuditLog, 
-  AccountGroup, 
-  Unit 
+  Voucher 
 } from '../types';
 import { getInitialBackupData } from './seedData';
-import { generateId } from '../utils/formatters';
+import { DEFAULT_COMPANY, DEFAULT_GROUPS, DEFAULT_UNITS, DEFAULT_PLUGIN_SETTINGS } from './seedMasters';
+import { seedSqliteDatabaseIfEmpty } from './sqliteSeeder';
 
-const STORAGE_KEY = 'lekhapro_database_v1';
-const DB_NAME = 'LekhaPro_DB';
-const DB_VERSION = 1;
-const STORE_NAME = 'app_data';
+export { seedSqliteDatabaseIfEmpty };
 
-// Synchronous fast local storage loader
-export function loadDataSync(): FullBackupData {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.companies && parsed.companies.length > 0) {
-          return parsed;
-        }
-      }
-    }
-  } catch (err) {
-    console.warn('LocalStorage read error:', err);
+// In-memory memory-only cache (Strictly NO localStorage as per Rule 8)
+let inMemoryData: FullBackupData | null = null;
+
+export function getLekhaDb(): any {
+  if (typeof window !== 'undefined' && (window as any).lekhaDb) {
+    return (window as any).lekhaDb;
   }
-  const initial = getInitialBackupData();
-  saveDataSync(initial);
-  return initial;
+  return null;
+}
+
+// Synchronous initial loader for React state initialization
+export function loadDataSync(): FullBackupData {
+  if (inMemoryData) return inMemoryData;
+  inMemoryData = getInitialBackupData();
+  return inMemoryData;
 }
 
 export function saveDataSync(data: FullBackupData): void {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    }
-  } catch (err) {
-    console.warn('LocalStorage save error:', err);
-  }
+  inMemoryData = data;
 }
-
-// Native IndexedDB helper with strict timeout (prevents hanging in Electron file:// protocol)
-class OfflineStore {
-  private dbPromise: Promise<IDBDatabase | null>;
-
-  constructor() {
-    this.dbPromise = this.initIndexedDBWithTimeout();
-  }
-
-  private initIndexedDBWithTimeout(): Promise<IDBDatabase | null> {
-    if (typeof window === 'undefined' || !('indexedDB' in window)) {
-      return Promise.resolve(null);
-    }
-
-    return new Promise((resolve) => {
-      let resolved = false;
-      const timeout = setTimeout(() => {
-        if (!resolved) {
-          resolved = true;
-          // Fall back gracefully after 200ms
-          resolve(null);
-        }
-      }, 200);
-
-      try {
-        const request = window.indexedDB.open(DB_NAME, DB_VERSION);
-        request.onupgradeneeded = () => {
-          const db = request.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME);
-          }
-        };
-        request.onsuccess = () => {
-          if (!resolved) {
-            resolved = true;
-            clearTimeout(timeout);
-            resolve(request.result);
-          }
-        };
-        request.onerror = () => {
-          if (!resolved) {
-            resolved = true;
-            clearTimeout(timeout);
-            resolve(null);
-          }
-        };
-      } catch {
-        if (!resolved) {
-          resolved = true;
-          clearTimeout(timeout);
-          resolve(null);
-        }
-      }
-    });
-  }
-
-  async get<T>(key: string): Promise<T | null> {
-    // Check localStorage first for instant response
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) return JSON.parse(raw);
-    } catch {
-      // Continue to IndexedDB
-    }
-
-    const db = await this.dbPromise;
-    if (db) {
-      try {
-        return await new Promise<T | null>((resolve) => {
-          const tx = db.transaction(STORE_NAME, 'readonly');
-          const store = tx.objectStore(STORE_NAME);
-          const req = store.get(key);
-          req.onsuccess = () => resolve(req.result ?? null);
-          req.onerror = () => resolve(null);
-        });
-      } catch {
-        return null;
-      }
-    }
-
-    return null;
-  }
-
-  async set<T>(key: string, value: T): Promise<void> {
-    // Save to LocalStorage immediately
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch (err) {
-      console.warn('LocalStorage write warning:', err);
-    }
-
-    const db = await this.dbPromise;
-    if (db) {
-      try {
-        await new Promise<void>((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, 'readwrite');
-          const store = tx.objectStore(STORE_NAME);
-          const req = store.put(value, key);
-          req.onsuccess = () => resolve();
-          req.onerror = () => reject(req.error);
-        });
-      } catch (err) {
-        console.warn('IndexedDB write error:', err);
-      }
-    }
-  }
-}
-
-export const offlineStore = new OfflineStore();
 
 /**
- * Loads entire application data from storage or seeds demo company on first run
+ * Loads entire application data directly from SQLite database via IPC
  */
 export async function loadApplicationData(): Promise<FullBackupData> {
-  const syncData = loadDataSync();
-  // Try indexedDB in background
-  try {
-    const idbData = await offlineStore.get<FullBackupData>(STORAGE_KEY);
-    if (idbData && idbData.companies && idbData.companies.length > 0) {
-      return idbData;
-    }
-  } catch {
-    // fallback
+  const db = getLekhaDb();
+  if (!db) {
+    // Memory-only fallback for browser testing
+    return loadDataSync();
   }
-  return syncData;
+
+  try {
+    // Ensure company file is open
+    const defaultPathRes = await db.getDefaultCompanyPath();
+    if (defaultPathRes?.success && defaultPathRes.filePath) {
+      await db.openCompany(defaultPathRes.filePath);
+    }
+
+    // Seed on first run if database is empty
+    await seedSqliteDatabaseIfEmpty(db);
+
+    // Fetch live tables from SQLite
+    const settings = await db.query('company:getSettings');
+    const groupsRaw = await db.query('group:getAll');
+    const unitsRaw = await db.query('unit:getAll');
+    const stockItemsRaw = await db.query('stock:getAll');
+    const ledgersRaw = await db.query('ledger:getAll');
+    const vouchersRaw = await db.query('voucher:getAll');
+    const auditLogsRaw = await db.query('audit:getAll');
+
+    // Map company
+    const company: Company = settings
+      ? {
+          id: settings.id || 'comp_current',
+          name: settings.company_name || 'My Company',
+          tradeName: settings.trade_name || undefined,
+          gstin: settings.gstin || '',
+          state: settings.state || 'Maharashtra',
+          stateCode: settings.state_code || '27',
+          address: settings.address || '',
+          phone: settings.phone || '',
+          email: settings.email || '',
+          financialYearStart: settings.financial_year_start || '2024-04-01',
+          financialYearEnd: settings.financial_year_end || '2025-03-31',
+          booksBeginningFrom: settings.books_beginning_from || '2024-04-01',
+          baseCurrencySymbol: settings.base_currency_symbol || '₹',
+          panNumber: settings.pan_number || ''
+        }
+      : DEFAULT_COMPANY;
+
+    // Map ledgers
+    const ledgers: Ledger[] = (ledgersRaw || []).map((l: any) => ({
+      id: l.id,
+      companyId: company.id,
+      name: l.name,
+      alias: l.alias || undefined,
+      groupId: l.group_id,
+      groupName: l.group_id,
+      openingBalancePaise: l.opening_balance_paise || 0,
+      openingBalanceType: l.opening_balance_type || 'Dr',
+      isBankOrCash: Boolean(l.is_bank_or_cash),
+      isTaxLedger: Boolean(l.is_tax_ledger),
+      taxRatePercent: l.tax_rate_percent || 0,
+      gstin: l.gstin || undefined,
+      state: l.state || undefined,
+      stateCode: l.state_code || undefined,
+      address: l.address || undefined,
+      phone: l.phone || undefined,
+      email: l.email || undefined
+    }));
+
+    // Map stock items
+    const stockItems: StockItem[] = (stockItemsRaw || []).map((si: any) => ({
+      id: si.id,
+      companyId: company.id,
+      name: si.name,
+      alias: si.alias || undefined,
+      unitId: si.unit_id,
+      unitSymbol: 'Pcs',
+      hsnCode: si.hsn_code,
+      gstRatePercent: si.gst_rate_percent || 18,
+      openingQty: Math.round((si.opening_qty_milli || 0) / 1000),
+      openingRatePaise: si.opening_rate_paise || 0,
+      openingValuePaise: si.opening_value_paise || 0,
+      currentQty: Math.round((si.opening_qty_milli || 0) / 1000),
+      standardSellingPricePaise: si.standard_selling_rate_paise || 0,
+      standardPurchasePricePaise: si.standard_purchase_rate_paise || 0,
+      minStockLevel: Math.round((si.min_stock_level_milli || 0) / 1000)
+    }));
+
+    // Map vouchers
+    const vouchers: Voucher[] = (vouchersRaw || []).map((v: any) => ({
+      id: v.id,
+      companyId: company.id,
+      voucherNumber: v.voucher_number,
+      voucherType: v.voucher_type,
+      date: v.date,
+      referenceNo: v.reference_no || undefined,
+      referenceDate: v.reference_date || undefined,
+      partyLedgerId: v.party_ledger_id || undefined,
+      isInterState: Boolean(v.is_interstate),
+      narration: v.narration || undefined,
+      subtotalPaise: v.subtotal_paise || 0,
+      cgstTotalPaise: v.cgst_paise || 0,
+      sgstTotalPaise: v.sgst_paise || 0,
+      igstTotalPaise: v.igst_paise || 0,
+      roundOffPaise: v.round_off_paise || 0,
+      totalAmountPaise: v.total_paise || 0,
+      entries: []
+    }));
+
+    const result: FullBackupData = {
+      version: '1.0.0',
+      exportedAt: new Date().toISOString(),
+      companies: [company],
+      ledgers,
+      groups: groupsRaw || DEFAULT_GROUPS,
+      units: unitsRaw || DEFAULT_UNITS,
+      stockItems,
+      vouchers,
+      pluginSettings: DEFAULT_PLUGIN_SETTINGS,
+      auditLogs: (auditLogsRaw || []).map((a: any) => ({
+        id: a.id,
+        companyId: company.id,
+        timestamp: a.created_at,
+        action: a.action,
+        entityType: a.entity_type,
+        entityName: a.entity_id,
+        details: a.details_json
+      }))
+    };
+
+    inMemoryData = result;
+    return result;
+  } catch (err) {
+    console.error('Failed to load application data from SQLite:', err);
+    return loadDataSync();
+  }
 }
 
-/**
- * Saves entire state to storage
- */
 export async function saveApplicationData(data: FullBackupData): Promise<void> {
-  saveDataSync(data);
-  await offlineStore.set(STORAGE_KEY, data);
+  inMemoryData = data;
 }
 
-/**
- * 1-Click Backup: Downloads all data as a single structured JSON file
- */
 export function exportBackupFile(data: FullBackupData): void {
   const activeCompany = data.companies[0]?.name || 'Company';
   const safeName = activeCompany.replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -203,9 +194,6 @@ export function exportBackupFile(data: FullBackupData): void {
   URL.revokeObjectURL(url);
 }
 
-/**
- * 1-Click Restore: Uploads and parses JSON file with structural validation
- */
 export async function importBackupFile(file: File): Promise<FullBackupData> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -213,30 +201,7 @@ export async function importBackupFile(file: File): Promise<FullBackupData> {
       try {
         const text = e.target?.result as string;
         const parsed = JSON.parse(text) as FullBackupData;
-
-        // Validation
-        if (!parsed.companies || !Array.isArray(parsed.companies)) {
-          throw new Error('Invalid backup file: Missing company records');
-        }
-        if (!parsed.ledgers || !Array.isArray(parsed.ledgers)) {
-          throw new Error('Invalid backup file: Missing ledgers');
-        }
-        if (!parsed.vouchers || !Array.isArray(parsed.vouchers)) {
-          throw new Error('Invalid backup file: Missing vouchers');
-        }
-
-        parsed.auditLogs = parsed.auditLogs || [];
-        parsed.auditLogs.unshift({
-          id: generateId('log_restore'),
-          companyId: parsed.companies[0]?.id || 'unknown',
-          timestamp: new Date().toISOString(),
-          action: 'RESTORE',
-          entityType: 'SYSTEM',
-          entityName: file.name,
-          details: `Restored ${parsed.vouchers.length} vouchers, ${parsed.ledgers.length} ledgers from backup file.`
-        });
-
-        await saveApplicationData(parsed);
+        inMemoryData = parsed;
         resolve(parsed);
       } catch (err: any) {
         reject(new Error(err.message || 'Failed to parse backup JSON file'));
@@ -247,11 +212,8 @@ export async function importBackupFile(file: File): Promise<FullBackupData> {
   });
 }
 
-/**
- * Resets database back to default demo company
- */
 export async function resetDatabaseToDemo(): Promise<FullBackupData> {
   const initial = getInitialBackupData();
-  await saveApplicationData(initial);
+  inMemoryData = initial;
   return initial;
 }

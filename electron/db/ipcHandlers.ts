@@ -1,4 +1,5 @@
-import { ipcMain } from 'electron';
+import { ipcMain, app } from 'electron';
+import * as path from 'path';
 import { 
   openCompanyDatabase, 
   closeCompanyDatabase, 
@@ -14,8 +15,20 @@ import {
   generateStockSummaryReport,
   generateGstSummaryReport
 } from '../engine/reports';
+import { postVoucher, cancelVoucher } from '../engine/postVoucher';
 
 export function registerDbIpcHandlers(): void {
+  // 0. Get standard local company path
+  ipcMain.handle('db:getDefaultCompanyPath', async () => {
+    try {
+      const userData = app.getPath('userData');
+      const companyPath = path.join(userData, 'companies', 'Apex_Infotech_Solutions.lekha');
+      return { success: true, filePath: companyPath };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
   // 1. Open company database file (.lekha)
   ipcMain.handle('db:openCompany', async (_event, filePath: string) => {
     try {
@@ -105,6 +118,27 @@ export function registerDbIpcHandlers(): void {
   ipcMain.handle('reports:gstSummary', async (_event, filter) => {
     try {
       return { success: true, data: generateGstSummaryReport(getCompanyDb(), filter) };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
+  // 6. Engine Posting & Cancellation (Rule 7: Writes must go through the engine)
+  ipcMain.handle('engine:postVoucher', async (_event, voucherInput) => {
+    try {
+      const db = getCompanyDb();
+      const res = postVoucher(db, voucherInput);
+      return res;
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
+  ipcMain.handle('engine:cancelVoucher', async (_event, payload: { voucherId: string; reason: string; performedBy?: string }) => {
+    try {
+      const db = getCompanyDb();
+      const res = cancelVoucher(db, payload.voucherId, payload.reason, payload.performedBy);
+      return res;
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }

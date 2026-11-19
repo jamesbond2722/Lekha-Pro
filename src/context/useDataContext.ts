@@ -12,7 +12,6 @@ import {
 } from '../types';
 import { 
   loadApplicationData, 
-  saveApplicationData, 
   loadDataSync,
   exportBackupFile, 
   importBackupFile, 
@@ -20,17 +19,30 @@ import {
 } from '../services/storage';
 import { generateId } from '../utils/formatters';
 import { UIStateReturn } from './useUIState';
+import { 
+  syncVoucherToDb, 
+  syncCancelVoucherToDb, 
+  syncLedgerToDb, 
+  syncStockItemToDb, 
+  syncCompanyToDb 
+} from './dbSync';
 
 export function useDataContext(uiState: UIStateReturn) {
   const [data, setData] = useState<FullBackupData>(() => loadDataSync());
   const [loading, setLoading] = useState<boolean>(false);
 
+  const refreshData = async () => {
+    try {
+      setLoading(true);
+      const loaded = await loadApplicationData();
+      if (loaded) setData(loaded);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    loadApplicationData().then((loadedData) => {
-      if (loadedData) {
-        setData(loadedData);
-      }
-    }).catch(() => {});
+    refreshData();
   }, []);
 
   const activeCompany = data?.companies[0] || null;
@@ -52,14 +64,13 @@ export function useDataContext(uiState: UIStateReturn) {
   };
   const auditLogs = data?.auditLogs || [];
 
-  const updateStateAndPersist = async (newData: FullBackupData) => {
-    setData(newData);
-    await saveApplicationData(newData);
-  };
-
   const saveVoucher = async (vch: Voucher) => {
     if (!data) return;
 
+    // 1. Sync through engine to SQLite (Rule 7)
+    await syncVoucherToDb(vch);
+
+    // 2. Refresh local state
     const existingIndex = data.vouchers.findIndex(v => v.id === vch.id);
     let updatedVouchers: Voucher[];
 
@@ -96,22 +107,24 @@ export function useDataContext(uiState: UIStateReturn) {
       details: `${vch.voucherType} for ${vch.totalAmountPaise / 100} to ${vch.partyName || 'Ledgers'}`
     };
 
-    const newData: FullBackupData = {
+    setData({
       ...data,
       vouchers: updatedVouchers,
       stockItems: updatedStockItems,
       auditLogs: [log, ...data.auditLogs]
-    };
+    });
 
-    await updateStateAndPersist(newData);
     uiState.closeVoucherModal();
   };
 
   const deleteVoucher = async (id: string) => {
     if (!data) return;
     const vch = data.vouchers.find(v => v.id === id);
-    const updatedVouchers = data.vouchers.filter(v => v.id !== id);
 
+    // Cancel in SQLite (Rule 6)
+    await syncCancelVoucherToDb(id, 'User cancelled voucher');
+
+    const updatedVouchers = data.vouchers.filter(v => v.id !== id);
     const log: AuditLog = {
       id: generateId('log'),
       companyId: activeCompany?.id || '',
@@ -119,20 +132,22 @@ export function useDataContext(uiState: UIStateReturn) {
       action: 'DELETE',
       entityType: 'VOUCHER',
       entityName: vch ? `${vch.voucherType} ${vch.voucherNumber}` : id,
-      details: 'Voucher deleted'
+      details: 'Voucher cancelled'
     };
 
-    const newData: FullBackupData = {
+    setData({
       ...data,
       vouchers: updatedVouchers,
       auditLogs: [log, ...data.auditLogs]
-    };
-
-    await updateStateAndPersist(newData);
+    });
   };
 
   const saveLedger = async (ledger: Ledger) => {
     if (!data) return;
+
+    // Sync to SQLite
+    await syncLedgerToDb(ledger);
+
     const existingIndex = data.ledgers.findIndex(l => l.id === ledger.id);
     let updatedLedgers: Ledger[];
 
@@ -153,18 +168,21 @@ export function useDataContext(uiState: UIStateReturn) {
       details: `Group: ${ledger.groupName || ledger.groupId}`
     };
 
-    const newData: FullBackupData = {
+    setData({
       ...data,
       ledgers: updatedLedgers,
       auditLogs: [log, ...data.auditLogs]
-    };
+    });
 
-    await updateStateAndPersist(newData);
     uiState.closeMasterModal();
   };
 
   const saveStockItem = async (item: StockItem) => {
     if (!data) return;
+
+    // Sync to SQLite
+    await syncStockItemToDb(item);
+
     const existingIndex = data.stockItems.findIndex(i => i.id === item.id);
     let updatedItems: StockItem[];
 
@@ -185,18 +203,21 @@ export function useDataContext(uiState: UIStateReturn) {
       details: `HSN: ${item.hsnCode}, GST: ${item.gstRatePercent}%`
     };
 
-    const newData: FullBackupData = {
+    setData({
       ...data,
       stockItems: updatedItems,
       auditLogs: [log, ...data.auditLogs]
-    };
+    });
 
-    await updateStateAndPersist(newData);
     uiState.closeMasterModal();
   };
 
   const saveCompany = async (comp: Company) => {
     if (!data) return;
+
+    // Sync to SQLite
+    await syncCompanyToDb(comp);
+
     const existingIndex = data.companies.findIndex(c => c.id === comp.id);
     let updatedCompanies: Company[];
 
@@ -204,70 +225,46 @@ export function useDataContext(uiState: UIStateReturn) {
       updatedCompanies = [...data.companies];
       updatedCompanies[existingIndex] = comp;
     } else {
-      updatedCompanies = [...data.companies, comp];
+      updatedCompanies = [comp, ...data.companies];
     }
 
-    const newData: FullBackupData = {
+    setData({
       ...data,
       companies: updatedCompanies
-    };
+    });
 
-    await updateStateAndPersist(newData);
     uiState.setIsCompanyModalOpen(false);
   };
 
-  const switchCompany = (companyId: string) => {
-    if (!data) return;
-    const found = data.companies.find(c => c.id === companyId);
-    if (found) {
-      const rest = data.companies.filter(c => c.id !== companyId);
-      const newData: FullBackupData = {
-        ...data,
-        companies: [found, ...rest]
-      };
-      updateStateAndPersist(newData);
-    }
+  const switchCompany = (_companyId: string) => {
+    // In SQLite architecture, company switching is handled via db:openCompany
   };
 
   const updatePluginSettings = async (settings: Partial<PluginSettings>) => {
     if (!data) return;
-    const newSettings = { ...data.pluginSettings, ...settings };
-    const newData: FullBackupData = {
+    setData({
       ...data,
-      pluginSettings: newSettings
-    };
-    await updateStateAndPersist(newData);
+      pluginSettings: { ...data.pluginSettings, ...settings }
+    });
   };
 
   const handleBackup = () => {
-    if (!data) return;
-    exportBackupFile(data);
+    if (data) exportBackupFile(data);
   };
 
   const handleRestore = async (file: File) => {
-    try {
-      const restored = await importBackupFile(file);
-      setData(restored);
-      uiState.setIsVisualMode(restored.pluginSettings?.defaultVisualMode ?? true);
-      alert('Backup restored successfully!');
-    } catch (err: any) {
-      alert(`Error restoring backup: ${err.message}`);
-    }
+    const restored = await importBackupFile(file);
+    setData(restored);
   };
 
   const handleResetDemo = async () => {
-    if (confirm('Are you sure you want to reset all data back to the demo company? Any custom entries will be replaced.')) {
-      const fresh = await resetDatabaseToDemo();
-      setData(fresh);
-      uiState.setIsVisualMode(true);
-      uiState.setActiveView('dashboard');
-    }
+    const initial = await resetDatabaseToDemo();
+    setData(initial);
   };
 
   return {
     data,
     loading,
-    setLoading,
     activeCompany,
     ledgers,
     groups,
@@ -285,8 +282,7 @@ export function useDataContext(uiState: UIStateReturn) {
     updatePluginSettings,
     handleBackup,
     handleRestore,
-    handleResetDemo
+    handleResetDemo,
+    refreshData
   };
 }
-
-export type DataContextReturn = ReturnType<typeof useDataContext>;

@@ -1,0 +1,123 @@
+import { Voucher, Ledger, StockItem, Company } from '../types';
+import { getLekhaDb } from '../services/storage';
+
+export async function syncVoucherToDb(vch: Voucher): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+
+  const stockMovements = vch.stockEntries?.map((se) => ({
+    itemId: se.itemId,
+    movementType: (vch.voucherType === 'Purchase' ? 'IN' : 'OUT') as 'IN' | 'OUT',
+    qtyMilli: Math.round(se.qty * 1000),
+    ratePaise: se.ratePaise,
+    amountPaise: se.amountPaise,
+    discountPercent: se.discountPercent || 0,
+    gstRatePercent: se.gstRatePercent,
+    cgstPaise: se.cgstPaise,
+    sgstPaise: se.sgstPaise,
+    igstPaise: se.igstPaise,
+    totalPaise: se.totalPaise
+  }));
+
+  await db.postVoucher({
+    id: vch.id,
+    voucherTypeId: `vtype_${vch.voucherType.toLowerCase()}`,
+    voucherType: vch.voucherType,
+    voucherNumber: vch.voucherNumber,
+    date: vch.date,
+    referenceNo: vch.referenceNo,
+    referenceDate: vch.referenceDate,
+    partyLedgerId: vch.partyLedgerId,
+    isInterState: vch.isInterState,
+    narration: vch.narration,
+    subtotalPaise: vch.subtotalPaise,
+    cgstPaise: vch.cgstTotalPaise,
+    sgstPaise: vch.sgstTotalPaise,
+    igstPaise: vch.igstTotalPaise,
+    roundOffPaise: vch.roundOffPaise,
+    totalPaise: vch.totalAmountPaise,
+    entries: vch.entries.map((e) => ({
+      id: e.id,
+      ledgerId: e.ledgerId,
+      type: e.type,
+      amountPaise: e.amountPaise,
+      narration: e.narration
+    })),
+    stockMovements,
+    performedBy: 'User'
+  });
+}
+
+export async function syncCancelVoucherToDb(voucherId: string, reason: string): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+  await db.cancelVoucher(voucherId, reason, 'User');
+}
+
+export async function syncLedgerToDb(ledger: Ledger): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+
+  await db.query('ledger:insert', {
+    id: ledger.id,
+    name: ledger.name,
+    alias: ledger.alias,
+    group_id: ledger.groupId,
+    opening_balance_paise: ledger.openingBalancePaise,
+    opening_balance_type: ledger.openingBalanceType,
+    is_bank_or_cash: ledger.isBankOrCash ? 1 : 0,
+    is_tax_ledger: ledger.isTaxLedger ? 1 : 0,
+    tax_rate_percent: ledger.taxRatePercent || 0,
+    gstin: ledger.gstin,
+    state: ledger.state,
+    state_code: ledger.stateCode,
+    pan: (ledger as any).pan || (ledger.gstin ? ledger.gstin.slice(2, 12) : null),
+    address: ledger.address,
+    phone: ledger.phone,
+    email: ledger.email,
+    is_active: 1
+  });
+}
+
+export async function syncStockItemToDb(item: StockItem): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+
+  await db.query('stock:insert', {
+    id: item.id,
+    name: item.name,
+    alias: item.alias,
+    unit_id: item.unitId,
+    hsn_code: item.hsnCode,
+    gst_rate_percent: item.gstRatePercent,
+    opening_qty_milli: Math.round(item.openingQty * 1000),
+    opening_rate_paise: item.openingRatePaise,
+    opening_value_paise: item.openingValuePaise,
+    min_stock_level_milli: Math.round((item.minStockLevel || 10) * 1000),
+    standard_selling_rate_paise: item.standardSellingPricePaise,
+    standard_purchase_rate_paise: item.standardPurchasePricePaise,
+    is_active: 1
+  });
+}
+
+export async function syncCompanyToDb(comp: Company): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+
+  await db.query('company:saveSettings', {
+    id: comp.id,
+    company_name: comp.name,
+    trade_name: comp.tradeName,
+    gstin: comp.gstin,
+    state: comp.state,
+    state_code: comp.stateCode,
+    pan_number: comp.panNumber,
+    address: comp.address,
+    phone: comp.phone,
+    email: comp.email,
+    financial_year_start: comp.financialYearStart,
+    financial_year_end: comp.financialYearEnd,
+    books_beginning_from: comp.booksBeginningFrom,
+    base_currency_symbol: comp.baseCurrencySymbol
+  });
+}
