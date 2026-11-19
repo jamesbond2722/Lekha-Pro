@@ -3,22 +3,19 @@ import { Voucher, VoucherType, AppView } from '../types';
 import { getTodayIsoString } from '../utils/formatters';
 import { loadDataSync } from '../services/storage';
 import { useWorkspaceTabs } from './useWorkspaceTabs';
+import { useVoucherDraft } from './useVoucherDraft';
 
 export type { AppView };
 
 export function useUIState() {
   const workspaceTabs = useWorkspaceTabs();
+  const voucherDraft = useVoucherDraft();
 
   const [isVisualMode, setIsVisualMode] = useState<boolean>(() => {
     const d = loadDataSync();
     return d.pluginSettings?.defaultVisualMode ?? true;
   });
   const [currentDate, setCurrentDate] = useState<string>(getTodayIsoString());
-
-  // Voucher modal state
-  const [isVoucherModalOpen, setIsVoucherModalOpen] = useState<boolean>(false);
-  const [voucherModalType, setVoucherModalType] = useState<VoucherType>('Sales');
-  const [editingVoucher, setEditingVoucher] = useState<Voucher | null>(null);
 
   // Master modal state
   const [isMasterModalOpen, setIsMasterModalOpen] = useState<boolean>(false);
@@ -34,15 +31,23 @@ export function useUIState() {
   const [printVoucher, setPrintVoucher] = useState<Voucher | null>(null);
   const [printMode, setPrintMode] = useState<'taxInvoice' | 'thermal'>('taxInvoice');
 
+  // Open voucher in its own workspace tab with draft preservation
   const openVoucherModal = (type: VoucherType, voucherToEdit?: Voucher) => {
-    setVoucherModalType(type);
-    setEditingVoucher(voucherToEdit || null);
-    setIsVoucherModalOpen(true);
+    voucherDraft.initDraft(type, voucherToEdit || null, currentDate);
+    workspaceTabs.openTab('vouchers', `${type} Voucher`);
   };
 
   const closeVoucherModal = () => {
-    setIsVoucherModalOpen(false);
-    setEditingVoucher(null);
+    if (voucherDraft.draft.isDirty) {
+      voucherDraft.setShowDiscardConfirm(true);
+    } else {
+      workspaceTabs.closeTab('tab_vouchers');
+    }
+  };
+
+  const forceCloseVoucherTab = () => {
+    voucherDraft.resetDraft();
+    workspaceTabs.closeTab('tab_vouchers');
   };
 
   const openMasterModal = (type: 'ledger' | 'stockItem') => {
@@ -61,25 +66,40 @@ export function useUIState() {
     activeTab: workspaceTabs.activeTab,
     activeView: workspaceTabs.activeView,
     openTab: workspaceTabs.openTab,
-    closeTab: workspaceTabs.closeTab,
+    closeTab: (tabId: string) => {
+      if (tabId === 'tab_vouchers' && voucherDraft.draft.isDirty) {
+        voucherDraft.setShowDiscardConfirm(true);
+      } else {
+        workspaceTabs.closeTab(tabId);
+      }
+    },
     switchTab: workspaceTabs.switchTab,
     nextTab: workspaceTabs.nextTab,
     previousTab: workspaceTabs.previousTab,
-    closeActiveTab: workspaceTabs.closeActiveTab,
+    closeActiveTab: () => {
+      if (workspaceTabs.activeTabId === 'tab_vouchers' && voucherDraft.draft.isDirty) {
+        voucherDraft.setShowDiscardConfirm(true);
+      } else {
+        workspaceTabs.closeActiveTab();
+      }
+    },
     jumpToTabIndex: workspaceTabs.jumpToTabIndex,
     jumpToHome: workspaceTabs.jumpToHome,
     setActiveView: workspaceTabs.setActiveView,
+
+    // Voucher draft & modal state
+    voucherDraft,
+    isVoucherModalOpen: workspaceTabs.activeView === 'vouchers',
+    voucherModalType: voucherDraft.draft.activeType,
+    editingVoucher: null,
+    openVoucherModal,
+    closeVoucherModal,
+    forceCloseVoucherTab,
 
     isVisualMode,
     setIsVisualMode,
     currentDate,
     setCurrentDate,
-
-    isVoucherModalOpen,
-    voucherModalType,
-    editingVoucher,
-    openVoucherModal,
-    closeVoucherModal,
 
     isMasterModalOpen,
     masterModalType,

@@ -14,6 +14,7 @@ import {
 } from '../types';
 import { useUIState, AppView } from './useUIState';
 import { useDataContext } from './useDataContext';
+import { VoucherDraftReturn } from './useVoucherDraft';
 
 export type { AppView, WorkspaceTab };
 
@@ -51,7 +52,9 @@ export interface AppContextType {
   currentDate: string;
   setCurrentDate: (date: string) => void;
 
-  // Modals
+  // Voucher Draft & Modals
+  voucherDraft: VoucherDraftReturn;
+  forceCloseVoucherTab: () => void;
   isVoucherModalOpen: boolean;
   voucherModalType: VoucherType;
   editingVoucher: Voucher | null;
@@ -133,7 +136,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     currentDate: ui.currentDate,
     setCurrentDate: ui.setCurrentDate,
 
-    // Modal state
+    // Voucher draft & modal state
+    voucherDraft: ui.voucherDraft,
+    forceCloseVoucherTab: ui.forceCloseVoucherTab,
     isVoucherModalOpen: ui.isVoucherModalOpen,
     voucherModalType: ui.voucherModalType,
     editingVoucher: ui.editingVoucher,

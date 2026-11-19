@@ -8,6 +8,7 @@ import { KeyboardManager } from '../common/KeyboardManager';
 
 // Views
 import { DashboardView } from '../dashboard/DashboardView';
+import { VoucherView } from '../vouchers/VoucherView';
 import { DayBookView } from '../reports/DayBookView';
 import { TrialBalanceView } from '../reports/TrialBalanceView';
 import { ProfitAndLossView } from '../reports/ProfitAndLossView';
@@ -19,7 +20,6 @@ import { TallyMigrationView } from '../utilities/TallyMigrationView';
 import { PluginsView } from '../plugins/PluginsView';
 
 // Modals
-import { VoucherModal } from '../vouchers/VoucherModal';
 import { InlineMasterModal } from '../masters/InlineMasterModal';
 import { GoToModal } from '../modals/GoToModal';
 import { DateModal } from '../modals/DateModal';
@@ -46,6 +46,8 @@ export const GatewayLayout: React.FC = () => {
     switch (activeView) {
       case 'dashboard':
         return <DashboardView />;
+      case 'vouchers':
+        return <VoucherView />;
       case 'daybook':
         return <DayBookView />;
       case 'trialBalance':
@@ -95,7 +97,6 @@ export const GatewayLayout: React.FC = () => {
       </div>
 
       {/* Global Interactive Modals */}
-      <VoucherModal />
       <InlineMasterModal />
       <GoToModal />
       <DateModal />

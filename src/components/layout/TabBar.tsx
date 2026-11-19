@@ -12,18 +12,21 @@ import {
   BookOpen, 
   SlidersHorizontal, 
   Database,
-  Layers
+  Layers,
+  Receipt
 } from 'lucide-react';
 import { AppView } from '../../types';
 
 export const TabBar: React.FC = () => {
-  const { tabs, activeTabId, switchTab, closeTab } = useApp();
+  const { tabs, activeTabId, switchTab, closeTab, voucherDraft } = useApp();
 
   const getTabIcon = (view: AppView, isPinned?: boolean) => {
     if (isPinned || view === 'dashboard') {
       return <Home className="w-3.5 h-3.5 text-amber-400 shrink-0" />;
     }
     switch (view) {
+      case 'vouchers':
+        return <Receipt className="w-3.5 h-3.5 text-emerald-400 shrink-0" />;
       case 'daybook':
         return <BookOpen className="w-3.5 h-3.5 text-sky-400 shrink-0" />;
       case 'trialBalance':
@@ -52,6 +55,7 @@ export const TabBar: React.FC = () => {
       <div className="flex items-center space-x-1 min-w-max">
         {tabs.map((tab, idx) => {
           const isActive = tab.id === activeTabId;
+          const isVoucherDirty = tab.id === 'tab_vouchers' && voucherDraft.draft.isDirty;
 
           return (
             <div
@@ -62,10 +66,14 @@ export const TabBar: React.FC = () => {
                   ? 'bg-[#153457] text-white font-bold border-t-2 border-[#F7B500] shadow-sm'
                   : 'bg-[#0E2239] text-slate-400 hover:text-slate-200 hover:bg-[#122A44]'
               }`}
-              title={`${tab.title} (Tab ${idx + 1})`}
+              title={`${tab.title} (Tab ${idx + 1})${isVoucherDirty ? ' • Unsaved changes' : ''}`}
             >
               {getTabIcon(tab.view, tab.isPinned)}
               <span className="truncate max-w-[130px]">{tab.title}</span>
+
+              {isVoucherDirty && (
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" title="Unsaved changes"></span>
+              )}
 
               {tab.closable && (
                 <button
