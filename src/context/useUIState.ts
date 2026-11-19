@@ -1,23 +1,14 @@
 import { useState } from 'react';
-import { Voucher, VoucherType } from '../types';
+import { Voucher, VoucherType, AppView } from '../types';
 import { getTodayIsoString } from '../utils/formatters';
 import { loadDataSync } from '../services/storage';
+import { useWorkspaceTabs } from './useWorkspaceTabs';
 
-export type AppView = 
-  | 'dashboard' 
-  | 'vouchers' 
-  | 'daybook' 
-  | 'trialBalance' 
-  | 'pnl' 
-  | 'balanceSheet' 
-  | 'stockSummary' 
-  | 'gstSummary' 
-  | 'masters' 
-  | 'xmlMigration' 
-  | 'plugins';
+export type { AppView };
 
 export function useUIState() {
-  const [activeView, setActiveView] = useState<AppView>('dashboard');
+  const workspaceTabs = useWorkspaceTabs();
+
   const [isVisualMode, setIsVisualMode] = useState<boolean>(() => {
     const d = loadDataSync();
     return d.pluginSettings?.defaultVisualMode ?? true;
@@ -64,8 +55,16 @@ export function useUIState() {
   };
 
   return {
-    activeView,
-    setActiveView,
+    // Tabs state & actions
+    tabs: workspaceTabs.tabs,
+    activeTabId: workspaceTabs.activeTabId,
+    activeTab: workspaceTabs.activeTab,
+    activeView: workspaceTabs.activeView,
+    openTab: workspaceTabs.openTab,
+    closeTab: workspaceTabs.closeTab,
+    switchTab: workspaceTabs.switchTab,
+    setActiveView: workspaceTabs.setActiveView,
+
     isVisualMode,
     setIsVisualMode,
     currentDate,

@@ -1,5 +1,26 @@
 export type AccountingNature = 'Asset' | 'Liability' | 'Income' | 'Expense';
 
+export type AppView = 
+  | 'dashboard' 
+  | 'vouchers' 
+  | 'daybook' 
+  | 'trialBalance' 
+  | 'pnl' 
+  | 'balanceSheet' 
+  | 'stockSummary' 
+  | 'gstSummary' 
+  | 'masters' 
+  | 'xmlMigration' 
+  | 'plugins';
+
+export interface WorkspaceTab {
+  id: string;
+  title: string;
+  view: AppView;
+  closable: boolean;
+  isPinned?: boolean;
+}
+
 export interface Company {
   id: string;
   name: string;

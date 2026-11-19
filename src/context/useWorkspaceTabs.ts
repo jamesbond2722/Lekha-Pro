@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { AppView, WorkspaceTab } from '../types';
+
+export const VIEW_TITLE_MAP: Record<AppView, string> = {
+  dashboard: 'Home',
+  daybook: 'Day Book',
+  trialBalance: 'Trial Balance',
+  pnl: 'Profit & Loss',
+  balanceSheet: 'Balance Sheet',
+  stockSummary: 'Stock Summary',
+  gstSummary: 'GST Summary',
+  masters: 'Masters',
+  xmlMigration: 'Tally XML',
+  plugins: 'Plugins (F11)',
+  vouchers: 'Vouchers'
+};
+
+const INITIAL_TABS: WorkspaceTab[] = [
+  {
+    id: 'home',
+    title: 'Home',
+    view: 'dashboard',
+    closable: false,
+    isPinned: true
+  }
+];
+
+export function useWorkspaceTabs() {
+  const [tabs, setTabs] = useState<WorkspaceTab[]>(INITIAL_TABS);
+  const [activeTabId, setActiveTabId] = useState<string>('home');
+  const [tabHistory, setTabHistory] = useState<string[]>(['home']);
+
+  const activeTab = tabs.find((t) => t.id === activeTabId) || tabs[0] || INITIAL_TABS[0];
+  const activeView: AppView = activeTab.view;
+
+  const openTab = (view: AppView, customTitle?: string) => {
+    if (view === 'dashboard') {
+      setActiveTabId('home');
+      setTabHistory((prev) => [...prev.filter((id) => id !== 'home'), 'home']);
+      return;
+    }
+
+    const existing = tabs.find((t) => t.view === view);
+    if (existing) {
+      setActiveTabId(existing.id);
+      setTabHistory((prev) => [...prev.filter((id) => id !== existing.id), existing.id]);
+      return;
+    }
+
+    const newTabId = `tab_${view}`;
+    const newTab: WorkspaceTab = {
+      id: newTabId,
+      title: customTitle || VIEW_TITLE_MAP[view] || view,
+      view,
+      closable: true
+    };
+
+    setTabs((prev) => [...prev, newTab]);
+    setActiveTabId(newTabId);
+    setTabHistory((prev) => [...prev.filter((id) => id !== newTabId), newTabId]);
+  };
+
+  const closeTab = (tabId: string) => {
+    // Pinned Home tab cannot be closed
+    if (tabId === 'home') return;
+
+    const remainingTabs = tabs.filter((t) => t.id !== tabId);
+    const updatedHistory = tabHistory.filter((id) => id !== tabId);
+
+    if (activeTabId === tabId) {
+      // Find the most recent active tab that is still open
+      let nextActiveId = 'home';
+      for (let i = updatedHistory.length - 1; i >= 0; i--) {
+        const histId = updatedHistory[i];
+        if (remainingTabs.some((t) => t.id === histId)) {
+          nextActiveId = histId;
+          break;
+        }
+      }
+      setActiveTabId(nextActiveId);
+    }
+
+    setTabs(remainingTabs);
+    setTabHistory(updatedHistory);
+  };
+
+  const switchTab = (tabId: string) => {
+    if (tabs.some((t) => t.id === tabId)) {
+      setActiveTabId(tabId);
+      setTabHistory((prev) => [...prev.filter((id) => id !== tabId), tabId]);
+    }
+  };
+
+  return {
+    tabs,
+    activeTabId,
+    activeTab,
+    activeView,
+    openTab,
+    closeTab,
+    switchTab,
+    setActiveView: openTab
+  };
+}
+
+export type WorkspaceTabsReturn = ReturnType<typeof useWorkspaceTabs>;

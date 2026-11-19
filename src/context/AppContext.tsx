@@ -9,12 +9,13 @@ import {
   AuditLog, 
   AccountGroup, 
   Unit, 
-  VoucherType 
+  VoucherType,
+  WorkspaceTab 
 } from '../types';
 import { useUIState, AppView } from './useUIState';
 import { useDataContext } from './useDataContext';
 
-export type { AppView };
+export type { AppView, WorkspaceTab };
 
 export interface AppContextType {
   // Data
@@ -28,6 +29,14 @@ export interface AppContextType {
   pluginSettings: PluginSettings;
   auditLogs: AuditLog[];
   loading: boolean;
+
+  // Workspace Tabs
+  tabs: WorkspaceTab[];
+  activeTabId: string;
+  activeTab: WorkspaceTab;
+  openTab: (view: AppView, customTitle?: string) => void;
+  closeTab: (tabId: string) => void;
+  switchTab: (tabId: string) => void;
 
   // View state
   activeView: AppView;
@@ -97,6 +106,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     pluginSettings: data.pluginSettings,
     auditLogs: data.auditLogs,
     loading: data.loading,
+
+    // Tabs
+    tabs: ui.tabs,
+    activeTabId: ui.activeTabId,
+    activeTab: ui.activeTab,
+    openTab: ui.openTab,
+    closeTab: ui.closeTab,
+    switchTab: ui.switchTab,
 
     // UI state
     activeView: ui.activeView,

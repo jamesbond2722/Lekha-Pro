@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { TopBar } from './TopBar';
+import { TabBar } from './TabBar';
 import { GatewayMenu } from './GatewayMenu';
 import { FunctionRibbon } from './FunctionRibbon';
 import { KeyboardManager } from '../common/KeyboardManager';
@@ -76,9 +77,12 @@ export const GatewayLayout: React.FC = () => {
       {/* Top Bar Navigation */}
       <TopBar />
 
+      {/* Workspace Tab Bar */}
+      <TabBar />
+
       {/* Split-Screen Gateway Layout */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Left Workspace (65% or flexible based on active view) */}
+        {/* Left Workspace */}
         <main className="flex-1 flex flex-col overflow-hidden bg-[#0A192F]">
           {renderActiveView()}
         </main>
