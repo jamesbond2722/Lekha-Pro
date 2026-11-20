@@ -1,13 +1,17 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Ledger, AccountGroup, StockGroup, StockItem } from '../../types';
+import { Ledger, AccountGroup, StockGroup, StockItem, StockCategory, Unit, Godown } from '../../types';
 import { AlertCircle } from 'lucide-react';
 import { 
   MastersLedgersTable, 
   MastersStockTable, 
-  MastersGroupsTable, 
-  MastersUnitsTable 
+  MastersGroupsTable 
 } from './MastersTables';
+import {
+  MastersUnitsTable,
+  MastersCategoriesTable,
+  MastersGodownsTable
+} from './MastersInventoryTables';
 import { GroupSummaryView, GroupSummaryNode } from './GroupSummaryView';
 import { StockGroupTreeView } from './StockGroupTreeView';
 import { AlterMasterModal } from './AlterMasterModal';
@@ -19,6 +23,8 @@ export const MastersView: React.FC = () => {
     groups, 
     stockItems, 
     units, 
+    categories,
+    godowns,
     activeCompany, 
     setActiveView, 
     openMasterModal,
@@ -26,6 +32,9 @@ export const MastersView: React.FC = () => {
     deleteGroup,
     deleteStockGroup,
     deleteStockItem,
+    deleteCategory,
+    deleteUnit,
+    deleteGodown,
     refreshData
   } = useApp();
 
@@ -35,8 +44,21 @@ export const MastersView: React.FC = () => {
   const [selectedGroup, setSelectedGroup] = useState<AccountGroup | null>(null);
   const [selectedStockGroup, setSelectedStockGroup] = useState<StockGroup | null>(null);
   const [selectedStockItem, setSelectedStockItem] = useState<StockItem | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<StockCategory | null>(null);
+  const [selectedUnit, setSelectedUnit] = useState<Unit | null>(null);
+  const [selectedGodown, setSelectedGodown] = useState<Godown | null>(null);
   const [isAlterModalOpen, setIsAlterModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const clearSelection = () => {
+    setSelectedLedger(null);
+    setSelectedGroup(null);
+    setSelectedStockGroup(null);
+    setSelectedStockItem(null);
+    setSelectedCategory(null);
+    setSelectedUnit(null);
+    setSelectedGodown(null);
+  };
 
   const filteredLedgers = ledgers.filter(l => 
     l.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -49,80 +71,102 @@ export const MastersView: React.FC = () => {
     s.hsnCode.includes(search)
   );
 
+  const filteredCategories = categories.filter(c =>
+    c.name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const filteredGodowns = godowns.filter(g =>
+    g.name.toLowerCase().includes(search.toLowerCase()) ||
+    (g.location && g.location.toLowerCase().includes(search.toLowerCase()))
+  );
+
+  const filteredUnits = units.filter(u =>
+    u.symbol.toLowerCase().includes(search.toLowerCase()) ||
+    (u.formalName && u.formalName.toLowerCase().includes(search.toLowerCase()))
+  );
+
   const handleAlterLedger = (ledger: Ledger) => {
+    clearSelection();
     setSelectedLedger(ledger);
-    setSelectedGroup(null);
-    setSelectedStockGroup(null);
-    setSelectedStockItem(null);
     setIsAlterModalOpen(true);
   };
 
   const handleDeleteLedger = async (ledger: Ledger) => {
     setErrorMessage(null);
     if (!window.confirm(`Are you sure you want to delete ledger "${ledger.name}"?`)) return;
-    try {
-      await deleteLedger(ledger.id);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to delete ledger.');
-    }
+    try { await deleteLedger(ledger.id); } catch (err: any) { setErrorMessage(err?.message || 'Failed to delete ledger.'); }
   };
 
   const handleAlterGroup = (group: AccountGroup | GroupSummaryNode) => {
-    const grp = groups.find(g => g.id === group.id) || group as any;
-    setSelectedGroup(grp);
-    setSelectedLedger(null);
-    setSelectedStockGroup(null);
-    setSelectedStockItem(null);
+    clearSelection();
+    setSelectedGroup(groups.find(g => g.id === group.id) || group as any);
     setIsAlterModalOpen(true);
   };
 
   const handleDeleteGroup = async (group: AccountGroup | GroupSummaryNode) => {
     setErrorMessage(null);
     if (!window.confirm(`Are you sure you want to delete group "${group.name}"?`)) return;
-    try {
-      await deleteGroup(group.id);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to delete group.');
-    }
+    try { await deleteGroup(group.id); } catch (err: any) { setErrorMessage(err?.message || 'Failed to delete group.'); }
   };
 
   const handleAlterStockGroup = (group: { id: string; name: string; parentGroupId?: string | null }) => {
+    clearSelection();
     setSelectedStockGroup(group as StockGroup);
-    setSelectedLedger(null);
-    setSelectedGroup(null);
-    setSelectedStockItem(null);
     setIsAlterModalOpen(true);
   };
 
   const handleDeleteStockGroup = async (group: { id: string; name: string }) => {
     setErrorMessage(null);
     if (!window.confirm(`Are you sure you want to delete stock group "${group.name}"?`)) return;
-    try {
-      await deleteStockGroup(group.id);
-      await refreshData();
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to delete stock group.');
-    }
+    try { await deleteStockGroup(group.id); await refreshData(); } catch (err: any) { setErrorMessage(err?.message || 'Failed to delete stock group.'); }
   };
 
   const handleAlterStockItem = (item: { id: string; name: string }) => {
-    const fullItem = stockItems.find(s => s.id === item.id) || null;
-    setSelectedStockItem(fullItem);
-    setSelectedLedger(null);
-    setSelectedGroup(null);
-    setSelectedStockGroup(null);
+    clearSelection();
+    setSelectedStockItem(stockItems.find(s => s.id === item.id) || null);
     setIsAlterModalOpen(true);
   };
 
   const handleDeleteStockItem = async (item: { id: string; name: string }) => {
     setErrorMessage(null);
     if (!window.confirm(`Are you sure you want to delete stock item "${item.name}"?`)) return;
-    try {
-      await deleteStockItem(item.id);
-      await refreshData();
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to delete stock item.');
-    }
+    try { await deleteStockItem(item.id); await refreshData(); } catch (err: any) { setErrorMessage(err?.message || 'Failed to delete stock item.'); }
+  };
+
+  const handleAlterCategory = (cat: StockCategory) => {
+    clearSelection();
+    setSelectedCategory(cat);
+    setIsAlterModalOpen(true);
+  };
+
+  const handleDeleteCategory = async (cat: StockCategory) => {
+    setErrorMessage(null);
+    if (!window.confirm(`Are you sure you want to delete category "${cat.name}"?`)) return;
+    try { await deleteCategory(cat.id); await refreshData(); } catch (err: any) { setErrorMessage(err?.message || 'Failed to delete category.'); }
+  };
+
+  const handleAlterUnit = (unit: Unit) => {
+    clearSelection();
+    setSelectedUnit(unit);
+    setIsAlterModalOpen(true);
+  };
+
+  const handleDeleteUnit = async (u: Unit) => {
+    setErrorMessage(null);
+    if (!window.confirm(`Are you sure you want to delete unit "${u.symbol}"?`)) return;
+    try { await deleteUnit(u.id); await refreshData(); } catch (err: any) { setErrorMessage(err?.message || 'Failed to delete unit.'); }
+  };
+
+  const handleAlterGodown = (g: Godown) => {
+    clearSelection();
+    setSelectedGodown(g);
+    setIsAlterModalOpen(true);
+  };
+
+  const handleDeleteGodown = async (g: Godown) => {
+    setErrorMessage(null);
+    if (!window.confirm(`Are you sure you want to delete godown "${g.name}"?`)) return;
+    try { await deleteGodown(g.id); await refreshData(); } catch (err: any) { setErrorMessage(err?.message || 'Failed to delete godown.'); }
   };
 
   return (
@@ -137,13 +181,17 @@ export const MastersView: React.FC = () => {
         groupsCount={groups.length}
         stockItemsCount={stockItems.length}
         unitsCount={units.length}
+        categoriesCount={categories.length}
+        godownsCount={godowns.length}
         onBack={() => setActiveView('dashboard')}
         onNewLedger={() => openMasterModal('ledger')}
         onNewStockGroup={() => openMasterModal('stockGroup')}
         onNewStockItem={() => openMasterModal('stockItem')}
+        onNewCategory={() => openMasterModal('category')}
+        onNewUnit={() => openMasterModal('unit')}
+        onNewGodown={() => openMasterModal('godown')}
       />
 
-      {/* Error alert */}
       {errorMessage && (
         <div className="p-3 bg-red-950/80 border border-red-500 text-red-200 rounded flex items-center justify-between text-xs font-semibold">
           <div className="flex items-center space-x-2">
@@ -156,7 +204,6 @@ export const MastersView: React.FC = () => {
         </div>
       )}
 
-      {/* Main Content Table based on Tab */}
       <div className="bg-[#10243C] border border-[#23456C] rounded-lg overflow-hidden shadow-sm flex-1">
         {activeTab === 'stockTree' && (
           <StockGroupTreeView
@@ -197,27 +244,44 @@ export const MastersView: React.FC = () => {
             onEnter={(item) => handleAlterStockItem(item)}
           />
         )}
+        {activeTab === 'categories' && (
+          <MastersCategoriesTable
+            categories={filteredCategories}
+            onEsc={() => setActiveView('dashboard')}
+            onAlter={handleAlterCategory}
+            onDelete={handleDeleteCategory}
+          />
+        )}
         {activeTab === 'units' && (
           <MastersUnitsTable
-            units={units}
+            units={filteredUnits}
             onEsc={() => setActiveView('dashboard')}
+            onAlter={handleAlterUnit}
+            onDelete={handleDeleteUnit}
+          />
+        )}
+        {activeTab === 'godowns' && (
+          <MastersGodownsTable
+            godowns={filteredGodowns}
+            onEsc={() => setActiveView('dashboard')}
+            onAlter={handleAlterGodown}
+            onDelete={handleDeleteGodown}
           />
         )}
       </div>
 
-      {/* Alter Master Modal */}
       <AlterMasterModal
         isOpen={isAlterModalOpen}
         ledgerToEdit={selectedLedger}
         groupToEdit={selectedGroup}
         stockGroupToEdit={selectedStockGroup}
         stockItemToEdit={selectedStockItem}
+        categoryToEdit={selectedCategory}
+        unitToEdit={selectedUnit}
+        godownToEdit={selectedGodown}
         onClose={() => {
           setIsAlterModalOpen(false);
-          setSelectedLedger(null);
-          setSelectedGroup(null);
-          setSelectedStockGroup(null);
-          setSelectedStockItem(null);
+          clearSelection();
         }}
         onSaved={refreshData}
       />

@@ -94,6 +94,8 @@ export interface StockSummaryItem {
   alias?: string | null;
   hsnCode: string;
   unitSymbol: string;
+  compoundDisplay?: string;
+  displayClosingQty?: string;
   openingQtyMilli: number;
   openingValuePaise: number;
   inwardQtyMilli: number;

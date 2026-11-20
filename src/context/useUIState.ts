@@ -7,6 +7,8 @@ import { useVoucherDraft } from './useVoucherDraft';
 
 export type { AppView };
 
+export type MasterModalType = 'ledger' | 'stockItem' | 'group' | 'stockGroup' | 'category' | 'unit' | 'godown';
+
 export function useUIState() {
   const workspaceTabs = useWorkspaceTabs();
   const voucherDraft = useVoucherDraft();
@@ -19,7 +21,7 @@ export function useUIState() {
 
   // Master modal state
   const [isMasterModalOpen, setIsMasterModalOpen] = useState<boolean>(false);
-  const [masterModalType, setMasterModalType] = useState<'ledger' | 'stockItem' | 'group' | 'stockGroup'>('ledger');
+  const [masterModalType, setMasterModalType] = useState<MasterModalType>('ledger');
 
   // Navigation & Utility modals
   const [isGoToModalOpen, setIsGoToModalOpen] = useState<boolean>(false);
@@ -50,11 +52,11 @@ export function useUIState() {
     workspaceTabs.closeTab('tab_vouchers');
   };
 
-  const [masterModalCallback, setMasterModalCallback] = useState<((id: string, name: string, type: 'ledger' | 'stockItem' | 'group' | 'stockGroup') => void) | null>(null);
+  const [masterModalCallback, setMasterModalCallback] = useState<((id: string, name: string, type: MasterModalType) => void) | null>(null);
 
   const openMasterModal = (
-    type: 'ledger' | 'stockItem' | 'group' | 'stockGroup',
-    callback?: (id: string, name: string, type: 'ledger' | 'stockItem' | 'group' | 'stockGroup') => void
+    type: MasterModalType,
+    callback?: (id: string, name: string, type: MasterModalType) => void
   ) => {
     setMasterModalType(type);
     setMasterModalCallback(() => callback || null);

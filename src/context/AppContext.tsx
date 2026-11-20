@@ -5,6 +5,8 @@ import {
   Ledger, 
   StockItem, 
   StockGroup,
+  StockCategory,
+  Godown,
   Voucher, 
   PluginSettings, 
   AuditLog, 
@@ -13,7 +15,7 @@ import {
   VoucherType,
   WorkspaceTab 
 } from '../types';
-import { useUIState, AppView } from './useUIState';
+import { useUIState, AppView, MasterModalType } from './useUIState';
 import { useDataContext } from './useDataContext';
 import { VoucherDraftReturn } from './useVoucherDraft';
 
@@ -26,6 +28,8 @@ export interface AppContextType {
   ledgers: Ledger[];
   groups: AccountGroup[];
   stockGroups: StockGroup[];
+  categories: StockCategory[];
+  godowns: Godown[];
   units: Unit[];
   stockItems: StockItem[];
   vouchers: Voucher[];
@@ -64,9 +68,9 @@ export interface AppContextType {
   closeVoucherModal: () => void;
 
   isMasterModalOpen: boolean;
-  masterModalType: 'ledger' | 'stockItem' | 'group' | 'stockGroup';
-  masterModalCallback: ((id: string, name: string, type: 'ledger' | 'stockItem' | 'group' | 'stockGroup') => void) | null;
-  openMasterModal: (type: 'ledger' | 'stockItem' | 'group' | 'stockGroup', callback?: (id: string, name: string, type: 'ledger' | 'stockItem' | 'group' | 'stockGroup') => void) => void;
+  masterModalType: MasterModalType;
+  masterModalCallback: ((id: string, name: string, type: MasterModalType) => void) | null;
+  openMasterModal: (type: MasterModalType, callback?: (id: string, name: string, type: MasterModalType) => void) => void;
   closeMasterModal: () => void;
 
   isGoToModalOpen: boolean;
@@ -95,6 +99,13 @@ export interface AppContextType {
   deleteGroup: (id: string) => Promise<void>;
   saveStockGroup: (group: StockGroup) => Promise<void>;
   deleteStockGroup: (id: string) => Promise<void>;
+  saveCategory: (cat: StockCategory) => Promise<void>;
+  deleteCategory: (id: string) => Promise<void>;
+  saveUnit: (unit: Unit) => Promise<void>;
+  deleteUnit: (id: string) => Promise<void>;
+  saveGodown: (godown: Godown) => Promise<void>;
+  deleteGodown: (id: string) => Promise<void>;
+  saveItemGodownBalances: (itemId: string, balances: any[]) => Promise<void>;
   saveStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
   saveCompany: (comp: Company) => Promise<void>;
@@ -119,6 +130,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ledgers: data.ledgers,
     groups: data.groups,
     stockGroups: data.stockGroups,
+    categories: data.categories,
+    godowns: data.godowns,
     units: data.units,
     stockItems: data.stockItems,
     vouchers: data.vouchers,
@@ -185,6 +198,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     deleteGroup: data.deleteGroup,
     saveStockGroup: data.saveStockGroup,
     deleteStockGroup: data.deleteStockGroup,
+    saveCategory: data.saveCategory,
+    deleteCategory: data.deleteCategory,
+    saveUnit: data.saveUnit,
+    deleteUnit: data.deleteUnit,
+    saveGodown: data.saveGodown,
+    deleteGodown: data.deleteGodown,
+    saveItemGodownBalances: data.saveItemGodownBalances,
     saveStockItem: data.saveStockItem,
     deleteStockItem: data.deleteStockItem,
     saveCompany: data.saveCompany,

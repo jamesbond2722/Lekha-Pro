@@ -3,6 +3,8 @@ import { useApp } from '../../context/AppContext';
 import { StockItem } from '../../types';
 import { generateId, rupeesToPaise, parseQty } from '../../utils/formatters';
 import { Check } from 'lucide-react';
+import { GodownAllocationSection } from './GodownAllocationSection';
+import { StockItemPricingFields } from './StockItemPricingFields';
 
 interface CreateStockItemFormProps {
   itemToEdit?: StockItem | null;
@@ -15,23 +17,66 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
   onSuccess, 
   onCancel 
 }) => {
-  const { activeCompany, units, stockGroups, saveStockItem } = useApp();
+  const { 
+    activeCompany, 
+    units, 
+    stockGroups, 
+    categories, 
+    godowns, 
+    saveStockItem, 
+    saveItemGodownBalances 
+  } = useApp();
 
   const [itemName, setItemName] = useState(itemToEdit?.name || '');
   const [alias, setAlias] = useState(itemToEdit?.alias || '');
   const [stockGroupId, setStockGroupId] = useState<string>(itemToEdit?.stockGroupId || '');
+  const [stockCategoryId, setStockCategoryId] = useState<string>(itemToEdit?.stockCategoryId || '');
   const [unitId, setUnitId] = useState(itemToEdit?.unitId || units[0]?.id || 'unit_pcs');
   const [hsnCode, setHsnCode] = useState(itemToEdit?.hsnCode || '8471');
   const [gstRate, setGstRate] = useState<number>(itemToEdit?.gstRatePercent ?? 18);
-  const [openingQty, setOpeningQty] = useState(
-    itemToEdit ? String(itemToEdit.openingQty) : ''
-  );
-  const [purchaseRateRupees, setPurchaseRateRupees] = useState(
-    itemToEdit?.standardPurchasePricePaise ? String(itemToEdit.standardPurchasePricePaise / 100) : ''
-  );
   const [sellingRateRupees, setSellingRateRupees] = useState(
     itemToEdit?.standardSellingPricePaise ? String(itemToEdit.standardSellingPricePaise / 100) : ''
   );
+
+  // Godown-wise opening stock state
+  const [godownMap, setGodownMap] = useState<Record<string, { qty: string; rate: string }>>(() => {
+    const init: Record<string, { qty: string; rate: string }> = {};
+    if (godowns.length > 0) {
+      for (const g of godowns) {
+        init[g.id] = { qty: '', rate: '' };
+      }
+    }
+    return init;
+  });
+
+  const [openingQty, setOpeningQty] = useState(itemToEdit ? String(itemToEdit.openingQty) : '');
+  const [purchaseRateRupees, setPurchaseRateRupees] = useState(
+    itemToEdit?.standardPurchasePricePaise ? String(itemToEdit.standardPurchasePricePaise / 100) : ''
+  );
+
+  const handleGodownFieldChange = (godownId: string, field: 'qty' | 'rate', val: string) => {
+    const updated = {
+      ...godownMap,
+      [godownId]: { ...godownMap[godownId], [field]: val }
+    };
+    setGodownMap(updated);
+
+    // Recompute total opening qty and weighted rate
+    let totalMilli = 0;
+    let totalValPaise = 0;
+    for (const gid of Object.keys(updated)) {
+      const gq = parseQty(updated[gid]?.qty || '');
+      const gr = rupeesToPaise(updated[gid]?.rate || '');
+      totalMilli += gq;
+      totalValPaise += Math.round((gq * gr) / 1000);
+    }
+
+    if (totalMilli > 0) {
+      setOpeningQty(String(totalMilli / 1000));
+      const avgRate = totalValPaise / (totalMilli / 1000) / 100;
+      setPurchaseRateRupees(avgRate.toFixed(2));
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,6 +87,7 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
 
     const unit = units.find(u => u.id === unitId);
     const selectedGroup = stockGroups.find(g => g.id === stockGroupId);
+    const selectedCat = categories.find(c => c.id === stockCategoryId);
     const qtyMilli = parseQty(openingQty);
     const qty = qtyMilli / 1000;
     const purRatePaise = rupeesToPaise(purchaseRateRupees || 0);
@@ -54,6 +100,8 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
       alias: alias.trim() || undefined,
       stockGroupId: stockGroupId || null,
       stockGroupName: selectedGroup?.name || undefined,
+      stockCategoryId: stockCategoryId || null,
+      stockCategoryName: selectedCat?.name || undefined,
       unitId,
       unitSymbol: unit?.symbol || 'Pcs',
       hsnCode: hsnCode.trim() || '8471',
@@ -69,13 +117,33 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
     };
 
     await saveStockItem(itemData);
+
+    // Save godown opening balances
+    const balancesList: any[] = [];
+    for (const gid of Object.keys(godownMap)) {
+      const gq = parseQty(godownMap[gid]?.qty || '');
+      const gr = rupeesToPaise(godownMap[gid]?.rate || '');
+      if (gq > 0) {
+        balancesList.push({
+          godown_id: gid,
+          opening_qty_milli: gq,
+          opening_rate_paise: gr,
+          opening_value_paise: Math.round((gq * gr) / 1000)
+        });
+      }
+    }
+
+    if (balancesList.length > 0) {
+      await saveItemGodownBalances(itemData.id, balancesList);
+    }
+
     if (onSuccess) {
       onSuccess(itemData.id, itemData.name, 'stockItem');
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
       <div>
         <label className="block text-xs font-bold uppercase text-amber-300 font-mono mb-1">
           Stock Item Name *
@@ -87,149 +155,108 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
           value={itemName}
           onChange={(e) => setItemName(e.target.value)}
           placeholder="e.g. Lenovo ThinkPad T14 Laptop"
-          className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-2 text-sm text-white focus:outline-none"
+          className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-1.5 text-sm text-white focus:outline-none"
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-2.5">
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
-            Alias / Part No.
-          </label>
+          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Alias / SKU</label>
           <input
             type="text"
             value={alias}
             onChange={(e) => setAlias(e.target.value)}
-            placeholder="e.g. SKU-1042"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-1.5 text-xs text-white focus:outline-none"
+            placeholder="SKU-101"
+            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2.5 py-1.5 text-white focus:outline-none"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
-            Under Stock Group
-          </label>
+          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Stock Group</label>
           <select
             value={stockGroupId}
             onChange={(e) => setStockGroupId(e.target.value)}
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-1.5 text-xs text-white focus:outline-none"
+            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2 py-1.5 text-white focus:outline-none"
           >
-            <option value="">Primary (Top Level / Unassigned)</option>
+            <option value="">Primary</option>
             {stockGroups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
+              <option key={g.id} value={g.id}>{g.name}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Stock Category</label>
+          <select
+            value={stockCategoryId}
+            onChange={(e) => setStockCategoryId(e.target.value)}
+            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2 py-1.5 text-white focus:outline-none"
+          >
+            <option value="">(None / Default)</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2.5">
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
-            HSN / SAC Code
-          </label>
+          <label className="block text-[11px] font-semibold text-slate-300 mb-1">HSN / SAC Code</label>
           <input
             type="text"
             value={hsnCode}
             onChange={(e) => setHsnCode(e.target.value)}
             placeholder="8471"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-1.5 text-xs font-mono text-white focus:outline-none"
+            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2.5 py-1.5 font-mono text-white focus:outline-none"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
-            Unit of Measurement
-          </label>
+          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Unit of Measure</label>
           <select
             value={unitId}
             onChange={(e) => setUnitId(e.target.value)}
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-1.5 text-xs text-white focus:outline-none"
+            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2 py-1.5 text-white focus:outline-none"
           >
             {units.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.name} ({u.symbol})
+                {u.name} ({u.symbol}) {u.isCompound ? '[Compound]' : ''}
               </option>
             ))}
           </select>
         </div>
       </div>
 
-      <div>
-        <label className="block text-xs font-semibold text-slate-300 mb-1">
-          Applicable GST Rate (%)
-        </label>
-        <div className="grid grid-cols-5 gap-1.5">
-          {[0, 5, 12, 18, 28].map((rate) => (
-            <button
-              type="button"
-              key={rate}
-              onClick={() => setGstRate(rate)}
-              className={`py-1.5 rounded text-xs font-mono font-bold border ${
-                gstRate === rate
-                  ? 'bg-[#F7B500] text-slate-950 border-[#F7B500]'
-                  : 'bg-[#0B1A2C] text-slate-300 border-[#2C4F76] hover:bg-[#16385F]'
-              }`}
-            >
-              {rate}%
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Godown-wise opening stock */}
+      <GodownAllocationSection
+        godowns={godowns}
+        godownMap={godownMap}
+        onGodownChange={handleGodownFieldChange}
+      />
 
-      <div className="grid grid-cols-3 gap-3">
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
-            Opening Qty
-          </label>
-          <input
-            type="number"
-            value={openingQty}
-            onChange={(e) => setOpeningQty(e.target.value)}
-            placeholder="0"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-1.5 text-xs font-mono text-white focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
-            Purchase Rate (₹)
-          </label>
-          <input
-            type="number"
-            step="0.01"
-            value={purchaseRateRupees}
-            onChange={(e) => setPurchaseRateRupees(e.target.value)}
-            placeholder="0.00"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-1.5 text-xs font-mono text-white focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
-            Selling Rate (₹)
-          </label>
-          <input
-            type="number"
-            step="0.01"
-            value={sellingRateRupees}
-            onChange={(e) => setSellingRateRupees(e.target.value)}
-            placeholder="0.00"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-1.5 text-xs font-mono text-white focus:outline-none"
-          />
-        </div>
-      </div>
+      <StockItemPricingFields
+        gstRate={gstRate}
+        setGstRate={setGstRate}
+        openingQty={openingQty}
+        setOpeningQty={setOpeningQty}
+        purchaseRateRupees={purchaseRateRupees}
+        setPurchaseRateRupees={setPurchaseRateRupees}
+        sellingRateRupees={sellingRateRupees}
+        setSellingRateRupees={setSellingRateRupees}
+      />
 
       <div className="flex justify-end space-x-2 pt-2 border-t border-[#1C3E60]">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+          className="px-3.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold"
         >
           Cancel (Esc)
         </button>
         <button
           type="submit"
-          className="px-5 py-2 rounded bg-[#107C41] hover:bg-[#149950] text-white text-xs font-bold flex items-center space-x-1.5 shadow-md"
+          className="px-4 py-1.5 rounded bg-[#107C41] hover:bg-[#149950] text-white font-bold flex items-center space-x-1.5 shadow"
         >
           <Check className="w-3.5 h-3.5" />
           <span>{itemToEdit ? 'Update Stock Item' : 'Save Stock Item'}</span>

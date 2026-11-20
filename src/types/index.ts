@@ -92,11 +92,39 @@ export interface Ledger {
 
 export interface Unit {
   id: string;
-  companyId: string;
+  companyId?: string;
   name: string;       // e.g. "Pieces"
   symbol: string;     // e.g. "Pcs"
-  formalName: string; // e.g. "PIECES"
+  formalName?: string; // e.g. "PIECES"
   decimalPlaces: number;
+  isCompound?: boolean;
+  firstUnitId?: string | null;
+  firstUnitSymbol?: string | null;
+  conversionFactor?: number;
+  secondUnitId?: string | null;
+  secondUnitSymbol?: string | null;
+}
+
+export interface StockCategory {
+  id: string;
+  name: string;
+  createdAt?: string;
+}
+
+export interface Godown {
+  id: string;
+  name: string;
+  location?: string | null;
+  isDefault: boolean;
+  createdAt?: string;
+}
+
+export interface ItemGodownBalance {
+  godownId: string;
+  godownName?: string;
+  openingQtyMilli: number;
+  openingRatePaise: number;
+  openingValuePaise: number;
 }
 
 export interface StockGroup {
@@ -114,6 +142,9 @@ export interface StockItem {
   alias?: string;
   stockGroupId?: string | null;
   stockGroupName?: string | null;
+  stockCategoryId?: string | null;
+  stockCategoryName?: string | null;
+  godownBalances?: ItemGodownBalance[];
   unitId: string;
   unitSymbol: string;
   hsnCode: string;
@@ -221,6 +252,8 @@ export interface FullBackupData {
   companies: Company[];
   groups: AccountGroup[];
   stockGroups?: StockGroup[];
+  categories?: StockCategory[];
+  godowns?: Godown[];
   ledgers: Ledger[];
   units: Unit[];
   stockItems: StockItem[];
@@ -235,35 +268,20 @@ export interface IndianStateInfo {
 }
 
 export const INDIAN_STATES: IndianStateInfo[] = [
-  { code: '01', name: 'Jammu and Kashmir' },
-  { code: '02', name: 'Himachal Pradesh' },
-  { code: '03', name: 'Punjab' },
-  { code: '04', name: 'Chandigarh' },
-  { code: '05', name: 'Uttarakhand' },
-  { code: '06', name: 'Haryana' },
-  { code: '07', name: 'Delhi' },
-  { code: '08', name: 'Rajasthan' },
-  { code: '09', name: 'Uttar Pradesh' },
-  { code: '10', name: 'Bihar' },
-  { code: '11', name: 'Sikkim' },
-  { code: '12', name: 'Arunachal Pradesh' },
-  { code: '13', name: 'Nagaland' },
-  { code: '14', name: 'Manipur' },
-  { code: '15', name: 'Mizoram' },
-  { code: '16', name: 'Tripura' },
-  { code: '17', name: 'Meghalaya' },
-  { code: '18', name: 'Assam' },
-  { code: '19', name: 'West Bengal' },
-  { code: '20', name: 'Jharkhand' },
-  { code: '21', name: 'Odisha' },
-  { code: '22', name: 'Chhattisgarh' },
-  { code: '23', name: 'Madhya Pradesh' },
-  { code: '24', name: 'Gujarat' },
-  { code: '27', name: 'Maharashtra' },
-  { code: '29', name: 'Karnataka' },
-  { code: '30', name: 'Goa' },
-  { code: '32', name: 'Kerala' },
-  { code: '33', name: 'Tamil Nadu' },
-  { code: '36', name: 'Telangana' },
-  { code: '37', name: 'Andhra Pradesh' },
+  { code: '01', name: 'Jammu and Kashmir' }, { code: '02', name: 'Himachal Pradesh' },
+  { code: '03', name: 'Punjab' }, { code: '04', name: 'Chandigarh' },
+  { code: '05', name: 'Uttarakhand' }, { code: '06', name: 'Haryana' },
+  { code: '07', name: 'Delhi' }, { code: '08', name: 'Rajasthan' },
+  { code: '09', name: 'Uttar Pradesh' }, { code: '10', name: 'Bihar' },
+  { code: '11', name: 'Sikkim' }, { code: '12', name: 'Arunachal Pradesh' },
+  { code: '13', name: 'Nagaland' }, { code: '14', name: 'Manipur' },
+  { code: '15', name: 'Mizoram' }, { code: '16', name: 'Tripura' },
+  { code: '17', name: 'Meghalaya' }, { code: '18', name: 'Assam' },
+  { code: '19', name: 'West Bengal' }, { code: '20', name: 'Jharkhand' },
+  { code: '21', name: 'Odisha' }, { code: '22', name: 'Chhattisgarh' },
+  { code: '23', name: 'Madhya Pradesh' }, { code: '24', name: 'Gujarat' },
+  { code: '27', name: 'Maharashtra' }, { code: '29', name: 'Karnataka' },
+  { code: '30', name: 'Goa' }, { code: '32', name: 'Kerala' },
+  { code: '33', name: 'Tamil Nadu' }, { code: '36', name: 'Telangana' },
+  { code: '37', name: 'Andhra Pradesh' }
 ];

@@ -1,9 +1,20 @@
 import React from 'react';
-import { Ledger, AccountGroup, StockGroup, StockItem } from '../../types';
+import { 
+  Ledger, 
+  AccountGroup, 
+  StockGroup, 
+  StockCategory,
+  Godown,
+  Unit,
+  StockItem 
+} from '../../types';
 import { CreateLedgerForm } from './CreateLedgerForm';
 import { CreateGroupForm } from './CreateGroupForm';
 import { CreateStockGroupForm } from './CreateStockGroupForm';
 import { CreateStockItemForm } from './CreateStockItemForm';
+import { CreateCategoryForm } from './CreateCategoryForm';
+import { CreateUnitForm } from './CreateUnitForm';
+import { CreateGodownForm } from './CreateGodownForm';
 import { X, Edit3 } from 'lucide-react';
 
 interface AlterMasterModalProps {
@@ -12,6 +23,9 @@ interface AlterMasterModalProps {
   groupToEdit?: AccountGroup | null;
   stockGroupToEdit?: StockGroup | null;
   stockItemToEdit?: StockItem | null;
+  categoryToEdit?: StockCategory | null;
+  unitToEdit?: Unit | null;
+  godownToEdit?: Godown | null;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -22,6 +36,9 @@ export const AlterMasterModal: React.FC<AlterMasterModalProps> = ({
   groupToEdit,
   stockGroupToEdit,
   stockItemToEdit,
+  categoryToEdit,
+  unitToEdit,
+  godownToEdit,
   onClose,
   onSaved
 }) => {
@@ -33,7 +50,18 @@ export const AlterMasterModal: React.FC<AlterMasterModalProps> = ({
     ? `Alter Stock Group: ${stockGroupToEdit.name}`
     : stockItemToEdit
     ? `Alter Stock Item: ${stockItemToEdit.name}`
+    : categoryToEdit
+    ? `Alter Category: ${categoryToEdit.name}`
+    : unitToEdit
+    ? `Alter Unit: ${unitToEdit.symbol}`
+    : godownToEdit
+    ? `Alter Godown: ${godownToEdit.name}`
     : `Alter Account Group: ${groupToEdit?.name || ''}`;
+
+  const handleSuccess = () => {
+    onSaved();
+    onClose();
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
@@ -56,41 +84,26 @@ export const AlterMasterModal: React.FC<AlterMasterModalProps> = ({
 
         {/* Form Body */}
         <div className="p-5 max-h-[75vh] overflow-y-auto">
-          {ledgerToEdit ? (
-            <CreateLedgerForm
-              ledgerToEdit={ledgerToEdit}
-              onSuccess={() => {
-                onSaved();
-                onClose();
-              }}
-              onCancel={onClose}
-            />
-          ) : stockGroupToEdit ? (
-            <CreateStockGroupForm
-              initialGroup={stockGroupToEdit}
-              onSuccess={() => {
-                onSaved();
-                onClose();
-              }}
-              onCancel={onClose}
-            />
-          ) : stockItemToEdit ? (
-            <CreateStockItemForm
-              itemToEdit={stockItemToEdit}
-              onSuccess={() => {
-                onSaved();
-                onClose();
-              }}
-              onCancel={onClose}
-            />
-          ) : (
-            <CreateGroupForm
-              onSuccess={() => {
-                onSaved();
-                onClose();
-              }}
-              onCancel={onClose}
-            />
+          {ledgerToEdit && (
+            <CreateLedgerForm ledgerToEdit={ledgerToEdit} onSuccess={handleSuccess} onCancel={onClose} />
+          )}
+          {stockGroupToEdit && (
+            <CreateStockGroupForm initialGroup={stockGroupToEdit} onSuccess={handleSuccess} onCancel={onClose} />
+          )}
+          {stockItemToEdit && (
+            <CreateStockItemForm itemToEdit={stockItemToEdit} onSuccess={handleSuccess} onCancel={onClose} />
+          )}
+          {categoryToEdit && (
+            <CreateCategoryForm initialCategory={categoryToEdit} onSuccess={handleSuccess} onCancel={onClose} />
+          )}
+          {unitToEdit && (
+            <CreateUnitForm initialUnit={unitToEdit} onSuccess={handleSuccess} onCancel={onClose} />
+          )}
+          {godownToEdit && (
+            <CreateGodownForm initialGodown={godownToEdit} onSuccess={handleSuccess} onCancel={onClose} />
+          )}
+          {groupToEdit && !ledgerToEdit && !stockGroupToEdit && !stockItemToEdit && !categoryToEdit && !unitToEdit && !godownToEdit && (
+            <CreateGroupForm onSuccess={handleSuccess} onCancel={onClose} />
           )}
         </div>
       </div>

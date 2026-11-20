@@ -1,5 +1,5 @@
 import React from 'react';
-import { Ledger, StockItem, AccountGroup, Unit } from '../../types';
+import { Ledger, StockItem, AccountGroup } from '../../types';
 import { formatPaise } from '../../utils/formatters';
 import { KeyboardList } from '../common/KeyboardList';
 import { Edit3, Trash2 } from 'lucide-react';
@@ -248,44 +248,4 @@ export const MastersGroupsTable: React.FC<GroupsTableProps> = ({
   </div>
 );
 
-interface UnitsTableProps {
-  units: Unit[];
-  onEsc: () => void;
-}
 
-export const MastersUnitsTable: React.FC<UnitsTableProps> = ({ units, onEsc }) => (
-  <div className="overflow-x-auto">
-    <table className="w-full text-left border-collapse text-xs">
-      <thead>
-        <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
-          <th className="py-2.5 px-3">Symbol</th>
-          <th className="py-2.5 px-3">Formal Name</th>
-          <th className="py-2.5 px-3">Decimal Places</th>
-        </tr>
-      </thead>
-      <KeyboardList
-        as="tbody"
-        className="divide-y divide-[#17304D]"
-        items={units}
-        getKey={(u) => u.id}
-        getText={(u) => u.formalName}
-        onEsc={onEsc}
-        renderItem={(u, idx, isSelected) => (
-          <tr
-            key={u.id}
-            className={`cursor-pointer transition ${
-              isSelected ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white' : 'hover:bg-[#142C48]'
-            }`}
-          >
-            <td className="py-2 px-3 font-bold font-mono text-amber-300 flex items-center gap-1.5">
-              {isSelected && <span className="text-[#F7B500]">▶</span>}
-              <span>{u.symbol}</span>
-            </td>
-            <td className="py-2 px-3 font-semibold text-white">{u.formalName} ({u.name})</td>
-            <td className="py-2 px-3 font-mono text-slate-300">{u.decimalPlaces}</td>
-          </tr>
-        )}
-      />
-    </table>
-  </div>
-);

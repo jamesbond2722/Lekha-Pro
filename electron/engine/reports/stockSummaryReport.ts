@@ -1,14 +1,23 @@
 import type { SqliteDatabase } from '../../db/types';
 import type { StockSummaryItem } from './types';
+import { formatCompoundQuantity } from '../compoundUnit';
 
 export function generateStockSummaryReport(
   db: SqliteDatabase,
   filter?: { fromDate?: string; toDate?: string }
 ): StockSummaryItem[] {
   const items = db.prepare(`
-    SELECT i.*, u.symbol as unit_symbol
+    SELECT 
+      i.*,
+      u.symbol as unit_symbol,
+      u.is_compound as unit_is_compound,
+      u.conversion_factor as unit_conversion_factor,
+      u1.symbol as first_unit_symbol,
+      u2.symbol as second_unit_symbol
     FROM stock_items i
     LEFT JOIN units u ON i.unit_id = u.id
+    LEFT JOIN units u1 ON u.first_unit_id = u1.id
+    LEFT JOIN units u2 ON u.second_unit_id = u2.id
     WHERE i.is_active = 1
     ORDER BY i.name ASC
   `).all() as any[];
@@ -63,12 +72,31 @@ export function generateStockSummaryReport(
     const avgRatePaise = item.standard_purchase_rate_paise || item.opening_rate_paise || 0;
     const closingValuePaise = Math.round((Math.max(0, closingQty) * avgRatePaise) / 1000);
 
+    let compoundDisplay: string | undefined = undefined;
+    let displayClosingQty: string = `${closingQty / 1000} ${item.unit_symbol || 'Pcs'}`;
+
+    if (item.unit_is_compound && item.unit_conversion_factor && item.first_unit_symbol && item.second_unit_symbol) {
+      const formatted = formatCompoundQuantity(
+        closingQty,
+        item.second_unit_symbol,
+        {
+          firstUnitSymbol: item.first_unit_symbol,
+          conversionFactor: item.unit_conversion_factor,
+          secondUnitSymbol: item.second_unit_symbol
+        }
+      );
+      compoundDisplay = formatted.compoundString;
+      displayClosingQty = formatted.displayString;
+    }
+
     return {
       id: item.id,
       name: item.name,
       alias: item.alias,
       hsnCode: item.hsn_code,
       unitSymbol: item.unit_symbol || 'Pcs',
+      compoundDisplay,
+      displayClosingQty,
       openingQtyMilli: openingQty,
       openingValuePaise: openingValue,
       inwardQtyMilli: m.inQty,

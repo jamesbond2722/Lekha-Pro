@@ -35,11 +35,38 @@ import {
   deleteGroupQuery
 } from './groupQueries';
 
+import {
+  getAllStockCategoriesQuery,
+  getStockCategoryByIdQuery,
+  insertStockCategoryQuery,
+  updateStockCategoryQuery,
+  deleteStockCategoryQuery
+} from './categoryQueries';
+import {
+  getAllUnitsQuery,
+  getUnitByIdQuery,
+  insertUnitQuery,
+  updateUnitQuery,
+  deleteUnitQuery
+} from './unitQueries';
+import {
+  getAllGodownsQuery,
+  getGodownByIdQuery,
+  insertGodownQuery,
+  updateGodownQuery,
+  deleteGodownQuery,
+  getItemGodownOpeningBalancesQuery,
+  saveItemGodownOpeningBalancesQuery
+} from './godownQueries';
+
 export * from './companyQueries';
 export * from './ledgerQueries';
 export * from './voucherQueries';
 export * from './stockQueries';
 export * from './stockGroupQueries';
+export * from './categoryQueries';
+export * from './unitQueries';
+export * from './godownQueries';
 export * from './groupQueries';
 export * from './partnerQueries';
 export * from './companySeeder';
@@ -134,19 +161,45 @@ export function executeNamedQuery(
     case 'group:delete':
       return deleteGroupQuery(db, params?.id);
 
+    // Category Queries
+    case 'category:getAll':
+      return getAllStockCategoriesQuery(db);
+    case 'category:getById':
+      return getStockCategoryByIdQuery(db, params?.id);
+    case 'category:insert':
+      return insertStockCategoryQuery(db, params);
+    case 'category:update':
+      return updateStockCategoryQuery(db, params);
+    case 'category:delete':
+      return deleteStockCategoryQuery(db, params?.id);
+
     // Unit Queries
     case 'unit:getAll':
-      return db.prepare('SELECT * FROM units ORDER BY name ASC').all();
+      return getAllUnitsQuery(db);
+    case 'unit:getById':
+      return getUnitByIdQuery(db, params?.id);
     case 'unit:insert':
-      return db.prepare(`
-        INSERT INTO units (id, name, symbol, decimal_places)
-        VALUES (@id, @name, @symbol, @decimal_places)
-      `).run({
-        id: params.id,
-        name: params.name,
-        symbol: params.symbol,
-        decimal_places: params.decimal_places || 0
-      });
+      return insertUnitQuery(db, params);
+    case 'unit:update':
+      return updateUnitQuery(db, params);
+    case 'unit:delete':
+      return deleteUnitQuery(db, params?.id);
+
+    // Godown Queries
+    case 'godown:getAll':
+      return getAllGodownsQuery(db);
+    case 'godown:getById':
+      return getGodownByIdQuery(db, params?.id);
+    case 'godown:insert':
+      return insertGodownQuery(db, params);
+    case 'godown:update':
+      return updateGodownQuery(db, params);
+    case 'godown:delete':
+      return deleteGodownQuery(db, params?.id);
+    case 'godown:getOpeningBalances':
+      return getItemGodownOpeningBalancesQuery(db, params?.itemId);
+    case 'godown:saveOpeningBalances':
+      return saveItemGodownOpeningBalancesQuery(db, params?.itemId, params?.balances || []);
 
     // Audit Log Queries
     case 'audit:getAll':

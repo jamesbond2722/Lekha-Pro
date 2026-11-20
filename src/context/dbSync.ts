@@ -1,4 +1,13 @@
-import { Voucher, Ledger, StockItem, StockGroup, Company } from '../types';
+import { 
+  Voucher, 
+  Ledger, 
+  StockItem, 
+  StockGroup, 
+  StockCategory,
+  Godown,
+  Unit,
+  Company 
+} from '../types';
 import { getLekhaDb } from '../services/storage';
 
 export async function syncVoucherToDb(vch: Voucher): Promise<void> {
@@ -119,6 +128,7 @@ export async function syncStockItemToDb(item: StockItem): Promise<void> {
     name: item.name,
     alias: item.alias,
     stock_group_id: item.stockGroupId || null,
+    stock_category_id: item.stockCategoryId || null,
     unit_id: item.unitId,
     hsn_code: item.hsnCode,
     gst_rate_percent: item.gstRatePercent,
@@ -156,6 +166,69 @@ export async function syncDeleteStockGroupFromDb(id: string): Promise<void> {
   const db = getLekhaDb();
   if (!db) return;
   await db.query('stockGroup:delete', { id });
+}
+
+export async function syncCategoryToDb(cat: StockCategory): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+  const existing = await db.query('category:getById', { id: cat.id });
+  const queryName = existing ? 'category:update' : 'category:insert';
+  await db.query(queryName, { id: cat.id, name: cat.name });
+}
+
+export async function syncDeleteCategoryFromDb(id: string): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+  await db.query('category:delete', { id });
+}
+
+export async function syncUnitToDb(unit: Unit): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+  const existing = await db.query('unit:getById', { id: unit.id });
+  const queryName = existing ? 'unit:update' : 'unit:insert';
+  await db.query(queryName, {
+    id: unit.id,
+    name: unit.name,
+    symbol: unit.symbol,
+    formal_name: unit.formalName,
+    decimal_places: unit.decimalPlaces,
+    is_compound: unit.isCompound ? 1 : 0,
+    first_unit_id: unit.firstUnitId || null,
+    conversion_factor: unit.conversionFactor || 1,
+    second_unit_id: unit.secondUnitId || null
+  });
+}
+
+export async function syncDeleteUnitFromDb(id: string): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+  await db.query('unit:delete', { id });
+}
+
+export async function syncGodownToDb(godown: Godown): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+  const existing = await db.query('godown:getById', { id: godown.id });
+  const queryName = existing ? 'godown:update' : 'godown:insert';
+  await db.query(queryName, {
+    id: godown.id,
+    name: godown.name,
+    location: godown.location,
+    is_default: godown.isDefault ? 1 : 0
+  });
+}
+
+export async function syncDeleteGodownFromDb(id: string): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+  await db.query('godown:delete', { id });
+}
+
+export async function syncItemGodownBalances(itemId: string, balances: any[]): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+  await db.query('godown:saveOpeningBalances', { itemId, balances });
 }
 
 export async function syncCompanyToDb(comp: Company): Promise<void> {

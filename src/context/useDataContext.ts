@@ -38,6 +38,8 @@ export function useDataContext(uiState: UIStateReturn) {
   const ledgers = data?.ledgers || [];
   const groups = data?.groups || [];
   const stockGroups = data?.stockGroups || [];
+  const categories = data?.categories || [];
+  const godowns = data?.godowns || [];
   const units = data?.units || [];
   const stockItems = data?.stockItems || [];
   const vouchers = data?.vouchers || [];
@@ -69,7 +71,14 @@ export function useDataContext(uiState: UIStateReturn) {
     saveStockItem,
     deleteStockItem,
     saveStockGroup,
-    deleteStockGroup
+    deleteStockGroup,
+    saveCategory,
+    deleteCategory,
+    saveUnit,
+    deleteUnit,
+    saveGodown,
+    deleteGodown,
+    saveItemGodownBalances
   } = useMasterActions(
     data,
     setData,
@@ -120,6 +129,8 @@ export function useDataContext(uiState: UIStateReturn) {
     ledgers,
     groups,
     stockGroups,
+    categories,
+    godowns,
     units,
     stockItems,
     vouchers,
@@ -133,6 +144,13 @@ export function useDataContext(uiState: UIStateReturn) {
     deleteGroup,
     saveStockGroup,
     deleteStockGroup,
+    saveCategory,
+    deleteCategory,
+    saveUnit,
+    deleteUnit,
+    saveGodown,
+    deleteGodown,
+    saveItemGodownBalances,
     saveStockItem,
     deleteStockItem,
     saveCompany,

@@ -4,6 +4,9 @@ import {
   Ledger, 
   StockItem, 
   StockGroup,
+  StockCategory,
+  Godown,
+  Unit,
   Voucher 
 } from '../types';
 import { getInitialBackupData } from './seedData';
@@ -57,6 +60,8 @@ export async function loadApplicationData(): Promise<FullBackupData> {
     const settings = await db.query('company:getSettings');
     const groupsRaw = await db.query('group:getAll');
     const stockGroupsRaw = await db.query('stockGroup:getAll');
+    const categoriesRaw = await db.query('category:getAll');
+    const godownsRaw = await db.query('godown:getAll');
     const unitsRaw = await db.query('unit:getAll');
     const stockItemsRaw = await db.query('stock:getAll');
     const ledgersRaw = await db.query('ledger:getAll');
@@ -104,13 +109,41 @@ export async function loadApplicationData(): Promise<FullBackupData> {
       email: l.email || undefined
     }));
 
-    // Map stock groups
+    // Map stock groups, categories, and godowns
     const stockGroups: StockGroup[] = (stockGroupsRaw || []).map((sg: any) => ({
       id: sg.id,
       name: sg.name,
       parentGroupId: sg.parent_group_id || null,
       parentGroupName: sg.parent_group_name || undefined,
       createdAt: sg.created_at
+    }));
+
+    const categories: StockCategory[] = (categoriesRaw || []).map((c: any) => ({
+      id: c.id,
+      name: c.name,
+      createdAt: c.created_at
+    }));
+
+    const godowns: Godown[] = (godownsRaw || []).map((g: any) => ({
+      id: g.id,
+      name: g.name,
+      location: g.location || null,
+      isDefault: Boolean(g.is_default),
+      createdAt: g.created_at
+    }));
+
+    const units: Unit[] = (unitsRaw || DEFAULT_UNITS).map((u: any) => ({
+      id: u.id,
+      name: u.name,
+      symbol: u.symbol,
+      formalName: u.formal_name || u.formalName,
+      decimalPlaces: u.decimal_places ?? u.decimalPlaces ?? 0,
+      isCompound: Boolean(u.is_compound),
+      firstUnitId: u.first_unit_id || null,
+      firstUnitSymbol: u.first_unit_symbol || null,
+      conversionFactor: u.conversion_factor || 1,
+      secondUnitId: u.second_unit_id || null,
+      secondUnitSymbol: u.second_unit_symbol || null
     }));
 
     // Map stock items
@@ -121,6 +154,8 @@ export async function loadApplicationData(): Promise<FullBackupData> {
       alias: si.alias || undefined,
       stockGroupId: si.stock_group_id || null,
       stockGroupName: si.stock_group_name || undefined,
+      stockCategoryId: si.stock_category_id || null,
+      stockCategoryName: si.stock_category_name || undefined,
       unitId: si.unit_id,
       unitSymbol: si.unit_symbol || 'Pcs',
       hsnCode: si.hsn_code,
@@ -165,7 +200,9 @@ export async function loadApplicationData(): Promise<FullBackupData> {
       ledgers,
       groups: groupsRaw || DEFAULT_GROUPS,
       stockGroups,
-      units: unitsRaw || DEFAULT_UNITS,
+      categories,
+      godowns,
+      units,
       stockItems,
       vouchers,
       pluginSettings: DEFAULT_PLUGIN_SETTINGS,
