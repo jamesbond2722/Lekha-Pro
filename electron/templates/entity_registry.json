@@ -1,0 +1,68 @@
+{
+  "PROPRIETORSHIP": {
+    "label": "Proprietorship",
+    "status": "available",
+    "baseGroups": "coa/base_groups.json",
+    "templateGroups": "coa/template_groups.json",
+    "entityTemplate": "coa/proprietorship.json",
+    "primaryFormat": "formats/icai_nce.json",
+    "secondaryFormats": ["formats/tally_tformat.json"],
+    "partnerRecords": false,
+    "capitalNote": "single_owner"
+  },
+  "PARTNERSHIP": {
+    "label": "Partnership Firm",
+    "status": "available",
+    "baseGroups": "coa/base_groups.json",
+    "templateGroups": "coa/template_groups.json",
+    "entityTemplate": "coa/partnership.json",
+    "primaryFormat": "formats/icai_nce.json",
+    "secondaryFormats": ["formats/tally_tformat.json"],
+    "partnerRecords": true,
+    "capitalNote": "partner_grid"
+  },
+  "LLP": {
+    "label": "Limited Liability Partnership (LLP)",
+    "status": "coming_soon",
+    "baseGroups": "coa/base_groups.json",
+    "templateGroups": "coa/template_groups.json",
+    "entityTemplate": null,
+    "primaryFormat": "formats/icai_nce.json",
+    "secondaryFormats": ["formats/tally_tformat.json"],
+    "partnerRecords": true,
+    "capitalNote": "partner_grid"
+  },
+  "HUF": {
+    "label": "Hindu Undivided Family (HUF)",
+    "status": "coming_soon",
+    "baseGroups": "coa/base_groups.json",
+    "templateGroups": "coa/template_groups.json",
+    "entityTemplate": null,
+    "primaryFormat": "formats/icai_nce.json",
+    "secondaryFormats": ["formats/tally_tformat.json"],
+    "partnerRecords": false,
+    "capitalNote": "single_owner"
+  },
+  "COMPANY": {
+    "label": "Company (Pvt Ltd / Public Ltd)",
+    "status": "coming_soon",
+    "baseGroups": "coa/base_groups.json",
+    "templateGroups": "coa/template_groups.json",
+    "entityTemplate": null,
+    "primaryFormat": null,
+    "secondaryFormats": ["formats/tally_tformat.json"],
+    "partnerRecords": false,
+    "capitalNote": "schedule_iii"
+  },
+  "TRUST": {
+    "label": "Trust / Society / NGO",
+    "status": "coming_soon",
+    "baseGroups": "coa/base_groups.json",
+    "templateGroups": "coa/template_groups.json",
+    "entityTemplate": null,
+    "primaryFormat": null,
+    "secondaryFormats": [],
+    "partnerRecords": false,
+    "capitalNote": "corpus_fund"
+  }
+}
