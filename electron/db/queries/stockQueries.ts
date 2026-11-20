@@ -13,6 +13,7 @@ export interface StockItemRecord {
   unit_name?: string | null;
   hsn_code: string;
   gst_rate_percent: number;
+  gst_rate_bp?: number;
   opening_qty_milli: number;
   opening_rate_paise: number;
   opening_value_paise: number;
@@ -65,16 +66,23 @@ export function insertStockItemQuery(db: SqliteDatabase, item: Partial<StockItem
       const stmt = db.prepare(`
         INSERT INTO stock_items (
           id, name, alias, stock_group_id, stock_category_id, unit_id,
-          hsn_code, gst_rate_percent, opening_qty_milli, opening_rate_paise,
+          hsn_code, gst_rate_percent, gst_rate_bp, opening_qty_milli, opening_rate_paise,
           opening_value_paise, min_stock_level_milli, standard_selling_rate_paise,
           standard_purchase_rate_paise, is_active, created_at, updated_at
         ) VALUES (
           @id, @name, @alias, @stock_group_id, @stock_category_id, @unit_id,
-          @hsn_code, @gst_rate_percent, @opening_qty_milli, @opening_rate_paise,
+          @hsn_code, @gst_rate_percent, @gst_rate_bp, @opening_qty_milli, @opening_rate_paise,
           @opening_value_paise, @min_stock_level_milli, @standard_selling_rate_paise,
           @standard_purchase_rate_paise, @is_active, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
         )
       `);
+
+      const gstRateBp = item.gst_rate_bp !== undefined
+        ? item.gst_rate_bp
+        : (item.gst_rate_percent !== undefined ? item.gst_rate_percent * 100 : 1800);
+      const gstRatePercent = item.gst_rate_percent !== undefined
+        ? item.gst_rate_percent
+        : Math.round(gstRateBp / 100);
 
       stmt.run({
         id: item.id,
@@ -84,7 +92,8 @@ export function insertStockItemQuery(db: SqliteDatabase, item: Partial<StockItem
         stock_category_id: item.stock_category_id || null,
         unit_id: item.unit_id,
         hsn_code: item.hsn_code.trim(),
-        gst_rate_percent: item.gst_rate_percent ?? 18,
+        gst_rate_percent: gstRatePercent,
+        gst_rate_bp: gstRateBp,
         opening_qty_milli: Math.round(item.opening_qty_milli || 0),
         opening_rate_paise: Math.round(item.opening_rate_paise || 0),
         opening_value_paise: Math.round(item.opening_value_paise || 0),
@@ -127,6 +136,7 @@ export function updateStockItemQuery(db: SqliteDatabase, item: Partial<StockItem
           unit_id = @unit_id,
           hsn_code = @hsn_code,
           gst_rate_percent = @gst_rate_percent,
+          gst_rate_bp = @gst_rate_bp,
           opening_qty_milli = @opening_qty_milli,
           opening_rate_paise = @opening_rate_paise,
           opening_value_paise = @opening_value_paise,
@@ -137,6 +147,13 @@ export function updateStockItemQuery(db: SqliteDatabase, item: Partial<StockItem
         WHERE id = @id
       `);
 
+      const gstRateBp = item.gst_rate_bp !== undefined
+        ? item.gst_rate_bp
+        : (item.gst_rate_percent !== undefined ? item.gst_rate_percent * 100 : (existing.gst_rate_bp || existing.gst_rate_percent * 100));
+      const gstRatePercent = item.gst_rate_percent !== undefined
+        ? item.gst_rate_percent
+        : Math.round(gstRateBp / 100);
+
       stmt.run({
         id: item.id,
         name,
@@ -145,7 +162,8 @@ export function updateStockItemQuery(db: SqliteDatabase, item: Partial<StockItem
         stock_category_id: item.stock_category_id !== undefined ? (item.stock_category_id || null) : existing.stock_category_id,
         unit_id: item.unit_id || existing.unit_id,
         hsn_code: item.hsn_code !== undefined ? item.hsn_code.trim() : existing.hsn_code,
-        gst_rate_percent: item.gst_rate_percent !== undefined ? item.gst_rate_percent : existing.gst_rate_percent,
+        gst_rate_percent: gstRatePercent,
+        gst_rate_bp: gstRateBp,
         opening_qty_milli: item.opening_qty_milli !== undefined ? Math.round(item.opening_qty_milli) : existing.opening_qty_milli,
         opening_rate_paise: item.opening_rate_paise !== undefined ? Math.round(item.opening_rate_paise) : existing.opening_rate_paise,
         opening_value_paise: item.opening_value_paise !== undefined ? Math.round(item.opening_value_paise) : existing.opening_value_paise,

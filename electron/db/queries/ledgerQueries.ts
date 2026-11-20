@@ -26,7 +26,7 @@ export function insertLedgerQuery(db: SqliteDatabase, ledger: LedgerRecord): Led
       const stmt = db.prepare(`
         INSERT INTO ledgers (
           id, name, alias, group_id, opening_balance_paise, opening_balance_type,
-          is_bank_or_cash, is_tax_ledger, tax_rate_percent, gstin, state,
+          is_bank_or_cash, is_tax_ledger, tax_rate_percent, rate_bp, gstin, state,
           state_code, pan, address, phone, email,
           credit_period_days, credit_limit_paise, bank_account_no, bank_ifsc,
           bank_name, bank_branch, fs_line_override, maturity, msme_status,
@@ -34,7 +34,7 @@ export function insertLedgerQuery(db: SqliteDatabase, ledger: LedgerRecord): Led
           created_at, updated_at
         ) VALUES (
           @id, @name, @alias, @group_id, @opening_balance_paise, @opening_balance_type,
-          @is_bank_or_cash, @is_tax_ledger, @tax_rate_percent, @gstin, @state,
+          @is_bank_or_cash, @is_tax_ledger, @tax_rate_percent, @rate_bp, @gstin, @state,
           @state_code, @pan, @address, @phone, @email,
           @credit_period_days, @credit_limit_paise, @bank_account_no, @bank_ifsc,
           @bank_name, @bank_branch, @fs_line_override, @maturity, @msme_status,
@@ -42,6 +42,13 @@ export function insertLedgerQuery(db: SqliteDatabase, ledger: LedgerRecord): Led
           CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
         )
       `);
+
+      const rateBp = ledger.rate_bp !== undefined
+        ? ledger.rate_bp
+        : (ledger.tax_rate_percent || 0) * 100;
+      const taxRatePercent = ledger.tax_rate_percent !== undefined
+        ? ledger.tax_rate_percent
+        : Math.round(rateBp / 100);
 
       stmt.run({
         id: ledger.id,
@@ -52,7 +59,8 @@ export function insertLedgerQuery(db: SqliteDatabase, ledger: LedgerRecord): Led
         opening_balance_type: ledger.opening_balance_type || 'Dr',
         is_bank_or_cash: ledger.is_bank_or_cash ? 1 : 0,
         is_tax_ledger: ledger.is_tax_ledger ? 1 : 0,
-        tax_rate_percent: ledger.tax_rate_percent || 0,
+        tax_rate_percent: taxRatePercent,
+        rate_bp: rateBp,
         gstin: ledger.gstin ?? null,
         state: ledger.state ?? null,
         state_code: ledger.state_code ?? null,
@@ -115,7 +123,7 @@ export function updateLedgerQuery(
           name = @name, alias = @alias, group_id = @group_id,
           opening_balance_paise = @opening_balance_paise, opening_balance_type = @opening_balance_type,
           is_bank_or_cash = @is_bank_or_cash, is_tax_ledger = @is_tax_ledger,
-          tax_rate_percent = @tax_rate_percent, gstin = @gstin, state = @state,
+          tax_rate_percent = @tax_rate_percent, rate_bp = @rate_bp, gstin = @gstin, state = @state,
           state_code = @state_code, pan = @pan, address = @address, phone = @phone,
           email = @email, credit_period_days = @credit_period_days,
           credit_limit_paise = @credit_limit_paise, bank_account_no = @bank_account_no,
@@ -127,6 +135,13 @@ export function updateLedgerQuery(
         WHERE id = @id
       `);
 
+      const rateBp = updated.rate_bp !== undefined
+        ? updated.rate_bp
+        : (updated.tax_rate_percent || 0) * 100;
+      const taxRatePercent = updated.tax_rate_percent !== undefined
+        ? updated.tax_rate_percent
+        : Math.round(rateBp / 100);
+
       stmt.run({
         id: updated.id,
         name: updated.name,
@@ -136,7 +151,8 @@ export function updateLedgerQuery(
         opening_balance_type: updated.opening_balance_type || 'Dr',
         is_bank_or_cash: updated.is_bank_or_cash ? 1 : 0,
         is_tax_ledger: updated.is_tax_ledger ? 1 : 0,
-        tax_rate_percent: updated.tax_rate_percent || 0,
+        tax_rate_percent: taxRatePercent,
+        rate_bp: rateBp,
         gstin: updated.gstin ?? null,
         state: updated.state ?? null,
         state_code: updated.state_code ?? null,

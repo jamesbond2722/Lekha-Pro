@@ -31,6 +31,7 @@ export interface LedgerRecord {
   is_bank_or_cash: number; // 0 or 1
   is_tax_ledger: number;    // 0 or 1
   tax_rate_percent?: number;
+  rate_bp?: number; // Integer basis points (1 bp = 0.01%, 1800 bp = 18%)
   gstin?: string | null;
   state?: string | null;
   state_code?: string | null;
