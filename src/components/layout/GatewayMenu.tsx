@@ -15,7 +15,8 @@ import {
   SlidersHorizontal,
   ChevronRight,
   Users,
-  PieChart
+  PieChart,
+  History
 } from 'lucide-react';
 
 interface GatewayMenuItem {
@@ -163,6 +164,17 @@ export const GatewayMenu: React.FC = () => {
       icon: PieChart,
       action: () => setActiveView('capitalNote'),
       active: activeView === 'capitalNote'
+    },
+    {
+      keyChar: 'L',
+      char: 'E',
+      afterChar: 'dit Log / Audit Trail',
+      title: 'Edit Log (Audit Trail)',
+      desc: 'Companies Act 3(1) version history',
+      section: 'Reports',
+      icon: History,
+      action: () => setActiveView('editLog'),
+      active: activeView === 'editLog'
     },
 
     // Utilities

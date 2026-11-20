@@ -20,6 +20,7 @@ import { PartnersView } from '../partners/PartnersView';
 import { PartnersCapitalNote } from '../reports/PartnersCapitalNote';
 import { TallyMigrationView } from '../utilities/TallyMigrationView';
 import { PluginsView } from '../plugins/PluginsView';
+import { EditLogView } from '../audit/EditLogView';
 
 // Modals
 import { InlineMasterModal } from '../masters/InlineMasterModal';
@@ -72,6 +73,8 @@ export const GatewayLayout: React.FC = () => {
         return <TallyMigrationView />;
       case 'plugins':
         return <PluginsView />;
+      case 'editLog':
+        return <EditLogView />;
       default:
         return <DashboardView />;
     }

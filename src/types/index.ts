@@ -13,7 +13,8 @@ export type AppView =
   | 'partners'
   | 'capitalNote'
   | 'xmlMigration' 
-  | 'plugins';
+  | 'plugins'
+  | 'editLog';
 
 export interface WorkspaceTab {
   id: string;
@@ -220,6 +221,9 @@ export interface Voucher {
   transporterId?: string;
   vehicleNumber?: string;
   distanceKm?: number;
+  isCancelled?: boolean;
+  cancelledAt?: string;
+  cancelledReason?: string;
   createdAt: string;
   updatedAt: string;
 }

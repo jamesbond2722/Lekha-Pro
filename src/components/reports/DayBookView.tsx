@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { Voucher } from '../../types';
 import { formatPaise, formatDateToDisplay } from '../../utils/formatters';
 import { exportToCsv } from '../../services/tallyXml';
+import { DayBookFilterBar } from './DayBookFilterBar';
 import { KeyboardList } from '../common/KeyboardList';
 import { 
   BookOpen, 
@@ -29,12 +30,16 @@ export const DayBookView: React.FC = () => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedType, setSelectedType] = useState<string>('ALL');
+  const [auditPill, setAuditPill] = useState<'ALL' | 'CREATED' | 'ALTERED' | 'CANCELLED'>('ALL');
   const [fromDate, setFromDate] = useState<string>('2024-04-01');
   const [toDate, setToDate] = useState<string>('2025-03-31');
 
   const filtered = vouchers.filter((v) => {
     if (selectedType !== 'ALL' && v.voucherType !== selectedType) return false;
     if (v.date < fromDate || v.date > toDate) return false;
+    if (auditPill === 'CANCELLED' && !v.isCancelled) return false;
+    if (auditPill === 'CREATED' && (v.isCancelled || (v.updatedAt && v.createdAt && v.updatedAt !== v.createdAt))) return false;
+    if (auditPill === 'ALTERED' && (!v.updatedAt || v.updatedAt === v.createdAt || v.isCancelled)) return false;
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
       const matchNum = v.voucherNumber.toLowerCase().includes(q);
@@ -114,55 +119,19 @@ export const DayBookView: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter strip */}
-      <div className="bg-[#10243C] p-3 rounded-lg border border-[#23456C] grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search voucher, party..."
-            className="w-full bg-[#0A1828] border border-[#2C4F76] rounded pl-8 pr-3 py-1.5 text-white placeholder-slate-400 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <select
-            value={selectedType}
-            onChange={(e) => setSelectedType(e.target.value)}
-            className="w-full bg-[#0A1828] border border-[#2C4F76] rounded px-3 py-1.5 text-white focus:outline-none font-semibold"
-          >
-            <option value="ALL">All Voucher Types</option>
-            <option value="Sales">Sales (F8)</option>
-            <option value="Purchase">Purchase (F9)</option>
-            <option value="Payment">Payment (F5)</option>
-            <option value="Receipt">Receipt (F6)</option>
-            <option value="Contra">Contra (F4)</option>
-            <option value="Journal">Journal (F7)</option>
-          </select>
-        </div>
-
-        <div className="flex items-center space-x-1.5 bg-[#0A1828] border border-[#2C4F76] rounded px-2 py-1 font-mono">
-          <span className="text-slate-400 text-[10px]">From:</span>
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="bg-transparent text-white focus:outline-none w-full"
-          />
-        </div>
-
-        <div className="flex items-center space-x-1.5 bg-[#0A1828] border border-[#2C4F76] rounded px-2 py-1 font-mono">
-          <span className="text-slate-400 text-[10px]">To:</span>
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="bg-transparent text-white focus:outline-none w-full"
-          />
-        </div>
-      </div>
+      {/* Filter strip & Audit Filter Pills */}
+      <DayBookFilterBar
+        searchTerm={searchTerm}
+        setSearchTerm={setSearchTerm}
+        selectedType={selectedType}
+        setSelectedType={setSelectedType}
+        fromDate={fromDate}
+        setFromDate={setFromDate}
+        toDate={toDate}
+        setToDate={setToDate}
+        auditPill={auditPill}
+        setAuditPill={setAuditPill}
+      />
 
       {/* Summary status */}
       <div className="flex justify-between items-center text-xs font-mono text-slate-400 px-1">

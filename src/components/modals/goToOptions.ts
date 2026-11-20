@@ -16,7 +16,8 @@ import {
   ArrowLeftRight, 
   FileText, 
   Book, 
-  Box 
+  Box,
+  History 
 } from 'lucide-react';
 
 export interface SearchOption {
@@ -99,6 +100,14 @@ export function buildGoToOptions({
       shortcut: 'D',
       icon: BookOpen,
       action: () => { setActiveView('daybook'); closeModal(); }
+    },
+    {
+      id: 'rep_edit_log',
+      category: 'Report',
+      title: 'Audit Trail & Edit Log',
+      subtitle: 'Companies Act 3(1) version history & hash chain verification',
+      icon: History,
+      action: () => { setActiveView('editLog'); closeModal(); }
     },
 
     // Vouchers
