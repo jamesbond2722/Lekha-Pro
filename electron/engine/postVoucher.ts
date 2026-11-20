@@ -239,6 +239,20 @@ export function postVoucher(
         input.performedBy || 'User'
       );
 
+      // 6. Update FTS5 Search Index (Task 6.13)
+      try {
+        db.prepare('DELETE FROM search_index WHERE ref_id = ?').run(voucherId);
+        db.prepare(`
+          INSERT INTO search_index (kind, ref_id, title, subtitle, search_text)
+          VALUES ('voucher', ?, ?, ?, ?)
+        `).run(
+          voucherId,
+          assignedNumber,
+          `${input.voucherType} • ${input.date}`,
+          `${assignedNumber} ${input.voucherType} ${input.narration || ''} ${input.referenceNo || ''}`
+        );
+      } catch {}
+
       return {
         success: true,
         voucherId,

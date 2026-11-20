@@ -83,6 +83,11 @@ import {
   getVoucherSeriesByIdQuery,
   saveVoucherSeriesQuery
 } from './seriesQueries';
+import {
+  searchGlobalQuery,
+  indexEntityQuery,
+  removeEntityFromIndexQuery
+} from './searchQueries';
 
 export * from './companyQueries';
 export * from './ledgerQueries';
@@ -145,6 +150,8 @@ export function executeNamedQuery(
       return insertVoucherQuery(db, params.voucher, params.entries);
     case 'voucher:cancel':
       return cancelVoucherQuery(db, params.id, params.reason);
+    case 'voucher:getPaginated':
+      return getVouchersPaginatedQuery(db, params);
 
     // Stock Queries
     case 'stock:getAll':
@@ -269,6 +276,14 @@ export function executeNamedQuery(
       return getVoucherSeriesByIdQuery(db, params?.id);
     case 'series:save':
       return saveVoucherSeriesQuery(db, params);
+
+    // Global Search Queries (Task 6.13)
+    case 'search:global':
+      return searchGlobalQuery(db, params);
+    case 'search:index':
+      return indexEntityQuery(db, params);
+    case 'search:remove':
+      return removeEntityFromIndexQuery(db, params?.refId);
 
     default:
       throw new Error(`Unknown query name: "${queryName}". Only registered named queries are permitted.`);

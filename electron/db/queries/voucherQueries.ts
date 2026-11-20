@@ -6,6 +6,94 @@ export interface CompleteVoucherRecord extends VoucherRecord {
   entries: VoucherEntryRecord[];
 }
 
+export interface PaginatedVouchersParams {
+  limit?: number;
+  offset?: number;
+  cursor?: string;
+  sort?: 'ASC' | 'DESC';
+  voucher_type?: string;
+  date_from?: string;
+  date_to?: string;
+  search?: string;
+}
+
+export interface PaginatedVouchersResult {
+  items: CompleteVoucherRecord[];
+  totalCount: number;
+  hasMore: boolean;
+  nextCursor?: string;
+}
+
+export function getVouchersPaginatedQuery(
+  db: SqliteDatabase,
+  params: PaginatedVouchersParams = {}
+): PaginatedVouchersResult {
+  const limit = Math.min(Math.max(params.limit || 50, 1), 500);
+  const offset = Math.max(params.offset || 0, 0);
+  const sort = params.sort === 'ASC' ? 'ASC' : 'DESC';
+
+  const conditions: string[] = [];
+  const queryParams: any[] = [];
+
+  if (params.voucher_type) {
+    conditions.push('v.voucher_type = ?');
+    queryParams.push(params.voucher_type);
+  }
+  if (params.date_from) {
+    conditions.push('v.date >= ?');
+    queryParams.push(params.date_from);
+  }
+  if (params.date_to) {
+    conditions.push('v.date <= ?');
+    queryParams.push(params.date_to);
+  }
+  if (params.search && params.search.trim()) {
+    conditions.push('(v.voucher_number LIKE ? OR v.narration LIKE ?)');
+    queryParams.push(`%${params.search.trim()}%`, `%${params.search.trim()}%`);
+  }
+  if (params.cursor) {
+    conditions.push(sort === 'DESC' ? 'v.date < ?' : 'v.date > ?');
+    queryParams.push(params.cursor);
+  }
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+  // Get total count
+  const countRow = db
+    .prepare(`SELECT COUNT(*) as total FROM vouchers v ${whereClause}`)
+    .get(...queryParams) as { total: number };
+  const totalCount = countRow?.total || 0;
+
+  // Get paginated items
+  const items = db
+    .prepare(`
+      SELECT v.* 
+      FROM vouchers v 
+      ${whereClause} 
+      ORDER BY v.date ${sort}, v.created_at ${sort} 
+      LIMIT ? OFFSET ?
+    `)
+    .all(...queryParams, limit, offset) as VoucherRecord[];
+
+  const completeItems: CompleteVoucherRecord[] = items.map((vch) => {
+    const entries = db.prepare(
+      'SELECT * FROM voucher_entries WHERE voucher_id = ? ORDER BY entry_index ASC'
+    ).all(vch.id) as VoucherEntryRecord[];
+    return { ...vch, entries };
+  });
+
+  const hasMore = offset + items.length < totalCount;
+  const lastItem = items[items.length - 1];
+  const nextCursor = lastItem ? lastItem.date : undefined;
+
+  return {
+    items: completeItems,
+    totalCount,
+    hasMore,
+    nextCursor
+  };
+}
+
 export function getAllVouchersQuery(db: SqliteDatabase): VoucherRecord[] {
   return db.prepare('SELECT * FROM vouchers ORDER BY date DESC, created_at DESC').all() as VoucherRecord[];
 }
