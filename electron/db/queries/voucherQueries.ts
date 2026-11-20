@@ -71,9 +71,9 @@ export function insertVoucherQuery(
 
       const entryStmt = db.prepare(`
         INSERT INTO voucher_entries (
-          id, voucher_id, entry_index, ledger_id, type, amount_paise, narration
+          id, voucher_id, entry_index, ledger_id, type, amount_paise, narration, voucher_date
         ) VALUES (
-          @id, @voucher_id, @entry_index, @ledger_id, @type, @amount_paise, @narration
+          @id, @voucher_id, @entry_index, @ledger_id, @type, @amount_paise, @narration, @voucher_date
         )
       `);
 
@@ -104,7 +104,8 @@ export function insertVoucherQuery(
           ledger_id: entry.ledger_id,
           type: entry.type,
           amount_paise: Math.round(entry.amount_paise),
-          narration: entry.narration ?? null
+          narration: entry.narration ?? null,
+          voucher_date: voucher.date
         });
       });
 

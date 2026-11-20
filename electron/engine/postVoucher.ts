@@ -166,11 +166,11 @@ export function postVoucher(
         });
       }
 
-      // Insert double-entry line items
+      // Insert double-entry line items with denormalized voucher_date (Task 6.9)
       const insertEntryStmt = db.prepare(`
         INSERT INTO voucher_entries (
-          id, voucher_id, entry_index, ledger_id, type, amount_paise, narration
-        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+          id, voucher_id, entry_index, ledger_id, type, amount_paise, narration, voucher_date
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       input.entries.forEach((entry, idx) => {
@@ -182,19 +182,20 @@ export function postVoucher(
           entry.ledgerId,
           entry.type,
           Math.round(entry.amountPaise),
-          entry.narration ?? null
+          entry.narration ?? null,
+          input.date
         );
       });
 
-      // 4. If Inventory Voucher, Insert Stock Movements
+      // 4. If Inventory Voucher, Insert Stock Movements with denormalized voucher_date (Task 6.9)
       if (input.stockMovements && input.stockMovements.length > 0) {
         const insertMovementStmt = db.prepare(`
           INSERT INTO stock_movements (
             id, voucher_id, voucher_entry_index, item_id, godown_id,
             movement_type, qty_milli, rate_paise, amount_paise,
             discount_percent, gst_rate_percent, cgst_paise, sgst_paise,
-            igst_paise, total_paise
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            igst_paise, total_paise, voucher_date
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
 
         input.stockMovements.forEach((sm, idx) => {
@@ -214,7 +215,8 @@ export function postVoucher(
             Math.round(sm.cgstPaise || 0),
             Math.round(sm.sgstPaise || 0),
             Math.round(sm.igstPaise || 0),
-            Math.round(sm.totalPaise || sm.amountPaise)
+            Math.round(sm.totalPaise || sm.amountPaise),
+            input.date
           );
         });
       }

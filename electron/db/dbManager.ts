@@ -34,10 +34,13 @@ export function openCompanyDatabase(
       timeout: 5000
     });
 
-    // Enforce high-performance, crash-safe pragmas
+    // Enforce high-performance, crash-safe pragmas (Task 6.9)
     db.pragma('journal_mode = WAL');
     db.pragma('foreign_keys = ON');
     db.pragma('synchronous = NORMAL');
+    db.pragma('busy_timeout = 5000');
+    db.pragma('temp_store = MEMORY');
+    db.pragma('cache_size = -64000');
 
     // Run migrations
     const migrationRes = runMigrations(db, filePath, migrationsDir);
