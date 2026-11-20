@@ -58,6 +58,12 @@ import {
   getItemGodownOpeningBalancesQuery,
   saveItemGodownOpeningBalancesQuery
 } from './godownQueries';
+import {
+  insertEditLogRowQuery,
+  getEditLogsByEntityQuery,
+  getRecentEditLogsQuery,
+  verifyEditLogChainQuery
+} from './editLogQueries';
 
 export * from './companyQueries';
 export * from './ledgerQueries';
@@ -204,6 +210,14 @@ export function executeNamedQuery(
     // Audit Log Queries
     case 'audit:getAll':
       return db.prepare('SELECT * FROM audit_log ORDER BY created_at DESC LIMIT 100').all();
+    case 'editLog:insert':
+      return insertEditLogRowQuery(db, params);
+    case 'editLog:getByEntity':
+      return getEditLogsByEntityQuery(db, params?.entity_type, params?.entity_id);
+    case 'editLog:getRecent':
+      return getRecentEditLogsQuery(db, params);
+    case 'editLog:verifyChain':
+      return verifyEditLogChainQuery(db);
 
     default:
       throw new Error(`Unknown query name: "${queryName}". Only registered named queries are permitted.`);
