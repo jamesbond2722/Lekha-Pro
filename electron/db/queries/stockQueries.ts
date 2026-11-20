@@ -5,8 +5,11 @@ export interface StockItemRecord {
   name: string;
   alias?: string | null;
   stock_group_id?: string | null;
+  stock_group_name?: string | null;
   stock_category_id?: string | null;
   unit_id: string;
+  unit_symbol?: string | null;
+  unit_name?: string | null;
   hsn_code: string;
   gst_rate_percent: number;
   opening_qty_milli: number;
@@ -21,15 +24,36 @@ export interface StockItemRecord {
 }
 
 export function getAllStockItemsQuery(db: SqliteDatabase): StockItemRecord[] {
-  return db.prepare('SELECT * FROM stock_items WHERE is_active = 1 ORDER BY name ASC').all() as StockItemRecord[];
+  return db.prepare(`
+    SELECT 
+      si.*,
+      sg.name AS stock_group_name,
+      u.symbol AS unit_symbol,
+      u.name AS unit_name
+    FROM stock_items si
+    LEFT JOIN stock_groups sg ON si.stock_group_id = sg.id
+    LEFT JOIN units u ON si.unit_id = u.id
+    WHERE si.is_active = 1 
+    ORDER BY si.name ASC
+  `).all() as StockItemRecord[];
 }
 
 export function getStockItemByIdQuery(db: SqliteDatabase, id: string): StockItemRecord | null {
-  const row = db.prepare('SELECT * FROM stock_items WHERE id = ?').get(id) as StockItemRecord | undefined;
+  const row = db.prepare(`
+    SELECT 
+      si.*,
+      sg.name AS stock_group_name,
+      u.symbol AS unit_symbol,
+      u.name AS unit_name
+    FROM stock_items si
+    LEFT JOIN stock_groups sg ON si.stock_group_id = sg.id
+    LEFT JOIN units u ON si.unit_id = u.id
+    WHERE si.id = ?
+  `).get(id) as StockItemRecord | undefined;
   return row || null;
 }
 
-export function insertStockItemQuery(db: SqliteDatabase, item: StockItemRecord): StockItemRecord {
+export function insertStockItemQuery(db: SqliteDatabase, item: Partial<StockItemRecord> & { id: string; name: string; unit_id: string; hsn_code: string }): StockItemRecord {
   const stmt = db.prepare(`
     INSERT INTO stock_items (
       id, name, alias, stock_group_id, stock_category_id, unit_id,
@@ -46,13 +70,13 @@ export function insertStockItemQuery(db: SqliteDatabase, item: StockItemRecord):
 
   stmt.run({
     id: item.id,
-    name: item.name,
-    alias: item.alias ?? null,
-    stock_group_id: item.stock_group_id ?? null,
-    stock_category_id: item.stock_category_id ?? null,
+    name: item.name.trim(),
+    alias: item.alias?.trim() || null,
+    stock_group_id: item.stock_group_id || null,
+    stock_category_id: item.stock_category_id || null,
     unit_id: item.unit_id,
-    hsn_code: item.hsn_code,
-    gst_rate_percent: item.gst_rate_percent || 18,
+    hsn_code: item.hsn_code.trim(),
+    gst_rate_percent: item.gst_rate_percent ?? 18,
     opening_qty_milli: Math.round(item.opening_qty_milli || 0), // Integer thousandths
     opening_rate_paise: Math.round(item.opening_rate_paise || 0), // Integer paise
     opening_value_paise: Math.round(item.opening_value_paise || 0), // Integer paise
@@ -63,4 +87,92 @@ export function insertStockItemQuery(db: SqliteDatabase, item: StockItemRecord):
   });
 
   return getStockItemByIdQuery(db, item.id)!;
+}
+
+export function updateStockItemQuery(db: SqliteDatabase, item: Partial<StockItemRecord> & { id: string }): StockItemRecord {
+  const existing = getStockItemByIdQuery(db, item.id);
+  if (!existing) {
+    throw new Error(`Stock item "${item.id}" not found.`);
+  }
+
+  const name = item.name !== undefined ? item.name.trim() : existing.name;
+  if (!name) {
+    throw new Error('Stock item name cannot be empty.');
+  }
+
+  const stmt = db.prepare(`
+    UPDATE stock_items SET
+      name = @name,
+      alias = @alias,
+      stock_group_id = @stock_group_id,
+      stock_category_id = @stock_category_id,
+      unit_id = @unit_id,
+      hsn_code = @hsn_code,
+      gst_rate_percent = @gst_rate_percent,
+      opening_qty_milli = @opening_qty_milli,
+      opening_rate_paise = @opening_rate_paise,
+      opening_value_paise = @opening_value_paise,
+      min_stock_level_milli = @min_stock_level_milli,
+      standard_selling_rate_paise = @standard_selling_rate_paise,
+      standard_purchase_rate_paise = @standard_purchase_rate_paise,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = @id
+  `);
+
+  stmt.run({
+    id: item.id,
+    name,
+    alias: item.alias !== undefined ? (item.alias?.trim() || null) : existing.alias,
+    stock_group_id: item.stock_group_id !== undefined ? (item.stock_group_id || null) : existing.stock_group_id,
+    stock_category_id: item.stock_category_id !== undefined ? (item.stock_category_id || null) : existing.stock_category_id,
+    unit_id: item.unit_id || existing.unit_id,
+    hsn_code: item.hsn_code !== undefined ? item.hsn_code.trim() : existing.hsn_code,
+    gst_rate_percent: item.gst_rate_percent !== undefined ? item.gst_rate_percent : existing.gst_rate_percent,
+    opening_qty_milli: item.opening_qty_milli !== undefined ? Math.round(item.opening_qty_milli) : existing.opening_qty_milli,
+    opening_rate_paise: item.opening_rate_paise !== undefined ? Math.round(item.opening_rate_paise) : existing.opening_rate_paise,
+    opening_value_paise: item.opening_value_paise !== undefined ? Math.round(item.opening_value_paise) : existing.opening_value_paise,
+    min_stock_level_milli: item.min_stock_level_milli !== undefined ? Math.round(item.min_stock_level_milli) : existing.min_stock_level_milli,
+    standard_selling_rate_paise: item.standard_selling_rate_paise !== undefined ? Math.round(item.standard_selling_rate_paise) : existing.standard_selling_rate_paise,
+    standard_purchase_rate_paise: item.standard_purchase_rate_paise !== undefined ? Math.round(item.standard_purchase_rate_paise) : existing.standard_purchase_rate_paise
+  });
+
+  // Audit log
+  db.prepare(`
+    INSERT INTO audit_log (id, entity_type, entity_id, action, details_json, performed_by, created_at)
+    VALUES (?, 'stock_item', ?, 'update', ?, 'user', CURRENT_TIMESTAMP)
+  `).run(
+    'aud_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+    item.id,
+    JSON.stringify({ before: existing, after: item })
+  );
+
+  return getStockItemByIdQuery(db, item.id)!;
+}
+
+export function deleteStockItemQuery(db: SqliteDatabase, id: string): { success: boolean; message?: string } {
+  const existing = getStockItemByIdQuery(db, id);
+  if (!existing) {
+    throw new Error(`Stock item "${id}" not found.`);
+  }
+
+  // Check if item has stock movements
+  const countRow = db.prepare('SELECT COUNT(*) as count FROM stock_movements WHERE item_id = ?').get(id) as { count: number };
+  if (countRow && countRow.count > 0) {
+    throw new Error(`Cannot delete stock item "${existing.name}": it has ${countRow.count} recorded transaction movement(s).`);
+  }
+
+  // Safe to delete
+  db.prepare('DELETE FROM stock_items WHERE id = ?').run(id);
+
+  // Audit log
+  db.prepare(`
+    INSERT INTO audit_log (id, entity_type, entity_id, action, details_json, performed_by, created_at)
+    VALUES (?, 'stock_item', ?, 'cancel', ?, 'user', CURRENT_TIMESTAMP)
+  `).run(
+    'aud_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+    id,
+    JSON.stringify({ deletedItem: existing.name })
+  );
+
+  return { success: true };
 }

@@ -1,17 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Ledger, AccountGroup } from '../../types';
-import { 
-  Plus, 
-  ArrowLeft, 
-  Book, 
-  Box, 
-  Layers, 
-  Ruler, 
-  Search,
-  FolderTree,
-  AlertCircle
-} from 'lucide-react';
+import { Ledger, AccountGroup, StockGroup, StockItem } from '../../types';
+import { AlertCircle } from 'lucide-react';
 import { 
   MastersLedgersTable, 
   MastersStockTable, 
@@ -19,7 +9,9 @@ import {
   MastersUnitsTable 
 } from './MastersTables';
 import { GroupSummaryView, GroupSummaryNode } from './GroupSummaryView';
+import { StockGroupTreeView } from './StockGroupTreeView';
 import { AlterMasterModal } from './AlterMasterModal';
+import { MastersHeader, MastersTab } from './MastersHeader';
 
 export const MastersView: React.FC = () => {
   const { 
@@ -32,13 +24,17 @@ export const MastersView: React.FC = () => {
     openMasterModal,
     deleteLedger,
     deleteGroup,
+    deleteStockGroup,
+    deleteStockItem,
     refreshData
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'ledgers' | 'stock' | 'groups' | 'groupSummary' | 'units'>('ledgers');
+  const [activeTab, setActiveTab] = useState<MastersTab>('stockTree');
   const [search, setSearch] = useState('');
   const [selectedLedger, setSelectedLedger] = useState<Ledger | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<AccountGroup | null>(null);
+  const [selectedStockGroup, setSelectedStockGroup] = useState<StockGroup | null>(null);
+  const [selectedStockItem, setSelectedStockItem] = useState<StockItem | null>(null);
   const [isAlterModalOpen, setIsAlterModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -56,6 +52,8 @@ export const MastersView: React.FC = () => {
   const handleAlterLedger = (ledger: Ledger) => {
     setSelectedLedger(ledger);
     setSelectedGroup(null);
+    setSelectedStockGroup(null);
+    setSelectedStockItem(null);
     setIsAlterModalOpen(true);
   };
 
@@ -73,6 +71,8 @@ export const MastersView: React.FC = () => {
     const grp = groups.find(g => g.id === group.id) || group as any;
     setSelectedGroup(grp);
     setSelectedLedger(null);
+    setSelectedStockGroup(null);
+    setSelectedStockItem(null);
     setIsAlterModalOpen(true);
   };
 
@@ -86,53 +86,62 @@ export const MastersView: React.FC = () => {
     }
   };
 
+  const handleAlterStockGroup = (group: { id: string; name: string; parentGroupId?: string | null }) => {
+    setSelectedStockGroup(group as StockGroup);
+    setSelectedLedger(null);
+    setSelectedGroup(null);
+    setSelectedStockItem(null);
+    setIsAlterModalOpen(true);
+  };
+
+  const handleDeleteStockGroup = async (group: { id: string; name: string }) => {
+    setErrorMessage(null);
+    if (!window.confirm(`Are you sure you want to delete stock group "${group.name}"?`)) return;
+    try {
+      await deleteStockGroup(group.id);
+      await refreshData();
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Failed to delete stock group.');
+    }
+  };
+
+  const handleAlterStockItem = (item: { id: string; name: string }) => {
+    const fullItem = stockItems.find(s => s.id === item.id) || null;
+    setSelectedStockItem(fullItem);
+    setSelectedLedger(null);
+    setSelectedGroup(null);
+    setSelectedStockGroup(null);
+    setIsAlterModalOpen(true);
+  };
+
+  const handleDeleteStockItem = async (item: { id: string; name: string }) => {
+    setErrorMessage(null);
+    if (!window.confirm(`Are you sure you want to delete stock item "${item.name}"?`)) return;
+    try {
+      await deleteStockItem(item.id);
+      await refreshData();
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Failed to delete stock item.');
+    }
+  };
+
   return (
     <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 bg-[#0A192F] text-slate-100">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#1E3A5F] gap-2">
-        <div className="flex items-center space-x-3">
-          <button
-            onClick={() => setActiveView('dashboard')}
-            className="p-1.5 rounded bg-[#132A44] hover:bg-[#1C3E60] text-slate-300"
-            title="Back to Dashboard (Esc)"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div>
-            <h1 className="text-xl font-bold text-white flex items-center gap-2">
-              <Layers className="w-5 h-5 text-[#F7B500]" />
-              <span>Masters Management & Chart of Accounts</span>
-            </h1>
-            <p className="text-xs text-slate-400 font-mono">
-              {activeCompany?.name} • Unlimited group nesting, ledger altering & deletion guards
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={() => openMasterModal('ledger')}
-            className="flex items-center space-x-1 bg-[#107C41] hover:bg-[#13924d] text-white px-3 py-1.5 rounded text-xs font-bold transition shadow-sm"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ New Ledger [Alt+C]</span>
-          </button>
-          <button
-            onClick={() => openMasterModal('group' as any)}
-            className="flex items-center space-x-1 bg-[#153B60] hover:bg-[#1C4E7F] text-slate-200 px-3 py-1.5 rounded text-xs font-bold transition border border-[#2C4F76]"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ New Group</span>
-          </button>
-          <button
-            onClick={() => openMasterModal('stockItem')}
-            className="flex items-center space-x-1 bg-[#1B3A5B] hover:bg-[#254F7C] text-amber-300 px-3 py-1.5 rounded text-xs font-bold transition border border-[#2C4F76]"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ New Stock Item</span>
-          </button>
-        </div>
-      </div>
+      <MastersHeader
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        search={search}
+        setSearch={setSearch}
+        companyName={activeCompany?.name}
+        ledgersCount={ledgers.length}
+        groupsCount={groups.length}
+        stockItemsCount={stockItems.length}
+        unitsCount={units.length}
+        onBack={() => setActiveView('dashboard')}
+        onNewLedger={() => openMasterModal('ledger')}
+        onNewStockGroup={() => openMasterModal('stockGroup')}
+        onNewStockItem={() => openMasterModal('stockItem')}
+      />
 
       {/* Error alert */}
       {errorMessage && (
@@ -147,76 +156,17 @@ export const MastersView: React.FC = () => {
         </div>
       )}
 
-      {/* Tabs & Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex bg-[#10243C] p-1 rounded-lg border border-[#23456C] overflow-x-auto">
-          <button
-            onClick={() => setActiveTab('ledgers')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition ${
-              activeTab === 'ledgers' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <Book className="w-3.5 h-3.5" />
-            <span>Ledgers ({ledgers.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('groupSummary')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition ${
-              activeTab === 'groupSummary' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <FolderTree className="w-3.5 h-3.5" />
-            <span>Group Summary Tree</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('groups')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition ${
-              activeTab === 'groups' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Account Groups ({groups.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('stock')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition ${
-              activeTab === 'stock' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <Box className="w-3.5 h-3.5" />
-            <span>Stock Items ({stockItems.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('units')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition ${
-              activeTab === 'units' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <Ruler className="w-3.5 h-3.5" />
-            <span>Units ({units.length})</span>
-          </button>
-        </div>
-
-        {activeTab !== 'groupSummary' && (
-          <div className="relative w-full sm:w-64">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search masters..."
-              className="w-full bg-[#10243C] border border-[#23456C] rounded pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none"
-            />
-          </div>
-        )}
-      </div>
-
       {/* Main Content Table based on Tab */}
       <div className="bg-[#10243C] border border-[#23456C] rounded-lg overflow-hidden shadow-sm flex-1">
+        {activeTab === 'stockTree' && (
+          <StockGroupTreeView
+            onAlterGroup={handleAlterStockGroup}
+            onAddSubGroup={() => openMasterModal('stockGroup')}
+            onDeleteGroup={handleDeleteStockGroup}
+            onAlterItem={handleAlterStockItem}
+            onDeleteItem={handleDeleteStockItem}
+          />
+        )}
         {activeTab === 'ledgers' && (
           <MastersLedgersTable
             ledgers={filteredLedgers}
@@ -228,7 +178,7 @@ export const MastersView: React.FC = () => {
         {activeTab === 'groupSummary' && (
           <GroupSummaryView
             onAlterGroup={handleAlterGroup}
-            onAddSubGroup={() => openMasterModal('group' as any)}
+            onAddSubGroup={() => openMasterModal('group')}
             onDeleteGroup={handleDeleteGroup}
           />
         )}
@@ -244,6 +194,7 @@ export const MastersView: React.FC = () => {
           <MastersStockTable
             items={filteredStock}
             onEsc={() => setActiveView('dashboard')}
+            onEnter={(item) => handleAlterStockItem(item)}
           />
         )}
         {activeTab === 'units' && (
@@ -259,7 +210,15 @@ export const MastersView: React.FC = () => {
         isOpen={isAlterModalOpen}
         ledgerToEdit={selectedLedger}
         groupToEdit={selectedGroup}
-        onClose={() => setIsAlterModalOpen(false)}
+        stockGroupToEdit={selectedStockGroup}
+        stockItemToEdit={selectedStockItem}
+        onClose={() => {
+          setIsAlterModalOpen(false);
+          setSelectedLedger(null);
+          setSelectedGroup(null);
+          setSelectedStockGroup(null);
+          setSelectedStockItem(null);
+        }}
         onSaved={refreshData}
       />
     </div>

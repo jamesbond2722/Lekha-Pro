@@ -4,6 +4,7 @@ import {
   Company, 
   Ledger, 
   StockItem, 
+  StockGroup,
   Voucher, 
   PluginSettings, 
   AuditLog, 
@@ -24,6 +25,7 @@ export interface AppContextType {
   activeCompany: Company | null;
   ledgers: Ledger[];
   groups: AccountGroup[];
+  stockGroups: StockGroup[];
   units: Unit[];
   stockItems: StockItem[];
   vouchers: Voucher[];
@@ -62,9 +64,9 @@ export interface AppContextType {
   closeVoucherModal: () => void;
 
   isMasterModalOpen: boolean;
-  masterModalType: 'ledger' | 'stockItem' | 'group';
-  masterModalCallback: ((id: string, name: string, type: 'ledger' | 'stockItem' | 'group') => void) | null;
-  openMasterModal: (type: 'ledger' | 'stockItem' | 'group', callback?: (id: string, name: string, type: 'ledger' | 'stockItem' | 'group') => void) => void;
+  masterModalType: 'ledger' | 'stockItem' | 'group' | 'stockGroup';
+  masterModalCallback: ((id: string, name: string, type: 'ledger' | 'stockItem' | 'group' | 'stockGroup') => void) | null;
+  openMasterModal: (type: 'ledger' | 'stockItem' | 'group' | 'stockGroup', callback?: (id: string, name: string, type: 'ledger' | 'stockItem' | 'group' | 'stockGroup') => void) => void;
   closeMasterModal: () => void;
 
   isGoToModalOpen: boolean;
@@ -91,7 +93,10 @@ export interface AppContextType {
   deleteLedger: (id: string) => Promise<void>;
   saveGroup: (group: AccountGroup) => Promise<void>;
   deleteGroup: (id: string) => Promise<void>;
+  saveStockGroup: (group: StockGroup) => Promise<void>;
+  deleteStockGroup: (id: string) => Promise<void>;
   saveStockItem: (item: StockItem) => Promise<void>;
+  deleteStockItem: (id: string) => Promise<void>;
   saveCompany: (comp: Company) => Promise<void>;
   switchCompany: (companyId: string) => void;
   updatePluginSettings: (settings: Partial<PluginSettings>) => Promise<void>;
@@ -113,6 +118,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     activeCompany: data.activeCompany,
     ledgers: data.ledgers,
     groups: data.groups,
+    stockGroups: data.stockGroups,
     units: data.units,
     stockItems: data.stockItems,
     vouchers: data.vouchers,
@@ -177,7 +183,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     deleteLedger: data.deleteLedger,
     saveGroup: data.saveGroup,
     deleteGroup: data.deleteGroup,
+    saveStockGroup: data.saveStockGroup,
+    deleteStockGroup: data.deleteStockGroup,
     saveStockItem: data.saveStockItem,
+    deleteStockItem: data.deleteStockItem,
     saveCompany: data.saveCompany,
     switchCompany: data.switchCompany,
     updatePluginSettings: data.updatePluginSettings,

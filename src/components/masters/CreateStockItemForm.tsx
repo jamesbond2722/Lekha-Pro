@@ -5,21 +5,33 @@ import { generateId, rupeesToPaise, parseQty } from '../../utils/formatters';
 import { Check } from 'lucide-react';
 
 interface CreateStockItemFormProps {
+  itemToEdit?: StockItem | null;
   onSuccess?: (createdId: string, createdName: string, type: 'stockItem') => void;
   onCancel: () => void;
 }
 
-export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({ onSuccess, onCancel }) => {
-  const { activeCompany, units, saveStockItem } = useApp();
+export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({ 
+  itemToEdit,
+  onSuccess, 
+  onCancel 
+}) => {
+  const { activeCompany, units, stockGroups, saveStockItem } = useApp();
 
-  const [itemName, setItemName] = useState('');
-  const [alias, setAlias] = useState('');
-  const [unitId, setUnitId] = useState(units[0]?.id || 'unit_pcs');
-  const [hsnCode, setHsnCode] = useState('8471');
-  const [gstRate, setGstRate] = useState<number>(18);
-  const [openingQty, setOpeningQty] = useState('');
-  const [purchaseRateRupees, setPurchaseRateRupees] = useState('');
-  const [sellingRateRupees, setSellingRateRupees] = useState('');
+  const [itemName, setItemName] = useState(itemToEdit?.name || '');
+  const [alias, setAlias] = useState(itemToEdit?.alias || '');
+  const [stockGroupId, setStockGroupId] = useState<string>(itemToEdit?.stockGroupId || '');
+  const [unitId, setUnitId] = useState(itemToEdit?.unitId || units[0]?.id || 'unit_pcs');
+  const [hsnCode, setHsnCode] = useState(itemToEdit?.hsnCode || '8471');
+  const [gstRate, setGstRate] = useState<number>(itemToEdit?.gstRatePercent ?? 18);
+  const [openingQty, setOpeningQty] = useState(
+    itemToEdit ? String(itemToEdit.openingQty) : ''
+  );
+  const [purchaseRateRupees, setPurchaseRateRupees] = useState(
+    itemToEdit?.standardPurchasePricePaise ? String(itemToEdit.standardPurchasePricePaise / 100) : ''
+  );
+  const [sellingRateRupees, setSellingRateRupees] = useState(
+    itemToEdit?.standardSellingPricePaise ? String(itemToEdit.standardSellingPricePaise / 100) : ''
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,16 +41,19 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({ onSucc
     }
 
     const unit = units.find(u => u.id === unitId);
+    const selectedGroup = stockGroups.find(g => g.id === stockGroupId);
     const qtyMilli = parseQty(openingQty);
     const qty = qtyMilli / 1000;
     const purRatePaise = rupeesToPaise(purchaseRateRupees || 0);
     const sellRatePaise = rupeesToPaise(sellingRateRupees || 0);
 
-    const newItem: StockItem = {
-      id: generateId('item'),
+    const itemData: StockItem = {
+      id: itemToEdit?.id || generateId('item'),
       companyId: activeCompany?.id || '',
       name: itemName.trim(),
       alias: alias.trim() || undefined,
+      stockGroupId: stockGroupId || null,
+      stockGroupName: selectedGroup?.name || undefined,
       unitId,
       unitSymbol: unit?.symbol || 'Pcs',
       hsnCode: hsnCode.trim() || '8471',
@@ -47,15 +62,15 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({ onSucc
       openingQtyMilli: qtyMilli,
       openingRatePaise: purRatePaise,
       openingValuePaise: Math.round((qtyMilli * purRatePaise) / 1000),
-      currentQty: qty,
-      currentQtyMilli: qtyMilli,
+      currentQty: itemToEdit ? itemToEdit.currentQty : qty,
+      currentQtyMilli: itemToEdit ? itemToEdit.currentQtyMilli : qtyMilli,
       standardPurchasePricePaise: purRatePaise,
       standardSellingPricePaise: sellRatePaise
     };
 
-    await saveStockItem(newItem);
+    await saveStockItem(itemData);
     if (onSuccess) {
-      onSuccess(newItem.id, newItem.name, 'stockItem');
+      onSuccess(itemData.id, itemData.name, 'stockItem');
     }
   };
 
@@ -74,6 +89,39 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({ onSucc
           placeholder="e.g. Lenovo ThinkPad T14 Laptop"
           className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-2 text-sm text-white focus:outline-none"
         />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
+            Alias / Part No.
+          </label>
+          <input
+            type="text"
+            value={alias}
+            onChange={(e) => setAlias(e.target.value)}
+            placeholder="e.g. SKU-1042"
+            className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-1.5 text-xs text-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
+            Under Stock Group
+          </label>
+          <select
+            value={stockGroupId}
+            onChange={(e) => setStockGroupId(e.target.value)}
+            className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-1.5 text-xs text-white focus:outline-none"
+          >
+            <option value="">Primary (Top Level / Unassigned)</option>
+            {stockGroups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -184,7 +232,7 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({ onSucc
           className="px-5 py-2 rounded bg-[#107C41] hover:bg-[#149950] text-white text-xs font-bold flex items-center space-x-1.5 shadow-md"
         >
           <Check className="w-3.5 h-3.5" />
-          <span>Save Stock Item</span>
+          <span>{itemToEdit ? 'Update Stock Item' : 'Save Stock Item'}</span>
         </button>
       </div>
     </form>

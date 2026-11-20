@@ -1,13 +1,17 @@
 import React from 'react';
-import { Ledger, AccountGroup } from '../../types';
+import { Ledger, AccountGroup, StockGroup, StockItem } from '../../types';
 import { CreateLedgerForm } from './CreateLedgerForm';
 import { CreateGroupForm } from './CreateGroupForm';
+import { CreateStockGroupForm } from './CreateStockGroupForm';
+import { CreateStockItemForm } from './CreateStockItemForm';
 import { X, Edit3 } from 'lucide-react';
 
 interface AlterMasterModalProps {
   isOpen: boolean;
   ledgerToEdit?: Ledger | null;
   groupToEdit?: AccountGroup | null;
+  stockGroupToEdit?: StockGroup | null;
+  stockItemToEdit?: StockItem | null;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -16,13 +20,20 @@ export const AlterMasterModal: React.FC<AlterMasterModalProps> = ({
   isOpen,
   ledgerToEdit,
   groupToEdit,
+  stockGroupToEdit,
+  stockItemToEdit,
   onClose,
   onSaved
 }) => {
   if (!isOpen) return null;
 
-  const isLedger = !!ledgerToEdit;
-  const title = isLedger ? `Alter Ledger: ${ledgerToEdit?.name}` : `Alter Group: ${groupToEdit?.name}`;
+  const title = ledgerToEdit
+    ? `Alter Ledger: ${ledgerToEdit.name}`
+    : stockGroupToEdit
+    ? `Alter Stock Group: ${stockGroupToEdit.name}`
+    : stockItemToEdit
+    ? `Alter Stock Item: ${stockItemToEdit.name}`
+    : `Alter Account Group: ${groupToEdit?.name || ''}`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
@@ -45,9 +56,27 @@ export const AlterMasterModal: React.FC<AlterMasterModalProps> = ({
 
         {/* Form Body */}
         <div className="p-5 max-h-[75vh] overflow-y-auto">
-          {isLedger ? (
+          {ledgerToEdit ? (
             <CreateLedgerForm
               ledgerToEdit={ledgerToEdit}
+              onSuccess={() => {
+                onSaved();
+                onClose();
+              }}
+              onCancel={onClose}
+            />
+          ) : stockGroupToEdit ? (
+            <CreateStockGroupForm
+              initialGroup={stockGroupToEdit}
+              onSuccess={() => {
+                onSaved();
+                onClose();
+              }}
+              onCancel={onClose}
+            />
+          ) : stockItemToEdit ? (
+            <CreateStockItemForm
+              itemToEdit={stockItemToEdit}
               onSuccess={() => {
                 onSaved();
                 onClose();

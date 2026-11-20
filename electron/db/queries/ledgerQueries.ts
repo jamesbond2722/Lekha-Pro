@@ -72,7 +72,11 @@ export function insertLedgerQuery(db: SqliteDatabase, ledger: LedgerRecord): Led
   db.prepare(`
     INSERT INTO audit_log (id, entity_type, entity_id, action, details_json, performed_by, created_at)
     VALUES (?, 'ledger', ?, 'create', ?, 'system', CURRENT_TIMESTAMP)
-  `).run(`aud_${Date.now()}`, ledger.id, JSON.stringify({ name: ledger.name, group_id: ledger.group_id }));
+  `).run(
+    'aud_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 7),
+    ledger.id,
+    JSON.stringify({ name: ledger.name, group_id: ledger.group_id })
+  );
 
   return getLedgerByIdQuery(db, ledger.id)!;
 }
@@ -152,7 +156,11 @@ export function updateLedgerQuery(
   db.prepare(`
     INSERT INTO audit_log (id, entity_type, entity_id, action, details_json, performed_by, created_at)
     VALUES (?, 'ledger', ?, 'update', ?, 'system', CURRENT_TIMESTAMP)
-  `).run(`aud_${Date.now()}`, updated.id, JSON.stringify({ name: updated.name, group_id: updated.group_id }));
+  `).run(
+    'aud_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 7),
+    updated.id,
+    JSON.stringify({ name: updated.name, group_id: updated.group_id })
+  );
 
   return getLedgerByIdQuery(db, ledger.id)!;
 }
@@ -185,7 +193,11 @@ export function deleteLedgerQuery(db: SqliteDatabase, id: string): boolean {
   db.prepare(`
     INSERT INTO audit_log (id, entity_type, entity_id, action, details_json, performed_by, created_at)
     VALUES (?, 'ledger', ?, 'cancel', ?, 'system', CURRENT_TIMESTAMP)
-  `).run(`aud_${Date.now()}`, id, JSON.stringify({ name: existing.name }));
+  `).run(
+    'aud_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 7),
+    id,
+    JSON.stringify({ name: existing.name })
+  );
 
   return true;
 }

@@ -3,6 +3,7 @@ import {
   Company, 
   Ledger, 
   StockItem, 
+  StockGroup,
   Voucher 
 } from '../types';
 import { getInitialBackupData } from './seedData';
@@ -55,6 +56,7 @@ export async function loadApplicationData(): Promise<FullBackupData> {
     // Fetch live tables from SQLite
     const settings = await db.query('company:getSettings');
     const groupsRaw = await db.query('group:getAll');
+    const stockGroupsRaw = await db.query('stockGroup:getAll');
     const unitsRaw = await db.query('unit:getAll');
     const stockItemsRaw = await db.query('stock:getAll');
     const ledgersRaw = await db.query('ledger:getAll');
@@ -102,23 +104,37 @@ export async function loadApplicationData(): Promise<FullBackupData> {
       email: l.email || undefined
     }));
 
+    // Map stock groups
+    const stockGroups: StockGroup[] = (stockGroupsRaw || []).map((sg: any) => ({
+      id: sg.id,
+      name: sg.name,
+      parentGroupId: sg.parent_group_id || null,
+      parentGroupName: sg.parent_group_name || undefined,
+      createdAt: sg.created_at
+    }));
+
     // Map stock items
     const stockItems: StockItem[] = (stockItemsRaw || []).map((si: any) => ({
       id: si.id,
       companyId: company.id,
       name: si.name,
       alias: si.alias || undefined,
+      stockGroupId: si.stock_group_id || null,
+      stockGroupName: si.stock_group_name || undefined,
       unitId: si.unit_id,
-      unitSymbol: 'Pcs',
+      unitSymbol: si.unit_symbol || 'Pcs',
       hsnCode: si.hsn_code,
       gstRatePercent: si.gst_rate_percent || 18,
       openingQty: Math.round((si.opening_qty_milli || 0) / 1000),
+      openingQtyMilli: si.opening_qty_milli || 0,
       openingRatePaise: si.opening_rate_paise || 0,
       openingValuePaise: si.opening_value_paise || 0,
       currentQty: Math.round((si.opening_qty_milli || 0) / 1000),
+      currentQtyMilli: si.opening_qty_milli || 0,
       standardSellingPricePaise: si.standard_selling_rate_paise || 0,
       standardPurchasePricePaise: si.standard_purchase_rate_paise || 0,
-      minStockLevel: Math.round((si.min_stock_level_milli || 0) / 1000)
+      minStockLevel: Math.round((si.min_stock_level_milli || 0) / 1000),
+      minStockLevelMilli: si.min_stock_level_milli || 0
     }));
 
     // Map vouchers
@@ -148,6 +164,7 @@ export async function loadApplicationData(): Promise<FullBackupData> {
       companies: [company],
       ledgers,
       groups: groupsRaw || DEFAULT_GROUPS,
+      stockGroups,
       units: unitsRaw || DEFAULT_UNITS,
       stockItems,
       vouchers,

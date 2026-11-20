@@ -15,8 +15,18 @@ import {
 import { 
   getAllStockItemsQuery, 
   getStockItemByIdQuery, 
-  insertStockItemQuery 
+  insertStockItemQuery,
+  updateStockItemQuery,
+  deleteStockItemQuery
 } from './stockQueries';
+import {
+  getAllStockGroupsQuery,
+  getStockGroupByIdQuery,
+  insertStockGroupQuery,
+  updateStockGroupQuery,
+  deleteStockGroupQuery,
+  getStockGroupTreeQuery
+} from './stockGroupQueries';
 import {
   getAllGroupsQuery,
   getGroupByIdQuery,
@@ -29,6 +39,7 @@ export * from './companyQueries';
 export * from './ledgerQueries';
 export * from './voucherQueries';
 export * from './stockQueries';
+export * from './stockGroupQueries';
 export * from './groupQueries';
 export * from './partnerQueries';
 export * from './companySeeder';
@@ -90,6 +101,24 @@ export function executeNamedQuery(
       return getStockItemByIdQuery(db, params?.id);
     case 'stock:insert':
       return insertStockItemQuery(db, params);
+    case 'stock:update':
+      return updateStockItemQuery(db, params);
+    case 'stock:delete':
+      return deleteStockItemQuery(db, params?.id);
+
+    // Stock Group Queries
+    case 'stockGroup:getAll':
+      return getAllStockGroupsQuery(db);
+    case 'stockGroup:getById':
+      return getStockGroupByIdQuery(db, params?.id);
+    case 'stockGroup:getTree':
+      return getStockGroupTreeQuery(db);
+    case 'stockGroup:insert':
+      return insertStockGroupQuery(db, params);
+    case 'stockGroup:update':
+      return updateStockGroupQuery(db, params);
+    case 'stockGroup:delete':
+      return deleteStockGroupQuery(db, params?.id);
 
     // Group Queries
     case 'group:getAll':

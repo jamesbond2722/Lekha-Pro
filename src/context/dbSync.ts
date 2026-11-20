@@ -1,4 +1,4 @@
-import { Voucher, Ledger, StockItem, Company } from '../types';
+import { Voucher, Ledger, StockItem, StockGroup, Company } from '../types';
 import { getLekhaDb } from '../services/storage';
 
 export async function syncVoucherToDb(vch: Voucher): Promise<void> {
@@ -111,21 +111,51 @@ export async function syncStockItemToDb(item: StockItem): Promise<void> {
   const db = getLekhaDb();
   if (!db) return;
 
-  await db.query('stock:insert', {
+  const existing = await db.query('stock:getById', { id: item.id });
+  const queryName = existing ? 'stock:update' : 'stock:insert';
+
+  await db.query(queryName, {
     id: item.id,
     name: item.name,
     alias: item.alias,
+    stock_group_id: item.stockGroupId || null,
     unit_id: item.unitId,
     hsn_code: item.hsnCode,
     gst_rate_percent: item.gstRatePercent,
-    opening_qty_milli: Math.round(item.openingQty * 1000),
+    opening_qty_milli: item.openingQtyMilli ?? Math.round(item.openingQty * 1000),
     opening_rate_paise: item.openingRatePaise,
     opening_value_paise: item.openingValuePaise,
-    min_stock_level_milli: Math.round((item.minStockLevel || 10) * 1000),
+    min_stock_level_milli: item.minStockLevelMilli ?? Math.round((item.minStockLevel || 10) * 1000),
     standard_selling_rate_paise: item.standardSellingPricePaise,
     standard_purchase_rate_paise: item.standardPurchasePricePaise,
     is_active: 1
   });
+}
+
+export async function syncDeleteStockItemFromDb(id: string): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+  await db.query('stock:delete', { id });
+}
+
+export async function syncStockGroupToDb(group: StockGroup): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+
+  const existing = await db.query('stockGroup:getById', { id: group.id });
+  const queryName = existing ? 'stockGroup:update' : 'stockGroup:insert';
+
+  await db.query(queryName, {
+    id: group.id,
+    name: group.name,
+    parent_group_id: group.parentGroupId || null
+  });
+}
+
+export async function syncDeleteStockGroupFromDb(id: string): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+  await db.query('stockGroup:delete', { id });
 }
 
 export async function syncCompanyToDb(comp: Company): Promise<void> {

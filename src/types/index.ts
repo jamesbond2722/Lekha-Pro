@@ -99,11 +99,21 @@ export interface Unit {
   decimalPlaces: number;
 }
 
+export interface StockGroup {
+  id: string;
+  name: string;
+  parentGroupId?: string | null;
+  parentGroupName?: string | null;
+  createdAt?: string;
+}
+
 export interface StockItem {
   id: string;
   companyId: string;
   name: string;
   alias?: string;
+  stockGroupId?: string | null;
+  stockGroupName?: string | null;
   unitId: string;
   unitSymbol: string;
   hsnCode: string;
@@ -210,6 +220,7 @@ export interface FullBackupData {
   exportedAt: string;
   companies: Company[];
   groups: AccountGroup[];
+  stockGroups?: StockGroup[];
   ledgers: Ledger[];
   units: Unit[];
   stockItems: StockItem[];

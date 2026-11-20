@@ -1,19 +1,26 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CreateLedgerForm } from './CreateLedgerForm';
 import { CreateStockItemForm } from './CreateStockItemForm';
 import { CreateGroupForm } from './CreateGroupForm';
-import { X, Book, Box, FolderPlus } from 'lucide-react';
+import { CreateStockGroupForm } from './CreateStockGroupForm';
+import { X, Book, Box, FolderPlus, Layers } from 'lucide-react';
 
 interface InlineMasterModalProps {
-  onSuccess?: (createdId: string, createdName: string, type: 'ledger' | 'stockItem' | 'group') => void;
+  onSuccess?: (createdId: string, createdName: string, type: 'ledger' | 'stockItem' | 'group' | 'stockGroup') => void;
 }
 
 export const InlineMasterModal: React.FC<InlineMasterModalProps> = ({ onSuccess }) => {
   const { isMasterModalOpen, closeMasterModal, masterModalType } = useApp();
-  const [activeTab, setActiveTab] = useState<'ledger' | 'stockItem' | 'group'>(
-    (masterModalType as any) || 'ledger'
+  const [activeTab, setActiveTab] = useState<'ledger' | 'stockItem' | 'group' | 'stockGroup'>(
+    masterModalType || 'ledger'
   );
+
+  useEffect(() => {
+    if (isMasterModalOpen && masterModalType) {
+      setActiveTab(masterModalType);
+    }
+  }, [isMasterModalOpen, masterModalType]);
 
   if (!isMasterModalOpen) return null;
 
@@ -55,6 +62,16 @@ export const InlineMasterModal: React.FC<InlineMasterModalProps> = ({ onSuccess 
               </button>
               <button
                 type="button"
+                onClick={() => setActiveTab('stockGroup')}
+                className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center space-x-1 ${
+                  activeTab === 'stockGroup' ? 'bg-[#F7B500] text-slate-950 font-bold' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <Layers className="w-3 h-3" />
+                <span>Stock Group</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('stockItem')}
                 className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center space-x-1 ${
                   activeTab === 'stockItem' ? 'bg-[#F7B500] text-slate-950 font-bold' : 'text-slate-300 hover:text-white'
@@ -83,6 +100,11 @@ export const InlineMasterModal: React.FC<InlineMasterModalProps> = ({ onSuccess 
             />
           ) : activeTab === 'group' ? (
             <CreateGroupForm
+              onSuccess={onSuccess as any}
+              onCancel={closeMasterModal}
+            />
+          ) : activeTab === 'stockGroup' ? (
+            <CreateStockGroupForm
               onSuccess={onSuccess as any}
               onCancel={closeMasterModal}
             />
