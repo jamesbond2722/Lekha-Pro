@@ -10,6 +10,8 @@ export const VIEW_TITLE_MAP: Record<AppView, string> = {
   stockSummary: 'Stock Summary',
   gstSummary: 'GST Summary',
   masters: 'Masters',
+  partners: 'Partners',
+  capitalNote: "Partners' Capital Note",
   xmlMigration: 'Tally XML',
   plugins: 'Plugins (F11)',
   vouchers: 'Vouchers'

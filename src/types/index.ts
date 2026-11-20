@@ -10,6 +10,8 @@ export type AppView =
   | 'stockSummary' 
   | 'gstSummary' 
   | 'masters' 
+  | 'partners'
+  | 'capitalNote'
   | 'xmlMigration' 
   | 'plugins';
 

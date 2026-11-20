@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('lekhaDb', {
   runInTransaction: (operations) => ipcRenderer.invoke('db:runInTransaction', operations),
   postVoucher: (voucherInput) => ipcRenderer.invoke('engine:postVoucher', voucherInput),
   cancelVoucher: (voucherId, reason, performedBy) => ipcRenderer.invoke('engine:cancelVoucher', { voucherId, reason, performedBy }),
+  calculateProfitAllocation: (options) => ipcRenderer.invoke('engine:calculateProfitAllocation', options),
+  postProfitAllocation: (params) => ipcRenderer.invoke('engine:postProfitAllocation', params),
   reports: {
     dayBook: (filter) => ipcRenderer.invoke('reports:dayBook', filter),
     trialBalance: (filter) => ipcRenderer.invoke('reports:trialBalance', filter),
@@ -27,6 +29,7 @@ contextBridge.exposeInMainWorld('lekhaDb', {
     balanceSheet: (filter) => ipcRenderer.invoke('reports:balanceSheet', filter),
     icaiBalanceSheet: (filter) => ipcRenderer.invoke('reports:icaiBalanceSheet', filter),
     icaiPnl: (filter) => ipcRenderer.invoke('reports:icaiPnl', filter),
+    capitalAccountsNote: (filter) => ipcRenderer.invoke('reports:capitalAccountsNote', filter),
     stockSummary: (filter) => ipcRenderer.invoke('reports:stockSummary', filter),
     gstSummary: (filter) => ipcRenderer.invoke('reports:gstSummary', filter)
   }

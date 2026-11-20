@@ -16,6 +16,8 @@ temp_test_db/
 temp_test_reports_db/
 temp_test_icai_db/
 temp_test_enforce_db/
+temp_test_alloc_db/
+temp_test_*/
 
 # Logs
 npm-debug.log*

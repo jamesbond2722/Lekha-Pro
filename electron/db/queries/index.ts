@@ -30,6 +30,7 @@ export * from './ledgerQueries';
 export * from './voucherQueries';
 export * from './stockQueries';
 export * from './groupQueries';
+export * from './partnerQueries';
 export * from './companySeeder';
 export * from './companySelfCheck';
 
@@ -49,7 +50,14 @@ export function executeNamedQuery(
     case 'entity:getProfile':
       return db.prepare('SELECT * FROM entity_profile LIMIT 1').get() || null;
     case 'partners:getAll':
-      return db.prepare('SELECT * FROM partners WHERE is_active = 1 ORDER BY name ASC').all();
+    case 'partner:getAll':
+      return getAllPartnersQuery(db);
+    case 'partner:getById':
+      return getPartnerByIdQuery(db, params?.id);
+    case 'partner:insert':
+      return insertPartnerQuery(db, params);
+    case 'partner:update':
+      return updatePartnerQuery(db, params);
 
     // Ledger Queries
     case 'ledger:getAll':

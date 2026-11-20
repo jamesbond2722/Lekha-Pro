@@ -27,3 +27,9 @@ This document records all agreed domain rules, technical decisions, and statutor
 ## 5. Storage & Isolation
 - **Decision:** SQLite database file per company (`Documents/LekhaPro/companies/<name>.lekha`).
 - Central app settings and user logins in `app.db`.
+
+## 6. Partnership Profit Allocation & Rounding Rule
+- **Decision:** Distributable profit is allocated to partners strictly using integer basis points (`profit_share_bp`, where 10000 = 100.00%).
+- Each partner's share in paise = `Math.floor((distributableProfitPaise * profit_share_bp) / 10000)`.
+- If the sum of allocated shares leaves a remainder (`distributableProfitPaise - sum(shares)`), the remainder paisa (positive or negative) is allocated to the partner with the largest profit share (`profit_share_bp`). If multiple partners tie for largest, it is given to the first partner.
+- **Tax Limits:** Section 40(b) tax limits on remuneration and interest are statutory tax computation items, not book entries. The posting engine records actual deed terms and agreed interest/remuneration.

@@ -13,7 +13,9 @@ import {
   FileCheck, 
   Database, 
   SlidersHorizontal,
-  ChevronRight
+  ChevronRight,
+  Users,
+  PieChart
 } from 'lucide-react';
 
 interface GatewayMenuItem {
@@ -59,6 +61,17 @@ export const GatewayMenu: React.FC = () => {
       icon: Edit3,
       action: () => setActiveView('masters'),
       active: activeView === 'masters'
+    },
+    {
+      keyChar: 'R',
+      char: 'P',
+      afterChar: 'artners',
+      title: 'Partners',
+      desc: 'Deeds, ratios & remuneration',
+      section: 'Masters',
+      icon: Users,
+      action: () => setActiveView('partners'),
+      active: activeView === 'partners'
     },
 
     // Transactions
@@ -139,6 +152,17 @@ export const GatewayMenu: React.FC = () => {
       icon: FileCheck,
       action: () => setActiveView('gstSummary'),
       active: activeView === 'gstSummary'
+    },
+    {
+      keyChar: 'N',
+      char: 'C',
+      afterChar: 'apital Accounts Note',
+      title: "Partners' Capital Note",
+      desc: 'ICAI partner movements & tie-out',
+      section: 'Reports',
+      icon: PieChart,
+      action: () => setActiveView('capitalNote'),
+      active: activeView === 'capitalNote'
     },
 
     // Utilities

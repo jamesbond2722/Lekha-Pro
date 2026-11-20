@@ -16,6 +16,8 @@ import { BalanceSheetView } from '../reports/BalanceSheetView';
 import { StockSummaryView } from '../reports/StockSummaryView';
 import { GstSummaryView } from '../reports/GstSummaryView';
 import { MastersView } from '../masters/MastersView';
+import { PartnersView } from '../partners/PartnersView';
+import { PartnersCapitalNote } from '../reports/PartnersCapitalNote';
 import { TallyMigrationView } from '../utilities/TallyMigrationView';
 import { PluginsView } from '../plugins/PluginsView';
 
@@ -62,6 +64,10 @@ export const GatewayLayout: React.FC = () => {
         return <GstSummaryView />;
       case 'masters':
         return <MastersView />;
+      case 'partners':
+        return <PartnersView />;
+      case 'capitalNote':
+        return <PartnersCapitalNote />;
       case 'xmlMigration':
         return <TallyMigrationView />;
       case 'plugins':

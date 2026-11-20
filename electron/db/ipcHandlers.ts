@@ -17,9 +17,11 @@ import {
   generateStockSummaryReport,
   generateGstSummaryReport,
   generateIcaiBalanceSheetReport,
-  generateIcaiProfitAndLossReport
+  generateIcaiProfitAndLossReport,
+  generateCapitalAccountsNoteReport
 } from '../engine/reports';
 import { postVoucher, cancelVoucher } from '../engine/postVoucher';
+import { calculatePartnerAllocations, postProfitAllocationVouchers } from '../engine/profitAllocation';
 
 export function registerDbIpcHandlers(): void {
   // 0. Get standard local company path
@@ -178,7 +180,32 @@ export function registerDbIpcHandlers(): void {
     }
   });
 
+  ipcMain.handle('reports:capitalAccountsNote', async (_event, filter) => {
+    try {
+      return { success: true, data: generateCapitalAccountsNoteReport(getCompanyDb(), filter) };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
   // 6. Engine Posting & Cancellation (Rule 7: Writes must go through the engine)
+  ipcMain.handle('engine:calculateProfitAllocation', async (_event, options) => {
+    try {
+      return { success: true, data: calculatePartnerAllocations(getCompanyDb(), options) };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
+  ipcMain.handle('engine:postProfitAllocation', async (_event, params) => {
+    try {
+      const res = postProfitAllocationVouchers(getCompanyDb(), params);
+      return res;
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
   ipcMain.handle('engine:postVoucher', async (_event, voucherInput) => {
     try {
       const db = getCompanyDb();
