@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld('lekhaDb', {
     trialBalance: (filter) => ipcRenderer.invoke('reports:trialBalance', filter),
     pnl: (filter) => ipcRenderer.invoke('reports:pnl', filter),
     balanceSheet: (filter) => ipcRenderer.invoke('reports:balanceSheet', filter),
+    icaiBalanceSheet: (filter) => ipcRenderer.invoke('reports:icaiBalanceSheet', filter),
+    icaiPnl: (filter) => ipcRenderer.invoke('reports:icaiPnl', filter),
     stockSummary: (filter) => ipcRenderer.invoke('reports:stockSummary', filter),
     gstSummary: (filter) => ipcRenderer.invoke('reports:gstSummary', filter)
   }

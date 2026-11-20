@@ -5,3 +5,4 @@ export * from './pnlReport';
 export * from './balanceSheetReport';
 export * from './stockSummaryReport';
 export * from './gstSummaryReport';
+export * from './icaiReports';

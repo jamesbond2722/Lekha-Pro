@@ -37,9 +37,10 @@ export function generateBalanceSheetReport(
 
     const grpName = l.group_name.toLowerCase();
 
-    if (grpName.includes('capital')) {
-      capitalAccountPaise += item.closingCrPaise;
-      capitalItems.push({ name: l.name, amountPaise: item.closingCrPaise });
+    if (grpName.includes('capital') || grpName.includes('drawing')) {
+      const netCapital = item.closingCrPaise - item.closingDrPaise;
+      capitalAccountPaise += netCapital;
+      capitalItems.push({ name: l.name, amountPaise: netCapital });
     } else if (grpName.includes('loan')) {
       loansLiabilityPaise += item.closingCrPaise;
     } else if (grpName.includes('creditor')) {

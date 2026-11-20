@@ -15,7 +15,9 @@ import {
   generateProfitAndLossReport,
   generateBalanceSheetReport,
   generateStockSummaryReport,
-  generateGstSummaryReport
+  generateGstSummaryReport,
+  generateIcaiBalanceSheetReport,
+  generateIcaiProfitAndLossReport
 } from '../engine/reports';
 import { postVoucher, cancelVoucher } from '../engine/postVoucher';
 
@@ -139,6 +141,22 @@ export function registerDbIpcHandlers(): void {
   ipcMain.handle('reports:balanceSheet', async (_event, filter) => {
     try {
       return { success: true, data: generateBalanceSheetReport(getCompanyDb(), filter) };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
+  ipcMain.handle('reports:icaiBalanceSheet', async (_event, filter) => {
+    try {
+      return { success: true, data: generateIcaiBalanceSheetReport(getCompanyDb(), filter) };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
+  ipcMain.handle('reports:icaiPnl', async (_event, filter) => {
+    try {
+      return { success: true, data: generateIcaiProfitAndLossReport(getCompanyDb(), filter) };
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }

@@ -86,7 +86,7 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
     const seedTransaction = db.transaction(() => {
       // 1. Company Settings
       db!.prepare(`
-        INSERT INTO settings (
+        INSERT OR REPLACE INTO settings (
           id, company_name, trade_name, gstin, state, state_code, pan_number,
           address, phone, email, financial_year_start, financial_year_end,
           books_beginning_from, base_currency_symbol, updated_at
@@ -113,7 +113,7 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
 
       // 2. Entity Profile
       db!.prepare(`
-        INSERT INTO entity_profile (
+        INSERT OR REPLACE INTO entity_profile (
           id, entity_type, business_type, icai_level, gst_scheme,
           statement_format, partner_interest_placement, created_at, updated_at
         ) VALUES (
