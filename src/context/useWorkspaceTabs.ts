@@ -15,7 +15,8 @@ export const VIEW_TITLE_MAP: Record<AppView, string> = {
   xmlMigration: 'Tally XML',
   plugins: 'Plugins (F11)',
   vouchers: 'Vouchers',
-  editLog: 'Audit Trail'
+  editLog: 'Audit Trail',
+  yearEndClosing: 'Year-End Closing'
 };
 
 const INITIAL_TABS: WorkspaceTab[] = [

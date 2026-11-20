@@ -17,7 +17,8 @@ import {
   FileText, 
   Book, 
   Box,
-  History 
+  History,
+  Calendar 
 } from 'lucide-react';
 
 export interface SearchOption {
@@ -184,6 +185,15 @@ export function buildGoToOptions({
       shortcut: 'F11',
       icon: SlidersHorizontal,
       action: () => { setActiveView('plugins'); closeModal(); }
+    },
+    {
+      id: 'util_yearend',
+      category: 'Utility',
+      title: 'Year-End Closing Wizard',
+      subtitle: 'Close financial year, rollover P&L and carry forward Balance Sheet',
+      shortcut: 'Y',
+      icon: Calendar,
+      action: () => { setActiveView('yearEndClosing'); closeModal(); }
     }
   ];
 

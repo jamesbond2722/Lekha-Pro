@@ -59,6 +59,14 @@ import {
   saveItemGodownOpeningBalancesQuery
 } from './godownQueries';
 import {
+  getAllFinancialYearsQuery,
+  getActiveFinancialYearQuery,
+  getLedgerFyOpeningQuery,
+  preCheckYearEndQuery,
+  closeFinancialYearQuery,
+  reopenFinancialYearQuery
+} from './financialYearQueries';
+import {
   insertEditLogRowQuery,
   getEditLogsByEntityQuery,
   getRecentEditLogsQuery,
@@ -218,6 +226,20 @@ export function executeNamedQuery(
       return getRecentEditLogsQuery(db, params);
     case 'editLog:verifyChain':
       return verifyEditLogChainQuery(db);
+
+    // Financial Year Queries
+    case 'fy:getAll':
+      return getAllFinancialYearsQuery(db);
+    case 'fy:getActive':
+      return getActiveFinancialYearQuery(db);
+    case 'fy:getOpening':
+      return getLedgerFyOpeningQuery(db, params?.fyId);
+    case 'fy:preCheck':
+      return preCheckYearEndQuery(db, params?.fyId);
+    case 'fy:close':
+      return closeFinancialYearQuery(db, params);
+    case 'fy:reopen':
+      return reopenFinancialYearQuery(db, params);
 
     default:
       throw new Error(`Unknown query name: "${queryName}". Only registered named queries are permitted.`);

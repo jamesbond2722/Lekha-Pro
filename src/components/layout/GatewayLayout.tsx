@@ -21,6 +21,7 @@ import { PartnersCapitalNote } from '../reports/PartnersCapitalNote';
 import { TallyMigrationView } from '../utilities/TallyMigrationView';
 import { PluginsView } from '../plugins/PluginsView';
 import { EditLogView } from '../audit/EditLogView';
+import { YearEndClosingWizard } from '../modals/YearEndClosingWizard';
 
 // Modals
 import { InlineMasterModal } from '../masters/InlineMasterModal';
@@ -75,6 +76,8 @@ export const GatewayLayout: React.FC = () => {
         return <PluginsView />;
       case 'editLog':
         return <EditLogView />;
+      case 'yearEndClosing':
+        return <YearEndClosingWizard />;
       default:
         return <DashboardView />;
     }

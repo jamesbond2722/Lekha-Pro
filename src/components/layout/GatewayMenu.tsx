@@ -16,7 +16,8 @@ import {
   ChevronRight,
   Users,
   PieChart,
-  History
+  History,
+  Calendar
 } from 'lucide-react';
 
 interface GatewayMenuItem {
@@ -199,6 +200,17 @@ export const GatewayMenu: React.FC = () => {
       icon: SlidersHorizontal,
       action: () => setActiveView('plugins'),
       active: activeView === 'plugins'
+    },
+    {
+      keyChar: 'Y',
+      char: 'Y',
+      afterChar: 'ear-End Closing',
+      title: 'Year-End Closing',
+      desc: 'FY rollover & Balance Sheet forward',
+      section: 'Utilities & Plugins',
+      icon: Calendar,
+      action: () => setActiveView('yearEndClosing'),
+      active: activeView === 'yearEndClosing'
     }
   ];
 

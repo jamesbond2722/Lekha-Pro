@@ -14,7 +14,8 @@ export type AppView =
   | 'capitalNote'
   | 'xmlMigration' 
   | 'plugins'
-  | 'editLog';
+  | 'editLog'
+  | 'yearEndClosing';
 
 export interface WorkspaceTab {
   id: string;
