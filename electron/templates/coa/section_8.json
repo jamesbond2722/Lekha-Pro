@@ -1,0 +1,16 @@
+{
+  "entityType": "SECTION_8",
+  "groups": [
+    { "name": "Section 8 Corpus Fund", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.BS.L.CORPUS", "maturityClass": "NON_CURRENT" },
+    { "name": "Specific Purpose Grants", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.BS.L.EARMARKED", "maturityClass": "NON_CURRENT" },
+    { "name": "Institutional Grants & Contributions", "parent": "Direct Incomes", "nature": "Income", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.IE.INC.GRANTS", "maturityClass": "NA" },
+    { "name": "Section 8 Objectives Outlay", "parent": "Direct Expenses", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.IE.EXP.CHARITABLE", "maturityClass": "NA" }
+  ],
+  "ledgers": [
+    { "name": "Section 8 Corpus Fund", "group": "Section 8 Corpus Fund", "nature": "Liability", "isReserved": true },
+    { "name": "Institutional Grants", "group": "Institutional Grants & Contributions", "nature": "Income" },
+    { "name": "Project Programme Outlay", "group": "Section 8 Objectives Outlay", "nature": "Expense" },
+    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
+    { "name": "Bank Account", "group": "Bank Accounts", "nature": "Asset" }
+  ]
+}

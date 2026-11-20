@@ -1,0 +1,12 @@
+{
+  "key": "proprietor_generic",
+  "label": "General Business (Sole Proprietor)",
+  "entity": ["PROPRIETORSHIP"],
+  "coaPack": "coa/proprietorship.json",
+  "features": ["gst", "inventory", "bank_reconciliation", "tds_tcs"],
+  "voucherTypes": ["Sales", "Purchase", "Receipt", "Payment", "Journal", "Contra"],
+  "reports": ["trial_balance", "profit_loss", "balance_sheet", "day_book", "stock_summary"],
+  "widgets": ["daily_cash_flow", "sales_trends"],
+  "dueDateSet": "commercial_gst",
+  "defaults": { "accounting_basis": "accrual", "inventory": "on" }
+}

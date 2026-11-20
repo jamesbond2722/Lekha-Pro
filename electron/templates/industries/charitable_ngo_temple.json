@@ -1,0 +1,12 @@
+{
+  "key": "charitable_ngo_temple",
+  "label": "Charitable Trust / NGO / Temple / Religious Trust",
+  "entity": ["CHARITABLE_TRUST", "SECTION_8"],
+  "coaPack": "coa/charitable_trust.json",
+  "features": ["fund_accounting", "donations_80g", "receipt_basis", "trust_returns", "cost_centres"],
+  "voucherTypes": ["Donation Receipt", "Receipt", "Payment", "Journal", "Contra"],
+  "reports": ["donations_80g_register", "corpus_movement", "receipts_payments", "income_expenditure"],
+  "widgets": ["donations_mtd", "due_dates", "fund_balances_widget"],
+  "dueDateSet": "trust",
+  "defaults": { "accounting_basis": "cash", "inventory": "off" }
+}

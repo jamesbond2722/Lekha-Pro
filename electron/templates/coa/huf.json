@@ -1,0 +1,22 @@
+{
+  "entityType": "HUF",
+  "groups": [
+    { "name": "Karta's Capital Account", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "BS.L.OF.CAP", "maturityClass": "NON_CURRENT" },
+    { "name": "Coparceners' Drawings", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "BS.L.OF.CUR", "maturityClass": "NON_CURRENT" },
+    { "name": "Loans from Karta / Coparceners", "parent": "Unsecured Loans", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "BS.L.NC.PBOR", "maturityClass": "NON_CURRENT" }
+  ],
+  "ledgers": [
+    { "name": "Profit & Loss A/c", "group": "Reserves & Surplus", "nature": "Liability", "isReserved": true },
+    { "name": "Karta's Capital A/c", "group": "Karta's Capital Account", "nature": "Liability" },
+    { "name": "Coparceners' Drawings A/c", "group": "Coparceners' Drawings", "nature": "Liability" },
+    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
+    { "name": "Sales", "group": "Sales Accounts", "nature": "Income" },
+    { "name": "Purchases", "group": "Purchase Accounts", "nature": "Expense" },
+    { "name": "Input CGST", "group": "Duties & Taxes", "nature": "Liability" },
+    { "name": "Input SGST", "group": "Duties & Taxes", "nature": "Liability" },
+    { "name": "Input IGST", "group": "Duties & Taxes", "nature": "Liability" },
+    { "name": "Output CGST", "group": "Duties & Taxes", "nature": "Liability" },
+    { "name": "Output SGST", "group": "Duties & Taxes", "nature": "Liability" },
+    { "name": "Output IGST", "group": "Duties & Taxes", "nature": "Liability" }
+  ]
+}

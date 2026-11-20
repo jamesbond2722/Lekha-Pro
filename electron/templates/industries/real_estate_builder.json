@@ -1,0 +1,12 @@
+{
+  "key": "real_estate_builder",
+  "label": "Real Estate Developer / Builder",
+  "entity": ["PVT_LTD", "PARTNERSHIP", "LLP"],
+  "coaPack": "coa/partnership.json",
+  "features": ["gst", "tds_tcs", "cost_centres", "fixed_assets", "bank_reconciliation"],
+  "voucherTypes": ["Sales", "Receipt", "Payment", "Journal", "Purchase"],
+  "reports": ["project_pl", "customer_installment_schedule", "tds_challans", "gst_summary"],
+  "widgets": ["project_wip_summary", "gst_liability_summary"],
+  "dueDateSet": "commercial_gst",
+  "defaults": { "accounting_basis": "accrual", "inventory": "off" }
+}

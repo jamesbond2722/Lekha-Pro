@@ -1,0 +1,16 @@
+{
+  "entityType": "PVT_LTD",
+  "groups": [
+    { "name": "Equity Share Capital", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "SCH3.BS.L.SHARE_CAP", "maturityClass": "NON_CURRENT" },
+    { "name": "Retained Earnings & Reserves", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "SCH3.BS.L.RES_SURPLUS", "maturityClass": "NON_CURRENT" },
+    { "name": "Company Operating Revenue", "parent": "Direct Incomes", "nature": "Income", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "SCH3.PL.REV", "maturityClass": "NA" },
+    { "name": "Director Remuneration & Benefits", "parent": "Indirect Expenses", "nature": "Expense", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "SCH3.PL.EMP", "maturityClass": "NA" }
+  ],
+  "ledgers": [
+    { "name": "Paid-up Equity Capital A/c", "group": "Equity Share Capital", "nature": "Liability", "isReserved": true },
+    { "name": "General Reserve A/c", "group": "Retained Earnings & Reserves", "nature": "Liability", "isReserved": true },
+    { "name": "Director Remuneration", "group": "Director Remuneration & Benefits", "nature": "Expense" },
+    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
+    { "name": "Current Bank A/c", "group": "Bank Accounts", "nature": "Asset" }
+  ]
+}

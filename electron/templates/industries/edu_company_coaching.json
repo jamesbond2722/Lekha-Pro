@@ -1,0 +1,12 @@
+{
+  "key": "edu_company_coaching",
+  "label": "Coaching Institute / EdTech / Private Academy",
+  "entity": ["PVT_LTD", "PROPRIETORSHIP", "PARTNERSHIP"],
+  "coaPack": "coa/proprietorship.json",
+  "features": ["gst", "student_fees", "cost_centres", "tds_tcs", "bank_reconciliation"],
+  "voucherTypes": ["Fee Receipt", "Sales", "Receipt", "Payment", "Journal"],
+  "reports": ["fee_collection", "batch_pl", "gst_summary", "dcb_report"],
+  "widgets": ["fee_collection_today", "outstanding_fees"],
+  "dueDateSet": "commercial_gst",
+  "defaults": { "accounting_basis": "accrual", "inventory": "off" }
+}

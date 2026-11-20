@@ -1,0 +1,40 @@
+{
+  "formatCode": "SOCIETY_COOP",
+  "name": "Financial Statements for Co-operative Housing Societies & RWAs",
+  "version": "1.0.0",
+  "sourceNote": "Co-operative Societies Act Model Bye-Laws & Accounting Guidelines",
+  "lines": [
+    { "lineCode": "SOC.BS.L.MEMCAP", "label": "I Members' Share Capital", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 10, "noteNo": "1", "formula": null },
+    { "lineCode": "SOC.BS.L.RESERVE", "label": "II Statutory Reserve Fund", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 20, "noteNo": "2", "formula": null },
+    { "lineCode": "SOC.BS.L.SINKING", "label": "III Sinking Fund & Major Repair Fund", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 30, "noteNo": "3", "formula": null },
+    { "lineCode": "SOC.BS.L.AMENITY", "label": "IV Common Amenities & Special Funds", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 40, "noteNo": "4", "formula": null },
+    { "lineCode": "SOC.BS.L.GEN", "label": "V General Fund & Accumulated Surplus", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 50, "noteNo": "5", "formula": null },
+    { "lineCode": "SOC.BS.L.BORR", "label": "VI Borrowings", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 60, "noteNo": "6", "formula": null },
+    { "lineCode": "SOC.BS.L.CURR", "label": "VII Current Liabilities & Member Deposits", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 70, "noteNo": "7", "formula": null },
+    { "lineCode": "SOC.BS.L.TOT", "label": "TOTAL LIABILITIES AND FUNDS", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 80, "noteNo": null, "formula": "SOC.BS.L.MEMCAP + SOC.BS.L.RESERVE + SOC.BS.L.SINKING + SOC.BS.L.AMENITY + SOC.BS.L.GEN + SOC.BS.L.BORR + SOC.BS.L.CURR" },
+
+    { "lineCode": "SOC.BS.A.FIX", "label": "I Fixed Assets & Society Infrastructure", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 110, "noteNo": "8", "formula": null },
+    { "lineCode": "SOC.BS.A.INV", "label": "II Investments & Sinking Fund Fixed Deposits", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 120, "noteNo": "9", "formula": null },
+    { "lineCode": "SOC.BS.A.DUES", "label": "III Member Dues Receivable (Maintenance Outstanding)", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 130, "noteNo": "10", "formula": null },
+    { "lineCode": "SOC.BS.A.CASH", "label": "IV Cash & Bank Balances", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 140, "noteNo": "11", "formula": null },
+    { "lineCode": "SOC.BS.A.OTH", "label": "V Other Current Assets & Security Deposits", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 150, "noteNo": "12", "formula": null },
+    { "lineCode": "SOC.BS.A.TOT", "label": "TOTAL ASSETS", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 160, "noteNo": null, "formula": "SOC.BS.A.FIX + SOC.BS.A.INV + SOC.BS.A.DUES + SOC.BS.A.CASH + SOC.BS.A.OTH" },
+
+    { "lineCode": "SOC.IE.INC.MAINT", "label": "I Member Maintenance Charges & Subscriptions", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 210, "noteNo": "13", "formula": null },
+    { "lineCode": "SOC.IE.INC.SINK", "label": "II Sinking & Repair Fund Contributions", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 220, "noteNo": "14", "formula": null },
+    { "lineCode": "SOC.IE.INC.PARK", "label": "III Parking, Non-Occupancy & Transfer Charges", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 230, "noteNo": "15", "formula": null },
+    { "lineCode": "SOC.IE.INC.INT", "label": "IV Interest on Bank Fixed Deposits & Member Dues", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 240, "noteNo": "16", "formula": null },
+    { "lineCode": "SOC.IE.INC.COMM", "label": "V Clubhouse Hire & Commercial Receipts", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 250, "noteNo": "17", "formula": null },
+    { "lineCode": "SOC.IE.INC.TOT", "label": "TOTAL INCOME", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 260, "noteNo": null, "formula": "SOC.IE.INC.MAINT + SOC.IE.INC.SINK + SOC.IE.INC.PARK + SOC.IE.INC.INT + SOC.IE.INC.COMM" },
+
+    { "lineCode": "SOC.IE.EXP.SEC", "label": "I Security, Housekeeping & Cleaning", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 310, "noteNo": "18", "formula": null },
+    { "lineCode": "SOC.IE.EXP.UTIL", "label": "II Common Electricity, Water & Utilities", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 320, "noteNo": "19", "formula": null },
+    { "lineCode": "SOC.IE.EXP.REP", "label": "III Repairs & Maintenance (Lifts, Generators, Pumps)", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 330, "noteNo": "20", "formula": null },
+    { "lineCode": "SOC.IE.EXP.ADM", "label": "IV Administrative, Audit & Legal Expenses", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 340, "noteNo": "21", "formula": null },
+    { "lineCode": "SOC.IE.EXP.DEP", "label": "V Depreciation", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 350, "noteNo": "22", "formula": null },
+    { "lineCode": "SOC.IE.EXP.TOT", "label": "TOTAL EXPENDITURE", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 360, "noteNo": null, "formula": "SOC.IE.EXP.SEC + SOC.IE.EXP.UTIL + SOC.IE.EXP.REP + SOC.IE.EXP.ADM + SOC.IE.EXP.DEP" },
+
+    { "lineCode": "SOC.IE.SURPLUS", "label": "Excess of Income over Expenditure (Net Surplus)", "parentLineCode": null, "section": "PL_APPROPRIATION", "sortOrder": 410, "noteNo": null, "formula": "SOC.IE.INC.TOT - SOC.IE.EXP.TOT" },
+    { "lineCode": "SOC.IE.APP.RES", "label": "Statutory Appropriation to Reserve Fund & Sinking Fund", "parentLineCode": null, "section": "PL_APPROPRIATION", "sortOrder": 420, "noteNo": "23", "formula": null }
+  ]
+}

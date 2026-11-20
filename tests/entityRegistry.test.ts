@@ -81,7 +81,20 @@ describe('Entity Registry and Entity Templates', () => {
     }
   });
 
-  const availableEntities = ['PROPRIETORSHIP', 'PARTNERSHIP'];
+  const availableEntities = [
+    'PROPRIETORSHIP',
+    'PARTNERSHIP',
+    'LLP',
+    'HUF',
+    'INDIVIDUAL_PROFESSIONAL',
+    'CHARITABLE_TRUST',
+    'EDU_TRUST',
+    'SECTION_8',
+    'COOP_SOCIETY',
+    'HOUSING_SOCIETY',
+    'PVT_LTD',
+    'AOP_BOI'
+  ];
 
   availableEntities.forEach((entityKey) => {
     it(`should validate ${entityKey} template groups and ledgers`, () => {

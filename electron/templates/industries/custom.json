@@ -1,0 +1,16 @@
+{
+  "key": "custom",
+  "label": "Custom Industry / Blank Setup",
+  "entity": [
+    "PROPRIETORSHIP", "PARTNERSHIP", "LLP", "HUF", "CHARITABLE_TRUST",
+    "EDU_TRUST", "SECTION_8", "COOP_SOCIETY", "HOUSING_SOCIETY", "PVT_LTD",
+    "AOP_BOI", "INDIVIDUAL_PROFESSIONAL"
+  ],
+  "coaPack": "coa/proprietorship.json",
+  "features": ["audit_trail"],
+  "voucherTypes": ["Sales", "Purchase", "Receipt", "Payment", "Journal", "Contra"],
+  "reports": ["trial_balance", "profit_loss", "balance_sheet", "day_book"],
+  "widgets": ["daily_cash_flow"],
+  "dueDateSet": "commercial_gst",
+  "defaults": { "accounting_basis": "accrual", "inventory": "off" }
+}

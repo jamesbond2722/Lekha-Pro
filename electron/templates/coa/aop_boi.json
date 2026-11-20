@@ -1,0 +1,13 @@
+{
+  "entityType": "AOP_BOI",
+  "groups": [
+    { "name": "Members' Contribution Accounts", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "BS.L.OF.CAP", "maturityClass": "NON_CURRENT" },
+    { "name": "Members' Current Accounts", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "BS.L.OF.CUR", "maturityClass": "NON_CURRENT" }
+  ],
+  "ledgers": [
+    { "name": "Profit & Loss A/c", "group": "Reserves & Surplus", "nature": "Liability", "isReserved": true },
+    { "name": "Members' Capital Pool", "group": "Members' Contribution Accounts", "nature": "Liability" },
+    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
+    { "name": "Bank Account", "group": "Bank Accounts", "nature": "Asset" }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "key": "service_professional",
+  "label": "CA / Lawyer / Consultant / Professional Service",
+  "entity": ["INDIVIDUAL_PROFESSIONAL", "PARTNERSHIP", "LLP", "PROPRIETORSHIP"],
+  "coaPack": "coa/individual_professional.json",
+  "features": ["gst", "tds_tcs", "cost_centres", "bank_reconciliation", "receipt_basis"],
+  "voucherTypes": ["Sales", "Receipt", "Payment", "Journal", "Contra"],
+  "reports": ["client_billed_unbilled", "professional_income", "tds_receivable", "gst_summary"],
+  "widgets": ["unbilled_wip", "outstanding_fees"],
+  "dueDateSet": "professional_tax",
+  "defaults": { "accounting_basis": "cash", "inventory": "off" }
+}

@@ -1,0 +1,12 @@
+{
+  "key": "retail_pos",
+  "label": "Retail Store / POS Billing",
+  "entity": ["PROPRIETORSHIP", "PARTNERSHIP", "PVT_LTD"],
+  "coaPack": "coa/proprietorship.json",
+  "features": ["gst", "inventory", "pos_billing", "bank_reconciliation"],
+  "voucherTypes": ["POS Invoice", "Sales", "Purchase", "Receipt", "Payment", "Physical Stock"],
+  "reports": ["counter_sales_summary", "cashier_settlement", "stock_summary", "gst_summary"],
+  "widgets": ["todays_counter_sales", "stock_valuation_summary"],
+  "dueDateSet": "commercial_gst",
+  "defaults": { "accounting_basis": "accrual", "inventory": "on" }
+}

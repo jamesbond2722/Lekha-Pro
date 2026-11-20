@@ -1,0 +1,12 @@
+{
+  "key": "pharma_distributor",
+  "label": "Pharmaceutical Distributor / Chemist",
+  "entity": ["PROPRIETORSHIP", "PARTNERSHIP", "PVT_LTD"],
+  "coaPack": "coa/proprietorship.json",
+  "features": ["gst", "gst_einvoice", "gst_ewaybill", "inventory", "batch_expiry", "multi_godown", "bank_reconciliation"],
+  "voucherTypes": ["Sales", "Purchase", "Receipt", "Payment", "Stock Journal", "Debit Note", "Credit Note"],
+  "reports": ["batch_expiry_report", "drug_schedule_register", "stock_summary", "gstr1"],
+  "widgets": ["near_expiry_alert", "stock_valuation_summary"],
+  "dueDateSet": "commercial_gst",
+  "defaults": { "accounting_basis": "accrual", "inventory": "on" }
+}

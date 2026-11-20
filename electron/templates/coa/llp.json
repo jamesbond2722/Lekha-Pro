@@ -1,0 +1,28 @@
+{
+  "entityType": "LLP",
+  "groups": [
+    { "name": "Partners' Capital Accounts", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "BS.L.OF.CAP", "maturityClass": "NON_CURRENT" },
+    { "name": "Partners' Current Accounts", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "BS.L.OF.CUR", "maturityClass": "NON_CURRENT" },
+    { "name": "Partners' Drawings", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "BS.L.OF.CUR", "maturityClass": "NON_CURRENT" },
+    { "name": "Loans from Partners", "parent": "Unsecured Loans", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "BS.L.NC.PBOR", "maturityClass": "NON_CURRENT" },
+    { "name": "Partners' Remuneration", "parent": "Indirect Expenses", "nature": "Expense", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.X.PREM", "maturityClass": "NA" },
+    { "name": "Interest on Partners' Capital", "parent": "Indirect Expenses", "nature": "Expense", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.IV.FIN", "maturityClass": "NA" }
+  ],
+  "ledgers": [
+    { "name": "Profit & Loss A/c", "group": "Reserves & Surplus", "nature": "Liability", "isReserved": true },
+    { "name": "Profit & Loss Appropriation A/c", "group": "Reserves & Surplus", "nature": "Liability", "partnerRole": "NONE" },
+    { "name": "Partners' Remuneration", "group": "Partners' Remuneration", "nature": "Expense", "partnerRole": "REMUNERATION" },
+    { "name": "Interest on Partners' Capital", "group": "Interest on Partners' Capital", "nature": "Expense", "partnerRole": "INTEREST" },
+    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
+    { "name": "Sales", "group": "Sales Accounts", "nature": "Income" },
+    { "name": "Purchases", "group": "Purchase Accounts", "nature": "Expense" },
+    { "name": "Input CGST", "group": "Duties & Taxes", "nature": "Liability" },
+    { "name": "Input SGST", "group": "Duties & Taxes", "nature": "Liability" },
+    { "name": "Input IGST", "group": "Duties & Taxes", "nature": "Liability" },
+    { "name": "Output CGST", "group": "Duties & Taxes", "nature": "Liability" },
+    { "name": "Output SGST", "group": "Duties & Taxes", "nature": "Liability" },
+    { "name": "Output IGST", "group": "Duties & Taxes", "nature": "Liability" },
+    { "name": "Salaries", "group": "Employee Benefit Expenses", "nature": "Expense" },
+    { "name": "Bank Charges", "group": "Finance Costs", "nature": "Expense" }
+  ]
+}

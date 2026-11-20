@@ -1,0 +1,12 @@
+{
+  "key": "housing_society_rwa",
+  "label": "Housing Society / Resident Welfare Association (RWA)",
+  "entity": ["HOUSING_SOCIETY", "COOP_SOCIETY"],
+  "coaPack": "coa/society.json",
+  "features": ["member_billing", "fund_accounting", "bank_reconciliation", "receipt_basis"],
+  "voucherTypes": ["Maintenance Bill", "Member Receipt", "Payment", "Journal"],
+  "reports": ["member_dues_ledger", "sinking_fund_status", "receipts_payments", "society_audit"],
+  "widgets": ["member_dues_outstanding", "daily_cash_flow"],
+  "dueDateSet": "society",
+  "defaults": { "accounting_basis": "accrual", "inventory": "off" }
+}

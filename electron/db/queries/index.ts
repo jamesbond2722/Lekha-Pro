@@ -58,36 +58,7 @@ import {
   getItemGodownOpeningBalancesQuery,
   saveItemGodownOpeningBalancesQuery
 } from './godownQueries';
-import {
-  getAllFinancialYearsQuery,
-  getActiveFinancialYearQuery,
-  getLedgerFyOpeningQuery,
-  preCheckYearEndQuery,
-  closeFinancialYearQuery,
-  reopenFinancialYearQuery
-} from './financialYearQueries';
-import {
-  insertEditLogRowQuery,
-  getEditLogsByEntityQuery,
-  getRecentEditLogsQuery,
-  verifyEditLogChainQuery
-} from './editLogQueries';
-import {
-  getLockSettingsQuery,
-  setBooksLockDateQuery,
-  setVoucherTypeLockQuery,
-  getLockOverrideLogsQuery
-} from './lockDateQueries';
-import {
-  getAllVoucherSeriesQuery,
-  getVoucherSeriesByIdQuery,
-  saveVoucherSeriesQuery
-} from './seriesQueries';
-import {
-  searchGlobalQuery,
-  indexEntityQuery,
-  removeEntityFromIndexQuery
-} from './searchQueries';
+import { executeDomainQuery } from './domainQueryRouter';
 
 export * from './companyQueries';
 export * from './ledgerQueries';
@@ -101,6 +72,8 @@ export * from './groupQueries';
 export * from './partnerQueries';
 export * from './companySeeder';
 export * from './companySelfCheck';
+export * from './domainQueryRouter';
+export * from './featureQueries';
 
 export function executeNamedQuery(
   db: SqliteDatabase,
@@ -236,56 +209,13 @@ export function executeNamedQuery(
     // Audit Log Queries
     case 'audit:getAll':
       return db.prepare('SELECT * FROM audit_log ORDER BY created_at DESC LIMIT 100').all();
-    case 'editLog:insert':
-      return insertEditLogRowQuery(db, params);
-    case 'editLog:getByEntity':
-      return getEditLogsByEntityQuery(db, params?.entity_type, params?.entity_id);
-    case 'editLog:getRecent':
-      return getRecentEditLogsQuery(db, params);
-    case 'editLog:verifyChain':
-      return verifyEditLogChainQuery(db);
 
-    // Financial Year Queries
-    case 'fy:getAll':
-      return getAllFinancialYearsQuery(db);
-    case 'fy:getActive':
-      return getActiveFinancialYearQuery(db);
-    case 'fy:getOpening':
-      return getLedgerFyOpeningQuery(db, params?.fyId);
-    case 'fy:preCheck':
-      return preCheckYearEndQuery(db, params?.fyId);
-    case 'fy:close':
-      return closeFinancialYearQuery(db, params);
-    case 'fy:reopen':
-      return reopenFinancialYearQuery(db, params);
-
-    // Period Lock Date Queries
-    case 'lock:getSettings':
-      return getLockSettingsQuery(db);
-    case 'lock:setBooksLock':
-      return setBooksLockDateQuery(db, params);
-    case 'lock:setVoucherTypeLock':
-      return setVoucherTypeLockQuery(db, params);
-    case 'lock:getOverrideLogs':
-      return getLockOverrideLogsQuery(db);
-
-    // Voucher Series Queries
-    case 'series:getAll':
-      return getAllVoucherSeriesQuery(db);
-    case 'series:getById':
-      return getVoucherSeriesByIdQuery(db, params?.id);
-    case 'series:save':
-      return saveVoucherSeriesQuery(db, params);
-
-    // Global Search Queries (Task 6.13)
-    case 'search:global':
-      return searchGlobalQuery(db, params);
-    case 'search:index':
-      return indexEntityQuery(db, params);
-    case 'search:remove':
-      return removeEntityFromIndexQuery(db, params?.refId);
-
-    default:
+    default: {
+      const domainResult = executeDomainQuery(db, queryName, params);
+      if (domainResult !== undefined) {
+        return domainResult;
+      }
       throw new Error(`Unknown query name: "${queryName}". Only registered named queries are permitted.`);
+    }
   }
 }

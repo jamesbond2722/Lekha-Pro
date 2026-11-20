@@ -1,0 +1,20 @@
+{
+  "entityType": "HOUSING_SOCIETY",
+  "groups": [
+    { "name": "Members' Capital & Shares", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "SOC.BS.L.MEMCAP", "maturityClass": "NON_CURRENT" },
+    { "name": "Sinking & Major Repair Fund", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "SOC.BS.L.SINKING", "maturityClass": "NON_CURRENT" },
+    { "name": "Statutory Reserve Fund", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "SOC.BS.L.RESERVE", "maturityClass": "NON_CURRENT" },
+    { "name": "Member Maintenance Charges", "parent": "Direct Incomes", "nature": "Income", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "SOC.IE.INC.MAINT", "maturityClass": "NA" },
+    { "name": "Common Area Maintenance & Repairs", "parent": "Direct Expenses", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "SOC.IE.EXP.REP", "maturityClass": "NA" }
+  ],
+  "ledgers": [
+    { "name": "Members' Share Capital A/c", "group": "Members' Capital & Shares", "nature": "Liability", "isReserved": true },
+    { "name": "Sinking Fund A/c", "group": "Sinking & Major Repair Fund", "nature": "Liability", "isReserved": true },
+    { "name": "Reserve Fund A/c", "group": "Statutory Reserve Fund", "nature": "Liability", "isReserved": true },
+    { "name": "Society Maintenance Charges", "group": "Member Maintenance Charges", "nature": "Income" },
+    { "name": "Lift & Generator Maintenance", "group": "Common Area Maintenance & Repairs", "nature": "Expense" },
+    { "name": "Security & Guard Charges", "group": "Common Area Maintenance & Repairs", "nature": "Expense" },
+    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
+    { "name": "Society Bank A/c", "group": "Bank Accounts", "nature": "Asset" }
+  ]
+}

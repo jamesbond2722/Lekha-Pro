@@ -1,0 +1,40 @@
+{
+  "formatCode": "SCHEDULE_III",
+  "name": "Schedule III Division I (Companies Act 2013)",
+  "version": "1.0.0",
+  "sourceNote": "Ministry of Corporate Affairs Schedule III Division I for Non-Ind AS Companies",
+  "lines": [
+    { "lineCode": "SCH3.BS.L.SHARE_CAP", "label": "I Shareholders' Funds - Share Capital", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 10, "noteNo": "1", "formula": null },
+    { "lineCode": "SCH3.BS.L.RES_SURPLUS", "label": "II Reserves and Surplus", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 20, "noteNo": "2", "formula": null },
+    { "lineCode": "SCH3.BS.L.NC_BORR", "label": "III Non-Current Liabilities - Long-term Borrowings", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 30, "noteNo": "3", "formula": null },
+    { "lineCode": "SCH3.BS.L.NC_LIAB", "label": "IV Other Non-Current Liabilities & Provisions", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 40, "noteNo": "4", "formula": null },
+    { "lineCode": "SCH3.BS.L.C_BORR", "label": "V Current Liabilities - Short-term Borrowings", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 50, "noteNo": "5", "formula": null },
+    { "lineCode": "SCH3.BS.L.C_TP", "label": "VI Trade Payables", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 60, "noteNo": "6", "formula": null },
+    { "lineCode": "SCH3.BS.L.C_OTH", "label": "VII Other Current Liabilities & Provisions", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 70, "noteNo": "7", "formula": null },
+    { "lineCode": "SCH3.BS.L.TOT", "label": "TOTAL EQUITY AND LIABILITIES", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 80, "noteNo": null, "formula": "SCH3.BS.L.SHARE_CAP + SCH3.BS.L.RES_SURPLUS + SCH3.BS.L.NC_BORR + SCH3.BS.L.NC_LIAB + SCH3.BS.L.C_BORR + SCH3.BS.L.C_TP + SCH3.BS.L.C_OTH" },
+
+    { "lineCode": "SCH3.BS.A.PPE", "label": "I Property, Plant and Equipment & Intangible Assets", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 110, "noteNo": "8", "formula": null },
+    { "lineCode": "SCH3.BS.A.CWIP", "label": "II Capital Work-in-Progress", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 120, "noteNo": "9", "formula": null },
+    { "lineCode": "SCH3.BS.A.NC_INV", "label": "III Non-Current Investments & Loans", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 130, "noteNo": "10", "formula": null },
+    { "lineCode": "SCH3.BS.A.INV", "label": "IV Inventories", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 140, "noteNo": "11", "formula": null },
+    { "lineCode": "SCH3.BS.A.TR", "label": "V Trade Receivables", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 150, "noteNo": "12", "formula": null },
+    { "lineCode": "SCH3.BS.A.CASH", "label": "VI Cash and Bank Balances", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 160, "noteNo": "13", "formula": null },
+    { "lineCode": "SCH3.BS.A.ST_LOANS", "label": "VII Short-term Loans, Advances & Other Current Assets", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 170, "noteNo": "14", "formula": null },
+    { "lineCode": "SCH3.BS.A.TOT", "label": "TOTAL ASSETS", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 180, "noteNo": null, "formula": "SCH3.BS.A.PPE + SCH3.BS.A.CWIP + SCH3.BS.A.NC_INV + SCH3.BS.A.INV + SCH3.BS.A.TR + SCH3.BS.A.CASH + SCH3.BS.A.ST_LOANS" },
+
+    { "lineCode": "SCH3.PL.REV", "label": "I Revenue from Operations", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 210, "noteNo": "15", "formula": null },
+    { "lineCode": "SCH3.PL.OTH_INC", "label": "II Other Income", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 220, "noteNo": "16", "formula": null },
+    { "lineCode": "SCH3.PL.TOT_INC", "label": "III Total Income (I + II)", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 230, "noteNo": null, "formula": "SCH3.PL.REV + SCH3.PL.OTH_INC" },
+
+    { "lineCode": "SCH3.PL.COGS", "label": "IV Cost of Materials & Purchases", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 310, "noteNo": "17", "formula": null },
+    { "lineCode": "SCH3.PL.EMP", "label": "V Employee Benefits Expense", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 320, "noteNo": "18", "formula": null },
+    { "lineCode": "SCH3.PL.FIN", "label": "VI Finance Costs", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 330, "noteNo": "19", "formula": null },
+    { "lineCode": "SCH3.PL.DEP", "label": "VII Depreciation and Amortisation Expense", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 340, "noteNo": "20", "formula": null },
+    { "lineCode": "SCH3.PL.OTH_EXP", "label": "VIII Other Expenses", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 350, "noteNo": "21", "formula": null },
+    { "lineCode": "SCH3.PL.TOT_EXP", "label": "TOTAL EXPENSES", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 360, "noteNo": null, "formula": "SCH3.PL.COGS + SCH3.PL.EMP + SCH3.PL.FIN + SCH3.PL.DEP + SCH3.PL.OTH_EXP" },
+
+    { "lineCode": "SCH3.PL.PBT", "label": "Profit Before Tax (III - TOTAL EXPENSES)", "parentLineCode": null, "section": "PL_APPROPRIATION", "sortOrder": 410, "noteNo": null, "formula": "SCH3.PL.TOT_INC - SCH3.PL.TOT_EXP" },
+    { "lineCode": "SCH3.PL.TAX", "label": "Tax Expense (Current & Deferred)", "parentLineCode": null, "section": "PL_APPROPRIATION", "sortOrder": 420, "noteNo": "22", "formula": null },
+    { "lineCode": "SCH3.PL.PAT", "label": "Profit / (Loss) for the Period", "parentLineCode": null, "section": "PL_APPROPRIATION", "sortOrder": 430, "noteNo": null, "formula": "SCH3.PL.PBT - SCH3.PL.TAX" }
+  ]
+}

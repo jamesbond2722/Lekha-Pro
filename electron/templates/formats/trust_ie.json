@@ -1,0 +1,38 @@
+{
+  "formatCode": "TRUST_IE",
+  "name": "Financial Statements for Trusts & Institutions (Income & Expenditure and Balance Sheet)",
+  "version": "1.0.0",
+  "sourceNote": "ICAI Technical Guide on Accounting for Educational Institutions and Not-for-Profit Organisations",
+  "lines": [
+    { "lineCode": "TR.BS.L.CORPUS", "label": "I Corpus Fund", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 10, "noteNo": "1", "formula": null },
+    { "lineCode": "TR.BS.L.EARMARKED", "label": "II Earmarked / Specific Project Funds", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 20, "noteNo": "2", "formula": null },
+    { "lineCode": "TR.BS.L.FIXEDASSET_FUND", "label": "III Fixed Asset Fund / Capital Reserve", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 30, "noteNo": "3", "formula": null },
+    { "lineCode": "TR.BS.L.GEN_FUND", "label": "IV General Fund / Accumulated Surplus", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 40, "noteNo": "4", "formula": null },
+    { "lineCode": "TR.BS.L.BORR", "label": "V Secured & Unsecured Loans", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 50, "noteNo": "5", "formula": null },
+    { "lineCode": "TR.BS.L.CURR", "label": "VI Current Liabilities and Provisions", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 60, "noteNo": "6", "formula": null },
+    { "lineCode": "TR.BS.L.TOT", "label": "TOTAL FUNDS AND LIABILITIES", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 70, "noteNo": null, "formula": "TR.BS.L.CORPUS + TR.BS.L.EARMARKED + TR.BS.L.FIXEDASSET_FUND + TR.BS.L.GEN_FUND + TR.BS.L.BORR + TR.BS.L.CURR" },
+
+    { "lineCode": "TR.BS.A.FIX", "label": "I Property, Plant & Equipment / Fixed Assets", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 110, "noteNo": "7", "formula": null },
+    { "lineCode": "TR.BS.A.CWIP", "label": "II Capital Work-in-Progress", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 120, "noteNo": "8", "formula": null },
+    { "lineCode": "TR.BS.A.INV", "label": "III Investments & Term Deposits", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 130, "noteNo": "9", "formula": null },
+    { "lineCode": "TR.BS.A.CURR", "label": "IV Current Assets, Loans & Advances", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 140, "noteNo": "10", "formula": null },
+    { "lineCode": "TR.BS.A.TOT", "label": "TOTAL ASSETS", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 150, "noteNo": null, "formula": "TR.BS.A.FIX + TR.BS.A.CWIP + TR.BS.A.INV + TR.BS.A.CURR" },
+
+    { "lineCode": "TR.IE.INC.VOL", "label": "I Voluntary Contributions & Donations", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 210, "noteNo": "11", "formula": null },
+    { "lineCode": "TR.IE.INC.FEE", "label": "II Fees & Institutional Receipts", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 220, "noteNo": "12", "formula": null },
+    { "lineCode": "TR.IE.INC.GRANTS", "label": "III Grants & Subsidies", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 230, "noteNo": "13", "formula": null },
+    { "lineCode": "TR.IE.INC.INV", "label": "IV Income from Investments & Interest", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 240, "noteNo": "14", "formula": null },
+    { "lineCode": "TR.IE.INC.OTH", "label": "V Other Receipts", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 250, "noteNo": "15", "formula": null },
+    { "lineCode": "TR.IE.INC.TOT", "label": "TOTAL INCOME", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 260, "noteNo": null, "formula": "TR.IE.INC.VOL + TR.IE.INC.FEE + TR.IE.INC.GRANTS + TR.IE.INC.INV + TR.IE.INC.OTH" },
+
+    { "lineCode": "TR.IE.EXP.CHARITABLE", "label": "I Charitable & Educational Programme Expenses", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 310, "noteNo": "16", "formula": null },
+    { "lineCode": "TR.IE.EXP.EMP", "label": "II Staff & Employee Benefit Expenses", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 320, "noteNo": "17", "formula": null },
+    { "lineCode": "TR.IE.EXP.ADM", "label": "III Administrative & Operating Expenses", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 330, "noteNo": "18", "formula": null },
+    { "lineCode": "TR.IE.EXP.DEP", "label": "IV Depreciation and Amortisation", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 340, "noteNo": "19", "formula": null },
+    { "lineCode": "TR.IE.EXP.FIN", "label": "V Finance & Bank Charges", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 350, "noteNo": "20", "formula": null },
+    { "lineCode": "TR.IE.EXP.TOT", "label": "TOTAL EXPENDITURE", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 360, "noteNo": null, "formula": "TR.IE.EXP.CHARITABLE + TR.IE.EXP.EMP + TR.IE.EXP.ADM + TR.IE.EXP.DEP + TR.IE.EXP.FIN" },
+
+    { "lineCode": "TR.IE.SURPLUS", "label": "Excess of Income over Expenditure (Surplus / Deficit)", "parentLineCode": null, "section": "PL_APPROPRIATION", "sortOrder": 410, "noteNo": null, "formula": "TR.IE.INC.TOT - TR.IE.EXP.TOT" },
+    { "lineCode": "TR.IE.APP.CORPUS", "label": "Transfer to / (from) Corpus & Earmarked Funds", "parentLineCode": null, "section": "PL_APPROPRIATION", "sortOrder": 420, "noteNo": "21", "formula": null }
+  ]
+}

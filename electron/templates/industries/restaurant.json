@@ -1,0 +1,12 @@
+{
+  "key": "restaurant",
+  "label": "Restaurant / Café / F&B",
+  "entity": ["PROPRIETORSHIP", "PARTNERSHIP", "PVT_LTD"],
+  "coaPack": "coa/proprietorship.json",
+  "features": ["gst", "inventory", "pos_billing", "cost_centres"],
+  "voucherTypes": ["POS Invoice", "Sales", "Purchase", "Payment", "Receipt", "Stock Journal"],
+  "reports": ["daily_food_sales", "kitchen_consumption", "aggregator_settlement", "gst_summary"],
+  "widgets": ["todays_counter_sales", "food_cost_percentage"],
+  "dueDateSet": "commercial_gst",
+  "defaults": { "accounting_basis": "accrual", "inventory": "on" }
+}

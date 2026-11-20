@@ -1,0 +1,232 @@
+[
+  {
+    "key": "fund_accounting",
+    "label": "Fund Accounting & Capital Reserves",
+    "group": "Accounting",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Accounts > Funds", "Gateway > Reports > Fund Summary"],
+    "voucherTypes": ["Donation Receipt", "Fund Transfer"],
+    "reports": ["fund_summary", "corpus_movement"],
+    "widgets": ["fund_balances_widget"]
+  },
+  {
+    "key": "cost_centres",
+    "label": "Cost Centres & Projects",
+    "group": "Accounting",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Masters > Cost Centres", "Gateway > Reports > Cost Centre Summary"],
+    "voucherTypes": [],
+    "reports": ["cost_centre_breakup", "project_pl"],
+    "widgets": ["cost_centre_widget"]
+  },
+  {
+    "key": "student_fees",
+    "label": "Student Fee Management & DCB",
+    "group": "Education",
+    "dependsOn": ["fund_accounting"],
+    "menuEntries": ["Gateway > Education > Students", "Gateway > Education > Fee Collection"],
+    "voucherTypes": ["Fee Receipt"],
+    "reports": ["dcb_report", "class_annexure", "fee_collection"],
+    "widgets": ["fee_collection_today", "dcb_summary"]
+  },
+  {
+    "key": "receipt_basis",
+    "label": "Cash / Receipt Basis Accounting",
+    "group": "Accounting",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Reports > Receipts and Payments"],
+    "voucherTypes": ["Receipt", "Payment"],
+    "reports": ["receipts_payments"],
+    "widgets": ["daily_cash_flow"]
+  },
+  {
+    "key": "donations_80g",
+    "label": "80G Donations & Form 10BD",
+    "group": "Statutory & Tax",
+    "dependsOn": ["fund_accounting"],
+    "menuEntries": ["Gateway > Statutory > 80G Receipts", "Gateway > Statutory > Form 10BD"],
+    "voucherTypes": ["Donation Receipt"],
+    "reports": ["donations_80g_register", "form_10bd_extract"],
+    "widgets": ["donations_mtd"]
+  },
+  {
+    "key": "trust_returns",
+    "label": "Trust Statutory Returns & 10B/10BB",
+    "group": "Statutory & Tax",
+    "dependsOn": ["fund_accounting"],
+    "menuEntries": ["Gateway > Statutory > Trust Returns"],
+    "voucherTypes": [],
+    "reports": ["form_10b_audit", "itr7_summary"],
+    "widgets": ["due_dates"]
+  },
+  {
+    "key": "member_billing",
+    "label": "Society / Member Maintenance Billing",
+    "group": "Housing & Society",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Society > Member Bills", "Gateway > Society > Flat Dues"],
+    "voucherTypes": ["Maintenance Bill", "Member Receipt"],
+    "reports": ["member_dues_ledger", "sinking_fund_status"],
+    "widgets": ["member_dues_outstanding"]
+  },
+  {
+    "key": "gst",
+    "label": "Goods and Services Tax (GST)",
+    "group": "Statutory & Tax",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Statutory > GST Returns", "Gateway > Display > GST Summary"],
+    "voucherTypes": ["Sales", "Purchase", "Debit Note", "Credit Note"],
+    "reports": ["gstr1", "gstr2b", "gstr3b", "gst_summary"],
+    "widgets": ["gst_liability_summary"]
+  },
+  {
+    "key": "gst_einvoice",
+    "label": "GST E-Invoicing & IRN",
+    "group": "Statutory & Tax",
+    "dependsOn": ["gst"],
+    "menuEntries": ["Gateway > Statutory > E-Invoices"],
+    "voucherTypes": ["Sales", "Credit Note"],
+    "reports": ["einvoice_register", "irn_pending"],
+    "widgets": []
+  },
+  {
+    "key": "gst_ewaybill",
+    "label": "GST E-Way Bill Generation",
+    "group": "Statutory & Tax",
+    "dependsOn": ["gst"],
+    "menuEntries": ["Gateway > Statutory > E-Way Bills"],
+    "voucherTypes": ["Sales", "Delivery Note"],
+    "reports": ["ewaybill_register"],
+    "widgets": []
+  },
+  {
+    "key": "tds_tcs",
+    "label": "TDS / TCS Tracking & 26Q/27Q",
+    "group": "Statutory & Tax",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Statutory > TDS Returns", "Gateway > Statutory > TCS Summary"],
+    "voucherTypes": ["Payment", "Journal"],
+    "reports": ["form_26q", "form_27q", "tds_challans"],
+    "widgets": ["tds_payable_due"]
+  },
+  {
+    "key": "inventory",
+    "label": "Stock & Inventory Management",
+    "group": "Inventory",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Inventory > Stock Items", "Gateway > Inventory > Stock Summary"],
+    "voucherTypes": ["Sales", "Purchase", "Physical Stock", "Stock Journal"],
+    "reports": ["stock_summary", "item_movement", "stock_register"],
+    "widgets": ["stock_valuation_summary"]
+  },
+  {
+    "key": "batch_expiry",
+    "label": "Batch Numbers & Expiry Dates",
+    "group": "Inventory",
+    "dependsOn": ["inventory"],
+    "menuEntries": ["Gateway > Inventory > Batches & Expiry"],
+    "voucherTypes": ["Sales", "Purchase"],
+    "reports": ["batch_expiry_report", "batch_summary"],
+    "widgets": ["near_expiry_alert"]
+  },
+  {
+    "key": "multi_godown",
+    "label": "Multiple Godowns & Locations",
+    "group": "Inventory",
+    "dependsOn": ["inventory"],
+    "menuEntries": ["Gateway > Masters > Godowns", "Gateway > Reports > Godown Summary"],
+    "voucherTypes": ["Stock Journal"],
+    "reports": ["godown_summary", "inter_godown_transfers"],
+    "widgets": []
+  },
+  {
+    "key": "pos_billing",
+    "label": "Point of Sale (POS) Counter Billing",
+    "group": "Retail",
+    "dependsOn": ["inventory"],
+    "menuEntries": ["Gateway > POS > Fast Billing", "Gateway > POS > Day End Counter"],
+    "voucherTypes": ["POS Invoice"],
+    "reports": ["counter_sales_summary", "cashier_settlement"],
+    "widgets": ["todays_counter_sales"]
+  },
+  {
+    "key": "manufacturing",
+    "label": "Bill of Materials & Production",
+    "group": "Manufacturing",
+    "dependsOn": ["inventory"],
+    "menuEntries": ["Gateway > Production > Bill of Materials", "Gateway > Production > Manufacturing Journal"],
+    "voucherTypes": ["Manufacturing Journal"],
+    "reports": ["production_costing", "scrap_register"],
+    "widgets": []
+  },
+  {
+    "key": "job_work",
+    "label": "Job Work & Subcontracting",
+    "group": "Manufacturing",
+    "dependsOn": ["inventory"],
+    "menuEntries": ["Gateway > Production > Job Work In", "Gateway > Production > Job Work Out"],
+    "voucherTypes": ["Job Work Order", "Job Work Delivery"],
+    "reports": ["job_work_stock", "job_worker_challans"],
+    "widgets": []
+  },
+  {
+    "key": "multi_currency",
+    "label": "Multi-Currency & Forex Revaluation",
+    "group": "Accounting",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Masters > Currencies", "Gateway > Accounts > Forex Gain/Loss"],
+    "voucherTypes": ["Forex Revaluation"],
+    "reports": ["forex_gain_loss_statement"],
+    "widgets": []
+  },
+  {
+    "key": "fixed_assets",
+    "label": "Fixed Assets Register & Depreciation",
+    "group": "Accounting",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Accounts > Fixed Assets", "Gateway > Accounts > Depreciation Run"],
+    "voucherTypes": ["Depreciation Journal"],
+    "reports": ["fixed_assets_register", "depreciation_schedule_it_act"],
+    "widgets": []
+  },
+  {
+    "key": "payroll",
+    "label": "Employee Payroll & Attendance",
+    "group": "HR & Payroll",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Payroll > Employees", "Gateway > Payroll > Salary Processing"],
+    "voucherTypes": ["Attendance", "Salary Voucher"],
+    "reports": ["payslip_register", "epf_esi_monthly"],
+    "widgets": ["payroll_liability"]
+  },
+  {
+    "key": "bank_reconciliation",
+    "label": "Bank Statement & Auto Reconciliation",
+    "group": "Banking",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Banking > Bank Reconciliation", "Gateway > Banking > E-Payments"],
+    "voucherTypes": ["Payment", "Receipt"],
+    "reports": ["bank_reconciliation_statement"],
+    "widgets": ["unreconciled_cheques"]
+  },
+  {
+    "key": "budgeting",
+    "label": "Budgets & Variance Analysis",
+    "group": "Accounting",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Accounts > Budgets"],
+    "voucherTypes": [],
+    "reports": ["budget_vs_actual"],
+    "widgets": ["budget_variance_alert"]
+  },
+  {
+    "key": "audit_trail",
+    "label": "Audit Trail & Immutability Log",
+    "group": "Compliance",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Display > Audit > Edit Log"],
+    "voucherTypes": [],
+    "reports": ["audit_edit_log", "altered_vouchers"],
+    "widgets": ["audit_chain_status"]
+  }
+]

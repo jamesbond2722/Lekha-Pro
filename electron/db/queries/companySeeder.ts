@@ -1,10 +1,12 @@
 import Database from 'better-sqlite3';
 import * as fs from 'fs';
 import * as path from 'path';
-import type { SqliteDatabase, CompanySettingsRecord } from '../types';
+import type { SqliteDatabase } from '../types';
 import { runMigrations } from '../migrationRunner';
 import { runCompanySelfCheck } from './companySelfCheck';
 import { seedDefaults, loadAndInsertFormat } from './seederHelpers';
+import { seedPartnersAndLedgers } from './seederLedgers';
+import { applyIndustryToCompany } from '../../engine/industryEngine';
 
 export interface PartnerInput {
   name: string;
@@ -14,6 +16,23 @@ export interface PartnerInput {
   agreedCapitalPaise?: number;
   remunerationTerms?: string;
 }
+
+export type EntityType =
+  | 'PROPRIETORSHIP'
+  | 'PARTNERSHIP'
+  | 'LLP'
+  | 'HUF'
+  | 'CHARITABLE_TRUST'
+  | 'EDU_TRUST'
+  | 'SECTION_8'
+  | 'COOP_SOCIETY'
+  | 'HOUSING_SOCIETY'
+  | 'PVT_LTD'
+  | 'AOP_BOI'
+  | 'INDIVIDUAL_PROFESSIONAL'
+  | 'COMPANY'
+  | 'TRUST'
+  | 'HUF_AOP';
 
 export interface CreateCompanyOptions {
   filePath: string;
@@ -30,7 +49,9 @@ export interface CreateCompanyOptions {
   financialYearEnd: string;
   booksBeginningFrom: string;
   baseCurrencySymbol?: string;
-  entityType: 'PROPRIETORSHIP' | 'PARTNERSHIP' | 'LLP' | 'HUF_AOP' | 'COMPANY' | 'TRUST';
+  entityType: EntityType;
+  industryKey?: string;
+  accountingBasis?: 'accrual' | 'cash' | 'mixed';
   businessType: 'TRADING' | 'MANUFACTURING' | 'SERVICE' | 'RETAIL';
   icaiLevel: 'LEVEL_I' | 'LEVEL_II' | 'LEVEL_III' | 'LEVEL_IV';
   gstScheme: 'REGULAR' | 'COMPOSITION' | 'UNREGISTERED';
@@ -67,7 +88,6 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
     throw new Error(`Entity type ${entityConfig.label || opts.entityType} is coming soon and not yet available.`);
   }
 
-  // Ensure target folder exists
   const targetDir = path.dirname(opts.filePath);
   if (!fs.existsSync(targetDir)) {
     fs.mkdirSync(targetDir, { recursive: true });
@@ -142,7 +162,7 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
       }
 
       // 5. Account Groups (Base + Template + Entity)
-      const groupMap = new Map<string, string>(); // Name -> ID
+      const groupMap = new Map<string, string>();
       const insertGroupStmt = db!.prepare(`
         INSERT INTO account_groups (
           id, name, parent_group_id, nature, affects_gross_profit,
@@ -168,111 +188,49 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
         groupMap.set(g.name, id);
       };
 
-      // Base groups (28 system groups)
       const baseGroups = JSON.parse(fs.readFileSync(path.join(templatesDir, entityConfig.baseGroups), 'utf8'));
       for (const g of baseGroups.filter((x: any) => !x.parent)) insertGroup(g, 1, 0);
       for (const g of baseGroups.filter((x: any) => x.parent)) insertGroup(g, 1, 0);
 
-      // Template groups
       const templateGroups = JSON.parse(fs.readFileSync(path.join(templatesDir, entityConfig.templateGroups), 'utf8'));
       for (const g of templateGroups) insertGroup(g, 0, 1);
 
-      // Entity template groups
       const entityTemplate = JSON.parse(fs.readFileSync(path.join(templatesDir, entityConfig.entityTemplate), 'utf8'));
       for (const g of entityTemplate.groups) insertGroup(g, 0, 1);
 
-      // 6. Partners & Partner Ledgers (if applicable)
-      const insertLedgerStmt = db!.prepare(`
-        INSERT INTO ledgers (
-          id, name, alias, group_id, opening_balance_paise, opening_balance_type,
-          is_bank_or_cash, is_tax_ledger, tax_rate_percent, is_active,
-          partner_id, partner_role, is_reserved, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, 0, 'Dr', ?, ?, 0, 1, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-      `);
+      // 6 & 7. Partners & Starter Ledgers
+      seedPartnersAndLedgers(db!, opts, entityTemplate, groupMap, now);
 
-      if (opts.entityType === 'PARTNERSHIP' && opts.partners && opts.partners.length > 0) {
-        const insertPartnerStmt = db!.prepare(`
-          INSERT INTO partners (
-            id, name, pan, profit_share_bp, interest_rate_bp, agreed_capital_paise,
-            remuneration_terms, is_active, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
-        `);
+      // 8. Apply Industry Manifest (Phase 7.4)
+      const indKey = opts.industryKey || (
+        opts.entityType === 'PARTNERSHIP' || opts.entityType === 'LLP' ? 'partnership_generic' :
+        opts.entityType === 'EDU_TRUST' ? 'edu_trust' :
+        opts.entityType === 'CHARITABLE_TRUST' || opts.entityType === 'TRUST' ? 'charitable_ngo_temple' :
+        opts.entityType === 'HOUSING_SOCIETY' || opts.entityType === 'COOP_SOCIETY' ? 'housing_society_rwa' :
+        opts.entityType === 'INDIVIDUAL_PROFESSIONAL' ? 'service_professional' :
+        'proprietor_generic'
+      );
+      applyIndustryToCompany(db!, indKey, {
+        entityType: opts.entityType,
+        templatesDir,
+        accountingBasis: opts.accountingBasis || 'accrual',
+        gstRegistered: opts.gstScheme !== 'UNREGISTERED',
+        gstScheme: opts.gstScheme,
+        pan: opts.panNumber,
+        stateCode: opts.stateCode
+      });
 
-        for (let i = 0; i < opts.partners.length; i++) {
-          const p = opts.partners[i];
-          const partnerId = `part_${i + 1}`;
-          insertPartnerStmt.run(
-            partnerId,
-            p.name,
-            p.pan || null,
-            Math.round(p.profitShareBp),
-            Math.round(p.interestRateBp || 0),
-            Math.round(p.agreedCapitalPaise || 0),
-            p.remunerationTerms || null,
-            now,
-            now
-          );
-
-          // Seed Capital, Current, Drawings ledgers for this partner
-          insertLedgerStmt.run(`led_cap_${partnerId}`, `${p.name} Capital A/c`, null, groupMap.get("Partners' Capital Accounts"), 0, 0, partnerId, 'CAPITAL', 0);
-          insertLedgerStmt.run(`led_cur_${partnerId}`, `${p.name} Current A/c`, null, groupMap.get("Partners' Current Accounts"), 0, 0, partnerId, 'CURRENT', 0);
-          insertLedgerStmt.run(`led_drw_${partnerId}`, `${p.name} Drawings A/c`, null, groupMap.get("Partners' Drawings"), 0, 0, partnerId, 'DRAWINGS', 0);
-        }
-      }
-
-      // 7. Starter Ledgers
-      for (const l of entityTemplate.ledgers) {
-        // Business type = SERVICE skips Purchases and Stock-in-Hand
-        if (opts.businessType === 'SERVICE' && (l.group === 'Purchase Accounts' || l.group === 'Stock-in-Hand')) {
-          continue;
-        }
-        // Composition scheme skips individual GST ledgers except Composition Tax Payable
-        if (opts.gstScheme === 'COMPOSITION' && l.group === 'Duties & Taxes' && l.name.includes('GST')) {
-          continue;
-        }
-
-        let ledgerName = l.name;
-        if (opts.entityType === 'PROPRIETORSHIP' && opts.proprietorName && l.name === "Proprietor's Capital A/c") {
-          ledgerName = `${opts.proprietorName} Capital A/c`;
-        }
-
-        const groupId = groupMap.get(l.group);
-        if (!groupId) throw new Error(`Group not found for ledger ${ledgerName}: ${l.group}`);
-
-        const isBankCash = l.group === 'Cash-in-Hand' || l.group === 'Bank Accounts' ? 1 : 0;
-        const isTax = l.group === 'Duties & Taxes' ? 1 : 0;
-        const lid = `led_${ledgerName.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-
-        insertLedgerStmt.run(
-          lid,
-          ledgerName,
-          null,
-          groupId,
-          isBankCash,
-          isTax,
-          null,
-          l.partnerRole || 'NONE',
-          l.isReserved ? 1 : 0
-        );
-      }
-
-      // If Composition scheme, add Composition Tax Payable if not already added
-      if (opts.gstScheme === 'COMPOSITION') {
-        const dutiesGroupId = groupMap.get('Duties & Taxes');
-        insertLedgerStmt.run('led_comp_tax', 'Composition Tax Payable', null, dutiesGroupId, 0, 1, null, 'NONE', 0);
-      }
-
-      // 8. Self-Check (Section 3A.4)
+      // 9. Self-Check (Section 3A.4)
       const checkRes = runCompanySelfCheck(db!, primaryFormatCode);
       if (!checkRes.passed) {
         throw new Error(`Company self-check validation failed:\n${checkRes.errors.join('\n')}`);
       }
 
-      // 9. Audit log entry
+      // 10. Audit log entry
       db!.prepare(`
         INSERT INTO audit_log (id, entity_type, entity_id, action, details_json, performed_by)
         VALUES (?, 'company_settings', 'current', 'create', ?, 'User')
-      `).run(`aud_init_${Date.now()}`, JSON.stringify({ companyName: opts.companyName, entityType: opts.entityType }));
+      `).run(`aud_init_${Date.now()}`, JSON.stringify({ companyName: opts.companyName, entityType: opts.entityType, industry: indKey }));
     });
 
     seedTransaction();

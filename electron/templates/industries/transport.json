@@ -1,0 +1,12 @@
+{
+  "key": "transport",
+  "label": "Transport / Logistics / Fleet Operator",
+  "entity": ["PROPRIETORSHIP", "PARTNERSHIP", "PVT_LTD"],
+  "coaPack": "coa/proprietorship.json",
+  "features": ["gst", "cost_centres", "tds_tcs", "bank_reconciliation"],
+  "voucherTypes": ["Sales", "Receipt", "Payment", "Journal"],
+  "reports": ["vehicle_trip_pl", "freight_register", "fuel_consumption", "gst_summary"],
+  "widgets": ["lorry_hire_due", "diesel_expense_trend"],
+  "dueDateSet": "commercial_gst",
+  "defaults": { "accounting_basis": "accrual", "inventory": "off" }
+}

@@ -1,0 +1,19 @@
+{
+  "entityType": "EDU_TRUST",
+  "groups": [
+    { "name": "Educational Corpus Fund", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.BS.L.CORPUS", "maturityClass": "NON_CURRENT" },
+    { "name": "Institutional Development Fund", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.BS.L.EARMARKED", "maturityClass": "NON_CURRENT" },
+    { "name": "Tuition & Student Fees", "parent": "Direct Incomes", "nature": "Income", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.IE.INC.FEE", "maturityClass": "NA" },
+    { "name": "Academic & Teaching Expenses", "parent": "Direct Expenses", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.IE.EXP.CHARITABLE", "maturityClass": "NA" }
+  ],
+  "ledgers": [
+    { "name": "Institution Corpus Fund", "group": "Educational Corpus Fund", "nature": "Liability", "isReserved": true },
+    { "name": "Tuition Fees", "group": "Tuition & Student Fees", "nature": "Income" },
+    { "name": "Admission Fees", "group": "Tuition & Student Fees", "nature": "Income" },
+    { "name": "Laboratory Fees", "group": "Tuition & Student Fees", "nature": "Income" },
+    { "name": "Teaching Staff Salaries", "group": "Academic & Teaching Expenses", "nature": "Expense" },
+    { "name": "Library & Lab Expenses", "group": "Academic & Teaching Expenses", "nature": "Expense" },
+    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
+    { "name": "Institutional Bank A/c", "group": "Bank Accounts", "nature": "Asset" }
+  ]
+}

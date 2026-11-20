@@ -1,0 +1,12 @@
+{
+  "key": "edu_trust",
+  "label": "School / College / Educational Trust",
+  "entity": ["EDU_TRUST"],
+  "coaPack": "coa/edu_trust.json",
+  "features": ["fund_accounting", "cost_centres", "student_fees", "receipt_basis", "donations_80g", "trust_returns"],
+  "voucherTypes": ["Fee Receipt", "Donation Receipt", "Receipt", "Payment", "Journal", "Contra"],
+  "reports": ["dcb", "class_annexure", "fee_collection", "receipts_payments", "income_expenditure"],
+  "widgets": ["fee_collection_today", "dcb_summary", "due_dates"],
+  "dueDateSet": "trust",
+  "defaults": { "accounting_basis": "cash", "inventory": "off" }
+}

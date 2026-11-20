@@ -157,4 +157,57 @@ describe('Financial Statement Format Definitions', () => {
       }
     }
   });
+
+  const newFormats = [
+    { file: 'trust_ie.json', code: 'TRUST_IE' },
+    { file: 'society.json', code: 'SOCIETY_COOP' },
+    { file: 'schedule3.json', code: 'SCHEDULE_III' }
+  ];
+
+  newFormats.forEach(({ file, code }) => {
+    it(`should load and validate statement format (${file})`, () => {
+      const filePath = path.join(formatsDir, file);
+      expect(fs.existsSync(filePath)).toBe(true);
+      const data: FSFormat = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+
+      expect(data.formatCode).toBe(code);
+      expect(data.name).toBeDefined();
+      expect(Array.isArray(data.lines)).toBe(true);
+      expect(data.lines.length).toBeGreaterThan(15);
+
+      const lineCodes = new Set<string>();
+      const validSections = new Set([
+        'BS_LIABILITY',
+        'BS_ASSET',
+        'PL_INCOME',
+        'PL_EXPENSE',
+        'PL_APPROPRIATION'
+      ]);
+
+      for (const line of data.lines) {
+        expect(line.lineCode).toBeTruthy();
+        expect(lineCodes.has(line.lineCode)).toBe(false);
+        lineCodes.add(line.lineCode);
+
+        expect(line.label).toBeTruthy();
+        expect(validSections.has(line.section)).toBe(true);
+        expect(typeof line.sortOrder).toBe('number');
+      }
+
+      for (const line of data.lines) {
+        if (line.parentLineCode !== null) {
+          expect(lineCodes.has(line.parentLineCode)).toBe(true);
+        }
+        if (line.formula) {
+          const tokens = line.formula
+            .split(/[\s+\-*/()]+/)
+            .map((t) => t.trim())
+            .filter((t) => t.length > 0 && isNaN(Number(t)));
+          for (const token of tokens) {
+            expect(lineCodes.has(token)).toBe(true);
+          }
+        }
+      }
+    });
+  });
 });

@@ -130,16 +130,17 @@ describe('Company Seeder and Self-Check', () => {
   });
 
   it('should refuse to create company if entity status is coming_soon', () => {
+    if (fs.existsSync(failDbPath)) fs.unlinkSync(failDbPath);
     expect(() => {
       seedCompanyDatabase({
         filePath: failDbPath,
-        companyName: 'Future LLP',
+        companyName: 'Future OPC',
         state: 'Maharashtra',
         stateCode: '27',
         financialYearStart: '2024-04-01',
         financialYearEnd: '2025-03-31',
         booksBeginningFrom: '2024-04-01',
-        entityType: 'LLP',
+        entityType: 'ONE_PERSON_COMPANY' as any,
         businessType: 'SERVICE',
         icaiLevel: 'LEVEL_IV',
         gstScheme: 'REGULAR'
@@ -150,6 +151,7 @@ describe('Company Seeder and Self-Check', () => {
   });
 
   it('should clean up and leave no company file if an error occurs during seeding', () => {
+    if (fs.existsSync(failDbPath)) fs.unlinkSync(failDbPath);
     expect(() => {
       seedCompanyDatabase({
         filePath: failDbPath,
