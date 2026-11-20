@@ -1,5 +1,6 @@
 import React from 'react';
-import { useApp, AppView } from '../../context/AppContext';
+import { useApp } from '../../context/AppContext';
+import { KeyboardList } from '../common/KeyboardList';
 import { 
   PlusCircle, 
   Edit3, 
@@ -22,6 +23,7 @@ interface GatewayMenuItem {
   afterChar?: string;
   title: string;
   desc: string;
+  section: string;
   icon: any;
   action: () => void;
   active?: boolean;
@@ -32,17 +34,18 @@ export const GatewayMenu: React.FC = () => {
     activeView, 
     setActiveView, 
     openVoucherModal, 
-    openMasterModal, 
-    handleBackup 
+    openMasterModal 
   } = useApp();
 
-  const mastersItems: GatewayMenuItem[] = [
+  const allMenuItems: GatewayMenuItem[] = [
+    // Masters
     {
       keyChar: 'C',
       char: 'C',
       afterChar: 'reate Master',
       title: 'Create Master',
       desc: 'Ledgers, Stock Items, Units',
+      section: 'Masters',
       icon: PlusCircle,
       action: () => openMasterModal('ledger')
     },
@@ -52,19 +55,20 @@ export const GatewayMenu: React.FC = () => {
       afterChar: 'lter Masters',
       title: 'Alter Masters',
       desc: 'Edit Chart of Accounts',
+      section: 'Masters',
       icon: Edit3,
       action: () => setActiveView('masters'),
       active: activeView === 'masters'
-    }
-  ];
+    },
 
-  const transactionsItems: GatewayMenuItem[] = [
+    // Transactions
     {
       keyChar: 'V',
       char: 'V',
       afterChar: 'ouchers Entry',
       title: 'Vouchers Entry',
       desc: 'Sales, Purchase, Cash/Bank',
+      section: 'Transactions',
       icon: Receipt,
       action: () => openVoucherModal('Sales')
     },
@@ -74,19 +78,20 @@ export const GatewayMenu: React.FC = () => {
       afterChar: 'ay Book',
       title: 'Day Book',
       desc: 'Daily Chronological Log',
+      section: 'Transactions',
       icon: BookOpen,
       action: () => setActiveView('daybook'),
       active: activeView === 'daybook'
-    }
-  ];
+    },
 
-  const reportsItems: GatewayMenuItem[] = [
+    // Reports
     {
       keyChar: 'B',
       char: 'B',
       afterChar: 'alance Sheet',
       title: 'Balance Sheet',
       desc: 'Assets vs Liabilities & Capital',
+      section: 'Reports',
       icon: Scale,
       action: () => setActiveView('balanceSheet'),
       active: activeView === 'balanceSheet'
@@ -97,6 +102,7 @@ export const GatewayMenu: React.FC = () => {
       afterChar: 'rofit & Loss',
       title: 'Profit & Loss A/c',
       desc: 'Trading & Net Income',
+      section: 'Reports',
       icon: BarChart3,
       action: () => setActiveView('pnl'),
       active: activeView === 'pnl'
@@ -107,6 +113,7 @@ export const GatewayMenu: React.FC = () => {
       afterChar: 'rial Balance',
       title: 'Trial Balance',
       desc: 'Debit / Credit Verification',
+      section: 'Reports',
       icon: FileSpreadsheet,
       action: () => setActiveView('trialBalance'),
       active: activeView === 'trialBalance'
@@ -117,6 +124,7 @@ export const GatewayMenu: React.FC = () => {
       afterChar: 'tock Summary',
       title: 'Stock Summary',
       desc: 'Inventory Qty & Valuation',
+      section: 'Reports',
       icon: Package,
       action: () => setActiveView('stockSummary'),
       active: activeView === 'stockSummary'
@@ -127,19 +135,20 @@ export const GatewayMenu: React.FC = () => {
       afterChar: 'ST Summary',
       title: 'GST Summary',
       desc: 'GSTR-1 / 3B Tax Breakdown',
+      section: 'Reports',
       icon: FileCheck,
       action: () => setActiveView('gstSummary'),
       active: activeView === 'gstSummary'
-    }
-  ];
+    },
 
-  const utilitiesItems: GatewayMenuItem[] = [
+    // Utilities
     {
       keyChar: 'U',
       char: 'U',
       afterChar: 'tilities / XML',
       title: 'Utilities / XML',
       desc: 'Tally XML Import/Export',
+      section: 'Utilities & Plugins',
       icon: Database,
       action: () => setActiveView('xmlMigration'),
       active: activeView === 'xmlMigration'
@@ -150,53 +159,12 @@ export const GatewayMenu: React.FC = () => {
       afterChar: '11 Add-ons',
       title: 'F11 Add-ons',
       desc: 'POS, WhatsApp, Columns',
+      section: 'Utilities & Plugins',
       icon: SlidersHorizontal,
       action: () => setActiveView('plugins'),
       active: activeView === 'plugins'
     }
   ];
-
-  const renderSection = (title: string, items: GatewayMenuItem[]) => (
-    <div className="mb-4">
-      <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#F7B500] border-b border-[#2C4F76] pb-1 mb-1 px-2 flex justify-between items-center">
-        <span>{title}</span>
-        <span className="text-[9px] text-slate-400 font-normal">Press Highlighted Key</span>
-      </div>
-      <div className="space-y-0.5">
-        {items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.keyChar}
-              onClick={item.action}
-              className={`w-full group text-left px-2.5 py-1.5 rounded transition flex items-center justify-between ${
-                item.active
-                  ? 'bg-[#F7B500] text-slate-950 font-bold shadow-md'
-                  : 'hover:bg-[#1C3E60] text-slate-200'
-              }`}
-            >
-              <div className="flex items-center space-x-2.5 min-w-0">
-                <Icon className={`w-3.5 h-3.5 shrink-0 ${item.active ? 'text-slate-950' : 'text-slate-400 group-hover:text-amber-400'}`} />
-                <div className="truncate">
-                  <div className="text-xs flex items-center leading-tight">
-                    {item.beforeChar && <span>{item.beforeChar}</span>}
-                    <span className={`font-mono font-extrabold ${item.active ? 'text-slate-950 underline' : 'text-[#F7B500] group-hover:text-amber-300'}`}>
-                      {item.char}
-                    </span>
-                    <span>{item.afterChar}</span>
-                  </div>
-                  <div className={`text-[10px] truncate leading-tight ${item.active ? 'text-slate-800' : 'text-slate-400'}`}>
-                    {item.desc}
-                  </div>
-                </div>
-              </div>
-              <ChevronRight className={`w-3 h-3 shrink-0 transition-transform group-hover:translate-x-0.5 ${item.active ? 'text-slate-950' : 'text-slate-500'}`} />
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
 
   return (
     <div className="w-80 bg-[#102840] border-l border-[#2C4F76] flex flex-col select-none overflow-y-auto shrink-0 shadow-lg">
@@ -208,16 +176,61 @@ export const GatewayMenu: React.FC = () => {
         <p className="text-[11px] text-amber-300 mt-0.5">TallyPrime Navigation Center</p>
       </div>
 
-      <div className="p-2.5 flex-1 space-y-2">
-        {renderSection('Masters', mastersItems)}
-        {renderSection('Transactions', transactionsItems)}
-        {renderSection('Reports', reportsItems)}
-        {renderSection('Utilities & Plugins', utilitiesItems)}
+      <div className="p-2.5 flex-1 space-y-1">
+        <KeyboardList
+          items={allMenuItems}
+          getKey={(item) => item.keyChar}
+          getText={(item) => item.title}
+          onEnter={(item) => item.action()}
+          renderItem={(item, idx, isSelected) => {
+            const Icon = item.icon;
+            const isFirstInSection = idx === 0 || allMenuItems[idx - 1].section !== item.section;
+
+            return (
+              <div key={item.keyChar}>
+                {isFirstInSection && (
+                  <div className="mt-3 mb-1 text-[11px] font-mono font-bold uppercase tracking-wider text-[#F7B500] border-b border-[#2C4F76] pb-1 px-2 flex justify-between items-center">
+                    <span>{item.section}</span>
+                    <span className="text-[9px] text-slate-400 font-normal">Press Letter</span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={item.action}
+                  className={`w-full group text-left px-2.5 py-1.5 rounded transition flex items-center justify-between ${
+                    isSelected
+                      ? 'bg-[#F7B500] text-slate-950 font-bold shadow-md ring-1 ring-amber-300'
+                      : item.active
+                      ? 'bg-[#1C3E60] text-white font-semibold'
+                      : 'hover:bg-[#1C3E60] text-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center space-x-2.5 min-w-0">
+                    <Icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-slate-950' : 'text-slate-400 group-hover:text-amber-400'}`} />
+                    <div className="truncate">
+                      <div className="text-xs flex items-center leading-tight">
+                        {item.beforeChar && <span>{item.beforeChar}</span>}
+                        <span className={`font-mono font-extrabold ${isSelected ? 'text-slate-950 underline' : 'text-[#F7B500] group-hover:text-amber-300'}`}>
+                          {item.char}
+                        </span>
+                        <span>{item.afterChar}</span>
+                      </div>
+                      <div className={`text-[10px] truncate leading-tight ${isSelected ? 'text-slate-900' : 'text-slate-400'}`}>
+                        {item.desc}
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronRight className={`w-3 h-3 shrink-0 transition-transform group-hover:translate-x-0.5 ${isSelected ? 'text-slate-950' : 'text-slate-500'}`} />
+                </button>
+              </div>
+            );
+          }}
+        />
       </div>
 
       {/* Gateway Footer hint */}
       <div className="bg-[#0B1E32] p-2 border-t border-[#1C3E60] text-[10px] text-slate-400 text-center font-mono">
-        Navigation: Click or Press hotkey letter • <span className="text-amber-400 font-bold">Esc</span> to return
+        ↑↓ Navigate • <span className="text-amber-400 font-bold">Enter</span> Select • Hotkey letter
       </div>
     </div>
   );

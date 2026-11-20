@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatPaise } from '../../utils/formatters';
 import { 
   Plus, 
   ArrowLeft, 
@@ -8,9 +7,14 @@ import {
   Box, 
   Layers, 
   Ruler, 
-  Search, 
-  Edit3 
+  Search 
 } from 'lucide-react';
+import { 
+  MastersLedgersTable, 
+  MastersStockTable, 
+  MastersGroupsTable, 
+  MastersUnitsTable 
+} from './MastersTables';
 
 export const MastersView: React.FC = () => {
   const { 
@@ -55,7 +59,7 @@ export const MastersView: React.FC = () => {
               <span>Masters Management & Chart of Accounts</span>
             </h1>
             <p className="text-xs text-slate-400 font-mono">
-              {activeCompany?.name} • Configure accounts, groups, products, and units
+              {activeCompany?.name} • ↑↓ navigate, Enter to select, Esc to return
             </p>
           </div>
         </div>
@@ -137,154 +141,28 @@ export const MastersView: React.FC = () => {
       {/* Main Content Table based on Tab */}
       <div className="bg-[#10243C] border border-[#23456C] rounded-lg overflow-hidden shadow-sm">
         {activeTab === 'ledgers' && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
-                  <th className="py-2.5 px-3">Ledger Name</th>
-                  <th className="py-2.5 px-3">Parent Group</th>
-                  <th className="py-2.5 px-2">GSTIN</th>
-                  <th className="py-2.5 px-2">State</th>
-                  <th className="py-2.5 px-3 text-right">Opening Balance</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#17304D]">
-                {filteredLedgers.map((l) => (
-                  <tr key={l.id} className="hover:bg-[#142C48] transition">
-                    <td className="py-2 px-3 font-semibold text-white">
-                      {l.name}
-                    </td>
-                    <td className="py-2 px-3 text-amber-300 font-mono text-[11px]">
-                      {l.groupName || l.groupId}
-                    </td>
-                    <td className="py-2 px-2 font-mono text-slate-300 text-[11px]">
-                      {l.gstin || '-'}
-                    </td>
-                    <td className="py-2 px-2 text-slate-300 text-[11px]">
-                      {l.state ? `${l.state} (${l.stateCode})` : '-'}
-                    </td>
-                    <td className="py-2 px-3 text-right font-mono font-bold text-white">
-                      {l.openingBalancePaise > 0 ? `${formatPaise(l.openingBalancePaise)} ${l.openingBalanceType}` : '-'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <MastersLedgersTable
+            ledgers={filteredLedgers}
+            onEsc={() => setActiveView('dashboard')}
+          />
         )}
-
         {activeTab === 'stock' && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
-                  <th className="py-2.5 px-3">Item Name</th>
-                  <th className="py-2.5 px-2">Alias / SKU</th>
-                  <th className="py-2.5 px-2">HSN Code</th>
-                  <th className="py-2.5 px-2 text-center">Unit</th>
-                  <th className="py-2.5 px-2 text-center">GST %</th>
-                  <th className="py-2.5 px-3 text-right">Standard Pur. Rate</th>
-                  <th className="py-2.5 px-3 text-right">Standard Sell Rate</th>
-                  <th className="py-2.5 px-3 text-right bg-[#142D4A] text-amber-300">Current Qty</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#17304D]">
-                {filteredStock.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#142C48] transition">
-                    <td className="py-2 px-3 font-semibold text-white">
-                      {item.name}
-                    </td>
-                    <td className="py-2 px-2 font-mono text-slate-400">
-                      {item.alias || '-'}
-                    </td>
-                    <td className="py-2 px-2 font-mono text-amber-300">
-                      {item.hsnCode}
-                    </td>
-                    <td className="py-2 px-2 text-center font-mono text-slate-300">
-                      {item.unitSymbol}
-                    </td>
-                    <td className="py-2 px-2 text-center font-mono text-emerald-400 font-bold">
-                      {item.gstRatePercent}%
-                    </td>
-                    <td className="py-2 px-3 text-right font-mono text-slate-300">
-                      {formatPaise(item.standardPurchasePricePaise)}
-                    </td>
-                    <td className="py-2 px-3 text-right font-mono font-bold text-white">
-                      {formatPaise(item.standardSellingPricePaise)}
-                    </td>
-                    <td className="py-2 px-3 text-right font-mono font-bold text-sky-300 bg-[#0F2236]">
-                      {item.currentQty} {item.unitSymbol}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <MastersStockTable
+            items={filteredStock}
+            onEsc={() => setActiveView('dashboard')}
+          />
         )}
-
         {activeTab === 'groups' && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
-                  <th className="py-2.5 px-3">Group Name</th>
-                  <th className="py-2.5 px-3">Accounting Nature</th>
-                  <th className="py-2.5 px-3">Affects Gross Profit</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#17304D]">
-                {groups.map((g) => (
-                  <tr key={g.id} className="hover:bg-[#142C48] transition">
-                    <td className="py-2 px-3 font-semibold text-white">
-                      {g.name}
-                    </td>
-                    <td className="py-2 px-3">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
-                        g.nature === 'Asset' ? 'bg-sky-950 text-sky-300' :
-                        g.nature === 'Liability' ? 'bg-amber-950 text-amber-300' :
-                        g.nature === 'Income' ? 'bg-emerald-950 text-emerald-300' :
-                        'bg-rose-950 text-rose-300'
-                      }`}>
-                        {g.nature}
-                      </span>
-                    </td>
-                    <td className="py-2 px-3 text-slate-300 font-mono">
-                      {g.affectsGrossProfit ? 'Yes (Trading Account)' : 'No (Balance Sheet / Net Profit)'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <MastersGroupsTable
+            groups={groups}
+            onEsc={() => setActiveView('dashboard')}
+          />
         )}
-
         {activeTab === 'units' && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
-                  <th className="py-2.5 px-3">Symbol</th>
-                  <th className="py-2.5 px-3">Formal Name</th>
-                  <th className="py-2.5 px-3">Decimal Places</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#17304D]">
-                {units.map((u) => (
-                  <tr key={u.id} className="hover:bg-[#142C48] transition">
-                    <td className="py-2 px-3 font-bold font-mono text-amber-300">
-                      {u.symbol}
-                    </td>
-                    <td className="py-2 px-3 font-semibold text-white">
-                      {u.formalName} ({u.name})
-                    </td>
-                    <td className="py-2 px-3 font-mono text-slate-300">
-                      {u.decimalPlaces}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <MastersUnitsTable
+            units={units}
+            onEsc={() => setActiveView('dashboard')}
+          />
         )}
       </div>
     </div>

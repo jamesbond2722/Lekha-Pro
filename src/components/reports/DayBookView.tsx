@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Voucher, VoucherType } from '../../types';
+import { Voucher } from '../../types';
 import { formatPaise, formatDateToDisplay } from '../../utils/formatters';
 import { exportToCsv } from '../../services/tallyXml';
+import { KeyboardList } from '../common/KeyboardList';
 import { 
   BookOpen, 
   Download, 
   ArrowLeft, 
   Search, 
-  Filter, 
   Printer, 
   FileText, 
   Edit3, 
@@ -32,7 +32,6 @@ export const DayBookView: React.FC = () => {
   const [fromDate, setFromDate] = useState<string>('2024-04-01');
   const [toDate, setToDate] = useState<string>('2025-03-31');
 
-  // Filter vouchers
   const filtered = vouchers.filter((v) => {
     if (selectedType !== 'ALL' && v.voucherType !== selectedType) return false;
     if (v.date < fromDate || v.date > toDate) return false;
@@ -62,6 +61,17 @@ export const DayBookView: React.FC = () => {
     exportToCsv(`DayBook_${activeCompany?.name}.csv`, headers, rows);
   };
 
+  const getTypeBadge = (type: string) => {
+    switch (type) {
+      case 'Sales': return 'bg-emerald-950 text-emerald-300 border border-emerald-800';
+      case 'Purchase': return 'bg-orange-950 text-orange-300 border border-orange-800';
+      case 'Receipt': return 'bg-teal-950 text-teal-300 border border-teal-800';
+      case 'Payment': return 'bg-rose-950 text-rose-300 border border-rose-800';
+      case 'Contra': return 'bg-sky-950 text-sky-300 border border-sky-800';
+      default: return 'bg-slate-800 text-slate-300';
+    }
+  };
+
   return (
     <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 bg-[#0A192F] text-slate-100">
       {/* Header */}
@@ -80,7 +90,7 @@ export const DayBookView: React.FC = () => {
               <span>Day Book Register</span>
             </h1>
             <p className="text-xs text-slate-400 font-mono">
-              {activeCompany?.name} • All transactions chronological register
+              {activeCompany?.name} • ↑↓ navigate, Enter to open voucher, Esc to return
             </p>
           </div>
         </div>
@@ -106,19 +116,17 @@ export const DayBookView: React.FC = () => {
 
       {/* Filter strip */}
       <div className="bg-[#10243C] p-3 rounded-lg border border-[#23456C] grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-        {/* Search */}
         <div className="relative">
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search voucher, party, narration..."
+            placeholder="Search voucher, party..."
             className="w-full bg-[#0A1828] border border-[#2C4F76] rounded pl-8 pr-3 py-1.5 text-white placeholder-slate-400 focus:outline-none"
           />
         </div>
 
-        {/* Voucher Type Filter */}
         <div>
           <select
             value={selectedType}
@@ -135,7 +143,6 @@ export const DayBookView: React.FC = () => {
           </select>
         </div>
 
-        {/* From Date */}
         <div className="flex items-center space-x-1.5 bg-[#0A1828] border border-[#2C4F76] rounded px-2 py-1 font-mono">
           <span className="text-slate-400 text-[10px]">From:</span>
           <input
@@ -146,7 +153,6 @@ export const DayBookView: React.FC = () => {
           />
         </div>
 
-        {/* To Date */}
         <div className="flex items-center space-x-1.5 bg-[#0A1828] border border-[#2C4F76] rounded px-2 py-1 font-mono">
           <span className="text-slate-400 text-[10px]">To:</span>
           <input
@@ -166,7 +172,7 @@ export const DayBookView: React.FC = () => {
         </span>
       </div>
 
-      {/* Day Book Table */}
+      {/* Day Book Table with Keyboard Navigation */}
       <div className="bg-[#10243C] border border-[#23456C] rounded-lg overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
@@ -181,98 +187,96 @@ export const DayBookView: React.FC = () => {
                 <th className="py-2.5 px-3 text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#17304D]">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
-                    No transactions match the selected filters.
+            <KeyboardList
+              as="tbody"
+              className="divide-y divide-[#17304D]"
+              items={filtered}
+              getKey={(v) => v.id}
+              getText={(v) => v.partyName || v.entries[0]?.ledgerName || v.voucherNumber}
+              onEnter={(v) => openVoucherModal(v.voucherType, v)}
+              onEsc={() => setActiveView('dashboard')}
+              emptyMessage="No transactions match the selected filters."
+              renderItem={(vch, idx, isSelected) => (
+                <tr
+                  key={vch.id}
+                  className={`cursor-pointer transition ${
+                    isSelected
+                      ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white'
+                      : 'hover:bg-[#142C48]'
+                  }`}
+                >
+                  <td className="py-2 px-3 font-mono text-slate-300 whitespace-nowrap">
+                    {isSelected && <span className="text-[#F7B500] font-bold mr-1">▶</span>}
+                    {formatDateToDisplay(vch.date)}
+                  </td>
+                  <td className="py-2 px-2 whitespace-nowrap">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${getTypeBadge(vch.voucherType)}`}>
+                      {vch.voucherType}
+                    </span>
+                  </td>
+                  <td className="py-2 px-2 font-mono text-amber-300 font-bold whitespace-nowrap">
+                    {vch.voucherNumber}
+                  </td>
+                  <td className="py-2 px-3 text-white font-semibold truncate max-w-[220px]">
+                    {vch.partyName || vch.entries[0]?.ledgerName}
+                  </td>
+                  <td className="py-2 px-2 text-slate-400 text-[11px] truncate max-w-[200px]">
+                    {vch.narration || '-'}
+                  </td>
+                  <td className="py-2 px-3 text-right font-mono font-bold text-white whitespace-nowrap">
+                    {formatPaise(vch.totalAmountPaise)}
+                  </td>
+                  <td className="py-2 px-3 text-center whitespace-nowrap">
+                    <div className="flex items-center justify-center space-x-1">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPrintVoucher(vch);
+                          setPrintMode('taxInvoice');
+                        }}
+                        className="p-1 rounded bg-[#132C4A] hover:bg-[#1F4572] text-slate-200"
+                        title="Print GST Invoice (A4)"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPrintVoucher(vch);
+                          setPrintMode('thermal');
+                        }}
+                        className="p-1 rounded bg-[#132C4A] hover:bg-[#1F4572] text-amber-300"
+                        title="Print Thermal POS Receipt"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openVoucherModal(vch.voucherType, vch);
+                        }}
+                        className="p-1 rounded bg-[#132C4A] hover:bg-[#1F4572] text-sky-400"
+                        title="Alter Voucher (Enter)"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (confirm(`Are you sure you want to delete ${vch.voucherType} ${vch.voucherNumber}?`)) {
+                            deleteVoucher(vch.id);
+                          }
+                        }}
+                        className="p-1 rounded bg-[#132C4A] hover:bg-rose-900 text-rose-400"
+                        title="Delete Voucher"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
-              ) : (
-                filtered.map((vch) => {
-                  let badge = 'bg-slate-800 text-slate-300';
-                  if (vch.voucherType === 'Sales') badge = 'bg-emerald-950 text-emerald-300 border border-emerald-800';
-                  if (vch.voucherType === 'Purchase') badge = 'bg-orange-950 text-orange-300 border border-orange-800';
-                  if (vch.voucherType === 'Receipt') badge = 'bg-teal-950 text-teal-300 border border-teal-800';
-                  if (vch.voucherType === 'Payment') badge = 'bg-rose-950 text-rose-300 border border-rose-800';
-                  if (vch.voucherType === 'Contra') badge = 'bg-sky-950 text-sky-300 border border-sky-800';
-
-                  return (
-                    <tr key={vch.id} className="hover:bg-[#142C48] transition">
-                      <td className="py-2 px-3 font-mono text-slate-300 whitespace-nowrap">
-                        {formatDateToDisplay(vch.date)}
-                      </td>
-                      <td className="py-2 px-2 whitespace-nowrap">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${badge}`}>
-                          {vch.voucherType}
-                        </span>
-                      </td>
-                      <td className="py-2 px-2 font-mono text-amber-300 font-bold whitespace-nowrap">
-                        {vch.voucherNumber}
-                      </td>
-                      <td className="py-2 px-3 text-white font-semibold truncate max-w-[220px]">
-                        {vch.partyName || vch.entries[0]?.ledgerName}
-                      </td>
-                      <td className="py-2 px-2 text-slate-400 text-[11px] truncate max-w-[200px]">
-                        {vch.narration || '-'}
-                      </td>
-                      <td className="py-2 px-3 text-right font-mono font-bold text-white whitespace-nowrap">
-                        {formatPaise(vch.totalAmountPaise)}
-                      </td>
-                      <td className="py-2 px-3 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center space-x-1">
-                          {/* Print Tax Invoice */}
-                          <button
-                            onClick={() => {
-                              setPrintVoucher(vch);
-                              setPrintMode('taxInvoice');
-                            }}
-                            className="p-1 rounded bg-[#132C4A] hover:bg-[#1F4572] text-slate-200"
-                            title="Print GST Invoice (A4)"
-                          >
-                            <FileText className="w-3.5 h-3.5" />
-                          </button>
-
-                          {/* Print Thermal POS Receipt */}
-                          <button
-                            onClick={() => {
-                              setPrintVoucher(vch);
-                              setPrintMode('thermal');
-                            }}
-                            className="p-1 rounded bg-[#132C4A] hover:bg-[#1F4572] text-amber-300"
-                            title="Print Thermal POS Receipt (58mm/80mm)"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                          </button>
-
-                          {/* Edit / Alter */}
-                          <button
-                            onClick={() => openVoucherModal(vch.voucherType, vch)}
-                            className="p-1 rounded bg-[#132C4A] hover:bg-[#1F4572] text-sky-400"
-                            title="Alter Voucher"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-
-                          {/* Delete */}
-                          <button
-                            onClick={() => {
-                              if (confirm(`Are you sure you want to delete ${vch.voucherType} ${vch.voucherNumber}?`)) {
-                                deleteVoucher(vch.id);
-                              }
-                            }}
-                            className="p-1 rounded bg-[#132C4A] hover:bg-rose-900 text-rose-400"
-                            title="Delete Voucher"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
               )}
-            </tbody>
+            />
           </table>
         </div>
       </div>

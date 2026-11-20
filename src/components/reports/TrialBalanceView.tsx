@@ -1,15 +1,28 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatPaise } from '../../utils/formatters';
-import { generateTrialBalance } from '../../services/accounting';
+import { generateTrialBalance, TrialBalanceItem } from '../../services/accounting';
 import { exportToCsv } from '../../services/tallyXml';
+import { KeyboardList } from '../common/KeyboardList';
 import { FileSpreadsheet, Download, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
 
 export const TrialBalanceView: React.FC = () => {
-  const { ledgers, groups, vouchers, activeCompany, setActiveView, currentDate } = useApp();
+  const { 
+    ledgers, 
+    groups, 
+    vouchers, 
+    activeCompany, 
+    setActiveView, 
+    currentDate, 
+    openTab 
+  } = useApp();
   const [upToDate, setUpToDate] = useState<string>(currentDate);
 
   const report = generateTrialBalance(ledgers, groups, vouchers, upToDate);
+
+  const handleDrillDown = (item: TrialBalanceItem) => {
+    openTab('daybook', `${item.ledgerName} (Ledger)`);
+  };
 
   const handleExportCsv = () => {
     const headers = ['Ledger Name', 'Group', 'Opening Dr (Rs)', 'Opening Cr (Rs)', 'Debit Movement (Rs)', 'Credit Movement (Rs)', 'Closing Dr (Rs)', 'Closing Cr (Rs)'];
@@ -57,7 +70,7 @@ export const TrialBalanceView: React.FC = () => {
               <span>Trial Balance</span>
             </h1>
             <p className="text-xs text-slate-400 font-mono">
-              {activeCompany?.name} • As of {upToDate}
+              {activeCompany?.name} • As of {upToDate} • ↑↓ navigate, Enter to drill down, Esc to go back
             </p>
           </div>
         </div>
@@ -119,11 +132,26 @@ export const TrialBalanceView: React.FC = () => {
                 <th className="py-2.5 px-3 text-right bg-[#142D4A] text-amber-300">Closing Credit (₹)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#17304D]">
-              {report.items.map((item) => (
-                <tr key={item.ledgerId} className="hover:bg-[#142C48] transition">
-                  <td className="py-2 px-3 font-semibold text-white">
-                    {item.ledgerName}
+            <KeyboardList
+              as="tbody"
+              className="divide-y divide-[#17304D]"
+              items={report.items}
+              getKey={(item) => item.ledgerId}
+              getText={(item) => item.ledgerName}
+              onEnter={handleDrillDown}
+              onEsc={() => setActiveView('dashboard')}
+              renderItem={(item, idx, isSelected) => (
+                <tr
+                  key={item.ledgerId}
+                  className={`cursor-pointer transition ${
+                    isSelected
+                      ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white'
+                      : 'hover:bg-[#142C48]'
+                  }`}
+                >
+                  <td className="py-2 px-3 text-white flex items-center gap-1.5">
+                    {isSelected && <span className="text-[#F7B500] font-bold">▶</span>}
+                    <span>{item.ledgerName}</span>
                   </td>
                   <td className="py-2 px-2 text-slate-400 text-[11px]">
                     {item.groupName}
@@ -134,30 +162,30 @@ export const TrialBalanceView: React.FC = () => {
                   <td className="py-2 px-2 text-right font-mono text-slate-300">
                     {item.creditPaise > 0 ? formatPaise(item.creditPaise, false) : '-'}
                   </td>
-                  <td className="py-2 px-3 text-right font-mono font-bold text-sky-300 bg-[#0F2236]">
+                  <td className="py-2 px-3 text-right font-mono font-bold text-sky-300 bg-[#0F2236]/60">
                     {item.closingDrPaise > 0 ? formatPaise(item.closingDrPaise, false) : '-'}
                   </td>
-                  <td className="py-2 px-3 text-right font-mono font-bold text-emerald-300 bg-[#0F2236]">
+                  <td className="py-2 px-3 text-right font-mono font-bold text-emerald-300 bg-[#0F2236]/60">
                     {item.closingCrPaise > 0 ? formatPaise(item.closingCrPaise, false) : '-'}
                   </td>
                 </tr>
-              ))}
-            </tbody>
+              )}
+            />
             <tfoot>
               <tr className="bg-[#16385F] border-t-2 border-[#F7B500] font-mono font-bold text-xs text-white">
                 <td className="py-3 px-3 uppercase text-amber-400" colSpan={2}>
                   Total
                 </td>
-                <td className="py-3 px-2 text-right text-slate-300">
+                <td className="py-3 px-2 text-right text-slate-200">
                   {formatPaise(report.totalDebitPaise, false)}
                 </td>
-                <td className="py-3 px-2 text-right text-slate-300">
+                <td className="py-3 px-2 text-right text-slate-200">
                   {formatPaise(report.totalCreditPaise, false)}
                 </td>
-                <td className="py-3 px-3 text-right text-sky-300 bg-[#122A44] text-sm">
+                <td className="py-3 px-3 text-right text-sky-300 bg-[#142D4A]">
                   {formatPaise(report.totalClosingDrPaise)}
                 </td>
-                <td className="py-3 px-3 text-right text-emerald-300 bg-[#122A44] text-sm">
+                <td className="py-3 px-3 text-right text-emerald-300 bg-[#142D4A]">
                   {formatPaise(report.totalClosingCrPaise)}
                 </td>
               </tr>
