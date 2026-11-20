@@ -26,6 +26,7 @@ export interface PostVoucherInput {
   id?: string;
   voucherTypeId: string;
   voucherType: string;
+  seriesId?: string;
   voucherNumber?: string;
   date: string; // YYYY-MM-DD
   referenceNo?: string;

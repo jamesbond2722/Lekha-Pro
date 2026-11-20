@@ -78,6 +78,11 @@ import {
   setVoucherTypeLockQuery,
   getLockOverrideLogsQuery
 } from './lockDateQueries';
+import {
+  getAllVoucherSeriesQuery,
+  getVoucherSeriesByIdQuery,
+  saveVoucherSeriesQuery
+} from './seriesQueries';
 
 export * from './companyQueries';
 export * from './ledgerQueries';
@@ -256,6 +261,14 @@ export function executeNamedQuery(
       return setVoucherTypeLockQuery(db, params);
     case 'lock:getOverrideLogs':
       return getLockOverrideLogsQuery(db);
+
+    // Voucher Series Queries
+    case 'series:getAll':
+      return getAllVoucherSeriesQuery(db);
+    case 'series:getById':
+      return getVoucherSeriesByIdQuery(db, params?.id);
+    case 'series:save':
+      return saveVoucherSeriesQuery(db, params);
 
     default:
       throw new Error(`Unknown query name: "${queryName}". Only registered named queries are permitted.`);

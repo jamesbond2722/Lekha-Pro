@@ -1,6 +1,7 @@
 import * as crypto from 'crypto';
 import type { SqliteDatabase } from '../db/types';
 import { assertVoucherNotLocked } from './lockDates';
+import { allocateNextVoucherNumber } from './voucherSeries';
 import type { 
   PostVoucherInput, 
   PostVoucherResult, 
@@ -79,16 +80,20 @@ export function postVoucher(
         vType = { id: newTypeId, prefix: `${input.voucherType.slice(0, 4).toUpperCase()}/`, suffix: null, next_number: 1 };
       }
 
-      // Assign Next Consecutive Voucher Number (No Gaps) if not provided
+      // 2. Assign Sequential Voucher Number from Series inside transaction (Task 6.7)
+      let allocatedSeriesId = input.seriesId || null;
       let assignedNumber = input.voucherNumber;
-      if (!assignedNumber) {
-        const num = vType.next_number || 1;
-        const prefix = vType.prefix || '';
-        const suffix = vType.suffix || '';
-        assignedNumber = `${prefix}${String(num).padStart(3, '0')}${suffix}`;
 
-        // Increment next_number atomically
-        db.prepare('UPDATE voucher_types SET next_number = next_number + 1 WHERE id = ?').run(vType.id);
+      if (existing) {
+        assignedNumber = existing.voucher_number;
+      } else {
+        const alloc = allocateNextVoucherNumber(db, {
+          seriesId: input.seriesId,
+          voucherType: input.voucherType,
+          manualNumber: input.voucherNumber
+        });
+        allocatedSeriesId = alloc.seriesId;
+        assignedNumber = alloc.voucherNumber;
       }
 
       // 3. Insert or Update Voucher Header
@@ -130,12 +135,12 @@ export function postVoucher(
       } else {
         db.prepare(`
           INSERT INTO vouchers (
-            id, voucher_type_id, voucher_type, voucher_number, date,
+            id, voucher_type_id, series_id, voucher_type, voucher_number, date,
             reference_no, reference_date, party_ledger_id, is_interstate,
             narration, subtotal_paise, cgst_paise, sgst_paise, igst_paise,
             round_off_paise, total_paise, is_cancelled, created_at, updated_at
           ) VALUES (
-            @id, @voucher_type_id, @voucher_type, @voucher_number, @date,
+            @id, @voucher_type_id, @series_id, @voucher_type, @voucher_number, @date,
             @reference_no, @reference_date, @party_ledger_id, @is_interstate,
             @narration, @subtotal_paise, @cgst_paise, @sgst_paise, @igst_paise,
             @round_off_paise, @total_paise, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
@@ -143,6 +148,7 @@ export function postVoucher(
         `).run({
           id: voucherId,
           voucher_type_id: vType.id,
+          series_id: allocatedSeriesId,
           voucher_type: input.voucherType,
           voucher_number: assignedNumber,
           date: input.date,
