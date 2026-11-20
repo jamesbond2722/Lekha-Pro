@@ -63,7 +63,8 @@ export interface AppContextType {
 
   isMasterModalOpen: boolean;
   masterModalType: 'ledger' | 'stockItem';
-  openMasterModal: (type: 'ledger' | 'stockItem') => void;
+  masterModalCallback: ((id: string, name: string, type: 'ledger' | 'stockItem') => void) | null;
+  openMasterModal: (type: 'ledger' | 'stockItem', callback?: (id: string, name: string, type: 'ledger' | 'stockItem') => void) => void;
   closeMasterModal: () => void;
 
   isGoToModalOpen: boolean;
@@ -147,6 +148,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     isMasterModalOpen: ui.isMasterModalOpen,
     masterModalType: ui.masterModalType,
+    masterModalCallback: ui.masterModalCallback,
     openMasterModal: ui.openMasterModal,
     closeMasterModal: ui.closeMasterModal,
 

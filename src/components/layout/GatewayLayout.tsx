@@ -29,7 +29,7 @@ import { TaxInvoicePrint } from '../print/TaxInvoicePrint';
 import { ThermalReceiptPrint } from '../print/ThermalReceiptPrint';
 
 export const GatewayLayout: React.FC = () => {
-  const { activeView, loading } = useApp();
+  const { activeView, loading, masterModalCallback, closeMasterModal } = useApp();
 
   if (loading) {
     return (
@@ -97,7 +97,14 @@ export const GatewayLayout: React.FC = () => {
       </div>
 
       {/* Global Interactive Modals */}
-      <InlineMasterModal />
+      <InlineMasterModal
+        onSuccess={(id, name, type) => {
+          if (masterModalCallback) {
+            masterModalCallback(id, name, type);
+          }
+          closeMasterModal();
+        }}
+      />
       <GoToModal />
       <DateModal />
       <ShortcutsModal />

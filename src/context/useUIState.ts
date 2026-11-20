@@ -50,13 +50,20 @@ export function useUIState() {
     workspaceTabs.closeTab('tab_vouchers');
   };
 
-  const openMasterModal = (type: 'ledger' | 'stockItem') => {
+  const [masterModalCallback, setMasterModalCallback] = useState<((id: string, name: string, type: 'ledger' | 'stockItem') => void) | null>(null);
+
+  const openMasterModal = (
+    type: 'ledger' | 'stockItem',
+    callback?: (id: string, name: string, type: 'ledger' | 'stockItem') => void
+  ) => {
     setMasterModalType(type);
+    setMasterModalCallback(() => callback || null);
     setIsMasterModalOpen(true);
   };
 
   const closeMasterModal = () => {
     setIsMasterModalOpen(false);
+    setMasterModalCallback(null);
   };
 
   return {
@@ -103,6 +110,7 @@ export function useUIState() {
 
     isMasterModalOpen,
     masterModalType,
+    masterModalCallback,
     openMasterModal,
     closeMasterModal,
 
