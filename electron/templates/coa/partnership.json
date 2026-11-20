@@ -10,7 +10,7 @@
   ],
   "ledgers": [
     { "name": "Profit & Loss A/c", "group": "Reserves & Surplus", "nature": "Liability", "isReserved": true },
-    { "name": "Profit & Loss Appropriation A/c", "group": "Reserves & Surplus", "nature": "Liability", "partnerRole": "APPROPRIATION" },
+    { "name": "Profit & Loss Appropriation A/c", "group": "Reserves & Surplus", "nature": "Liability", "partnerRole": "NONE" },
     { "name": "Partners' Remuneration", "group": "Partners' Remuneration", "nature": "Expense", "partnerRole": "REMUNERATION" },
     { "name": "Interest on Partners' Capital", "group": "Interest on Partners' Capital", "nature": "Expense", "partnerRole": "INTEREST" },
     { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },

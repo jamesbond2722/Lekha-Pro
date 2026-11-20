@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Company } from '../../types';
 import { CompanyForm } from './CompanyForm';
+import { NewCompanyWizard } from './NewCompanyWizard';
 import { Building2, Plus, X, Edit2 } from 'lucide-react';
 
 export const CompanyModal: React.FC = () => {
@@ -11,13 +12,28 @@ export const CompanyModal: React.FC = () => {
     activeCompany, 
     data, 
     switchCompany, 
-    saveCompany 
+    saveCompany,
+    refreshData
   } = useApp();
 
   const [isEditing, setIsEditing] = useState(false);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
 
   if (!isCompanyModalOpen) return null;
+
+  if (isCreatingNew) {
+    return (
+      <NewCompanyWizard
+        isOpen={true}
+        onClose={() => setIsCreatingNew(false)}
+        onSuccess={async () => {
+          await refreshData();
+          setIsCreatingNew(false);
+          setIsCompanyModalOpen(false);
+        }}
+      />
+    );
+  }
 
   const handleSaveCompany = async (companyToSave: Company) => {
     await saveCompany(companyToSave);
@@ -44,14 +60,13 @@ export const CompanyModal: React.FC = () => {
         </div>
 
         <div className="p-5 overflow-y-auto max-h-[75vh]">
-          {isEditing || isCreatingNew ? (
+          {isEditing ? (
             <CompanyForm
               initialCompany={activeCompany}
-              isCreatingNew={isCreatingNew}
+              isCreatingNew={false}
               onSave={handleSaveCompany}
               onCancel={() => {
                 setIsEditing(false);
-                setIsCreatingNew(false);
               }}
             />
           ) : (

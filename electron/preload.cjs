@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 contextBridge.exposeInMainWorld('lekhaDb', {
   getDefaultCompanyPath: () => ipcRenderer.invoke('db:getDefaultCompanyPath'),
   openCompany: (filePath) => ipcRenderer.invoke('db:openCompany', filePath),
+  createCompany: (options) => ipcRenderer.invoke('db:createCompany', options),
+  getEntityRegistry: () => ipcRenderer.invoke('db:getEntityRegistry'),
   closeCompany: () => ipcRenderer.invoke('db:closeCompany'),
   query: (queryName, params) => ipcRenderer.invoke('db:query', { queryName, params }),
   runInTransaction: (operations) => ipcRenderer.invoke('db:runInTransaction', operations),

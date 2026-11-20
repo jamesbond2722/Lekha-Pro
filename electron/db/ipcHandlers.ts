@@ -1,5 +1,6 @@
 import { ipcMain, app } from 'electron';
 import * as path from 'path';
+import * as fs from 'fs';
 import { 
   openCompanyDatabase, 
   closeCompanyDatabase, 
@@ -7,6 +8,7 @@ import {
   runInCompanyTransaction 
 } from './dbManager';
 import { executeNamedQuery } from './queries';
+import { seedCompanyDatabase, CreateCompanyOptions } from './queries/companySeeder';
 import {
   generateDayBookReport,
   generateTrialBalanceReport,
@@ -36,6 +38,41 @@ export function registerDbIpcHandlers(): void {
       return res;
     } catch (err: any) {
       return { success: false, filePath, version: 0, error: err?.message || String(err) };
+    }
+  });
+
+  // 1b. Create new company using atomic seeder
+  ipcMain.handle('db:createCompany', async (_event, options: CreateCompanyOptions) => {
+    try {
+      const userData = app.getPath('userData');
+      const filename = `${options.companyName.trim().replace(/[^a-zA-Z0-9_-]/g, '_')}.lekha`;
+      const targetPath = options.filePath || path.join(userData, 'companies', filename);
+
+      const templatesDir = path.resolve(__dirname, '../../electron/templates');
+      const migrationsDir = path.resolve(__dirname, '../../electron/migrations');
+
+      const seedRes = seedCompanyDatabase({
+        ...options,
+        filePath: targetPath,
+        templatesDir,
+        migrationsDir
+      });
+
+      const openRes = openCompanyDatabase(targetPath, migrationsDir);
+      return { success: true, filePath: targetPath, openRes };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
+  // 1c. Get available entity registry
+  ipcMain.handle('db:getEntityRegistry', async () => {
+    try {
+      const regPath = path.resolve(__dirname, '../../electron/templates/entity_registry.json');
+      const data = JSON.parse(fs.readFileSync(regPath, 'utf8'));
+      return { success: true, data };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
     }
   });
 

@@ -17,11 +17,21 @@ import {
   getStockItemByIdQuery, 
   insertStockItemQuery 
 } from './stockQueries';
+import {
+  getAllGroupsQuery,
+  getGroupByIdQuery,
+  insertGroupQuery,
+  updateGroupQuery,
+  deleteGroupQuery
+} from './groupQueries';
 
 export * from './companyQueries';
 export * from './ledgerQueries';
 export * from './voucherQueries';
 export * from './stockQueries';
+export * from './groupQueries';
+export * from './companySeeder';
+export * from './companySelfCheck';
 
 export function executeNamedQuery(
   db: SqliteDatabase,
@@ -34,6 +44,12 @@ export function executeNamedQuery(
       return getCompanySettingsQuery(db);
     case 'company:saveSettings':
       return saveCompanySettingsQuery(db, params);
+
+    // Entity & Partners
+    case 'entity:getProfile':
+      return db.prepare('SELECT * FROM entity_profile LIMIT 1').get() || null;
+    case 'partners:getAll':
+      return db.prepare('SELECT * FROM partners WHERE is_active = 1 ORDER BY name ASC').all();
 
     // Ledger Queries
     case 'ledger:getAll':
@@ -65,18 +81,15 @@ export function executeNamedQuery(
 
     // Group Queries
     case 'group:getAll':
-      return db.prepare('SELECT * FROM account_groups ORDER BY name ASC').all();
+      return getAllGroupsQuery(db);
+    case 'group:getById':
+      return getGroupByIdQuery(db, params?.id);
     case 'group:insert':
-      return db.prepare(`
-        INSERT INTO account_groups (id, name, parent_group_id, nature, affects_gross_profit, is_default)
-        VALUES (@id, @name, @parent_group_id, @nature, @affects_gross_profit, 1)
-      `).run({
-        id: params.id,
-        name: params.name,
-        parent_group_id: params.parent_group_id ?? null,
-        nature: params.nature,
-        affects_gross_profit: params.affects_gross_profit ? 1 : 0
-      });
+      return insertGroupQuery(db, params);
+    case 'group:update':
+      return updateGroupQuery(db, params);
+    case 'group:delete':
+      return deleteGroupQuery(db, params?.id);
 
     // Unit Queries
     case 'unit:getAll':

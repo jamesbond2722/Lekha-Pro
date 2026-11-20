@@ -12,6 +12,7 @@ build/
 *.lekha
 *.lekhabak
 LekhaPro-Source.zip
+temp_test_db/
 
 # Logs
 npm-debug.log*
