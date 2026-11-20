@@ -64,10 +64,14 @@ export function executeNamedQuery(
       return getAllLedgersQuery(db);
     case 'ledger:getById':
       return getLedgerByIdQuery(db, params?.id);
+    case 'ledger:getVoucherCount':
+      return getLedgerVoucherCountQuery(db, params?.id);
     case 'ledger:insert':
       return insertLedgerQuery(db, params);
     case 'ledger:update':
       return updateLedgerQuery(db, params);
+    case 'ledger:delete':
+      return deleteLedgerQuery(db, params?.id);
 
     // Voucher Queries
     case 'voucher:getAll':
@@ -92,6 +96,8 @@ export function executeNamedQuery(
       return getAllGroupsQuery(db);
     case 'group:getById':
       return getGroupByIdQuery(db, params?.id);
+    case 'group:getSummaryTree':
+      return getGroupSummaryTreeQuery(db);
     case 'group:insert':
       return insertGroupQuery(db, params);
     case 'group:update':

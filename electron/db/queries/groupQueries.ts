@@ -136,3 +136,113 @@ export function deleteGroupQuery(db: SqliteDatabase, id: string): boolean {
   db.prepare('DELETE FROM account_groups WHERE id = ?').run(id);
   return true;
 }
+
+export interface GroupSummaryNode {
+  id: string;
+  name: string;
+  parentGroupId: string | null;
+  nature: string;
+  affectsGrossProfit: boolean;
+  isSystem: boolean;
+  fsLineCode: string | null;
+  ledgerCount: number;
+  closingDebitPaise: number;
+  closingCreditPaise: number;
+  netBalancePaise: number;
+  balanceType: 'Dr' | 'Cr';
+  children: GroupSummaryNode[];
+}
+
+export function getGroupSummaryTreeQuery(db: SqliteDatabase): GroupSummaryNode[] {
+  const groups = db.prepare('SELECT * FROM account_groups ORDER BY name ASC').all() as any[];
+
+  // Calculate closing balance for all active ledgers
+  const ledgerRows = db.prepare(`
+    SELECT 
+      l.id, l.name, l.group_id, l.opening_balance_paise, l.opening_balance_type,
+      COALESCE(SUM(CASE WHEN ve.type = 'Dr' AND v.is_cancelled = 0 THEN ve.amount_paise ELSE 0 END), 0) as voucher_dr,
+      COALESCE(SUM(CASE WHEN ve.type = 'Cr' AND v.is_cancelled = 0 THEN ve.amount_paise ELSE 0 END), 0) as voucher_cr
+    FROM ledgers l
+    LEFT JOIN voucher_entries ve ON l.id = ve.ledger_id
+    LEFT JOIN vouchers v ON ve.voucher_id = v.id
+    WHERE l.is_active = 1
+    GROUP BY l.id
+  `).all() as any[];
+
+  // Group ID -> direct balances
+  const groupDirectBalances = new Map<string, { dr: number; cr: number; count: number }>();
+  for (const g of groups) {
+    groupDirectBalances.set(g.id, { dr: 0, cr: 0, count: 0 });
+  }
+
+  for (const l of ledgerRows) {
+    const entry = groupDirectBalances.get(l.group_id);
+    if (entry) {
+      const opDr = l.opening_balance_type === 'Dr' ? l.opening_balance_paise : 0;
+      const opCr = l.opening_balance_type === 'Cr' ? l.opening_balance_paise : 0;
+      entry.dr += opDr + l.voucher_dr;
+      entry.cr += opCr + l.voucher_cr;
+      entry.count += 1;
+    }
+  }
+
+  // Build tree nodes
+  const nodeMap = new Map<string, GroupSummaryNode>();
+  for (const g of groups) {
+    const dir = groupDirectBalances.get(g.id) || { dr: 0, cr: 0, count: 0 };
+    nodeMap.set(g.id, {
+      id: g.id,
+      name: g.name,
+      parentGroupId: g.parent_group_id || null,
+      nature: g.nature,
+      affectsGrossProfit: g.affects_gross_profit === 1,
+      isSystem: g.is_system === 1,
+      fsLineCode: g.fs_line_code || null,
+      ledgerCount: dir.count,
+      closingDebitPaise: dir.dr,
+      closingCreditPaise: dir.cr,
+      netBalancePaise: Math.abs(dir.dr - dir.cr),
+      balanceType: dir.dr >= dir.cr ? 'Dr' : 'Cr',
+      children: []
+    });
+  }
+
+  // Connect hierarchy
+  const rootNodes: GroupSummaryNode[] = [];
+  for (const g of groups) {
+    const node = nodeMap.get(g.id)!;
+    if (g.parent_group_id && nodeMap.has(g.parent_group_id)) {
+      nodeMap.get(g.parent_group_id)!.children.push(node);
+    } else {
+      rootNodes.push(node);
+    }
+  }
+
+  // Roll up child balances to parent nodes
+  function rollUp(node: GroupSummaryNode): { dr: number; cr: number; count: number } {
+    let totDr = node.closingDebitPaise;
+    let totCr = node.closingCreditPaise;
+    let totCount = node.ledgerCount;
+
+    for (const child of node.children) {
+      const childTot = rollUp(child);
+      totDr += childTot.dr;
+      totCr += childTot.cr;
+      totCount += childTot.count;
+    }
+
+    node.closingDebitPaise = totDr;
+    node.closingCreditPaise = totCr;
+    node.ledgerCount = totCount;
+    node.netBalancePaise = Math.abs(totDr - totCr);
+    node.balanceType = totDr >= totCr ? 'Dr' : 'Cr';
+
+    return { dr: totDr, cr: totCr, count: totCount };
+  }
+
+  for (const root of rootNodes) {
+    rollUp(root);
+  }
+
+  return rootNodes;
+}

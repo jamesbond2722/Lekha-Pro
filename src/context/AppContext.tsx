@@ -88,6 +88,9 @@ export interface AppContextType {
   saveVoucher: (vch: Voucher) => Promise<void>;
   deleteVoucher: (id: string) => Promise<void>;
   saveLedger: (ledger: Ledger) => Promise<void>;
+  deleteLedger: (id: string) => Promise<void>;
+  saveGroup: (group: AccountGroup) => Promise<void>;
+  deleteGroup: (id: string) => Promise<void>;
   saveStockItem: (item: StockItem) => Promise<void>;
   saveCompany: (comp: Company) => Promise<void>;
   switchCompany: (companyId: string) => void;
@@ -171,6 +174,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveVoucher: data.saveVoucher,
     deleteVoucher: data.deleteVoucher,
     saveLedger: data.saveLedger,
+    deleteLedger: data.deleteLedger,
+    saveGroup: data.saveGroup,
+    deleteGroup: data.deleteGroup,
     saveStockItem: data.saveStockItem,
     saveCompany: data.saveCompany,
     switchCompany: data.switchCompany,

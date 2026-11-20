@@ -72,9 +72,22 @@ export interface Ledger {
   address?: string;
   phone?: string;
   email?: string;
+  creditPeriodDays?: number;
+  creditLimitPaise?: number;
+  bankAccountNo?: string;
+  bankIfsc?: string;
+  bankName?: string;
+  bankBranch?: string;
   isTaxLedger?: boolean;
   taxRatePercent?: number; // 0, 5, 12, 18, 28
   isBankOrCash?: boolean;
+  fsLineOverride?: string | null;
+  maturity?: 'CURRENT' | 'NON_CURRENT' | 'NA';
+  msmeStatus?: 'NONE' | 'MICRO' | 'SMALL' | 'MEDIUM';
+  udyamNo?: string;
+  partnerId?: string | null;
+  partnerRole?: 'NONE' | 'CAPITAL' | 'CURRENT' | 'DRAWINGS' | 'INTEREST' | 'REMUNERATION' | 'LOAN';
+  isReserved?: boolean;
 }
 
 export interface Unit {

@@ -58,7 +58,10 @@ export async function syncLedgerToDb(ledger: Ledger): Promise<void> {
   const db = getLekhaDb();
   if (!db) return;
 
-  await db.query('ledger:insert', {
+  const existing = await db.query('ledger:getById', { id: ledger.id });
+  const queryName = existing ? 'ledger:update' : 'ledger:insert';
+
+  await db.query(queryName, {
     id: ledger.id,
     name: ledger.name,
     alias: ledger.alias,
@@ -75,8 +78,33 @@ export async function syncLedgerToDb(ledger: Ledger): Promise<void> {
     address: ledger.address,
     phone: ledger.phone,
     email: ledger.email,
+    credit_period_days: ledger.creditPeriodDays || 0,
+    credit_limit_paise: ledger.creditLimitPaise || 0,
+    bank_account_no: ledger.bankAccountNo,
+    bank_ifsc: ledger.bankIfsc,
+    bank_name: ledger.bankName,
+    bank_branch: ledger.bankBranch,
+    fs_line_override: ledger.fsLineOverride,
+    maturity: ledger.maturity || 'NA',
+    msme_status: ledger.msmeStatus || 'NONE',
+    udyam_no: ledger.udyamNo,
+    partner_id: ledger.partnerId,
+    partner_role: ledger.partnerRole || 'NONE',
+    is_reserved: ledger.isReserved ? 1 : 0,
     is_active: 1
   });
+}
+
+export async function syncDeleteLedgerFromDb(id: string): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+  await db.query('ledger:delete', { id });
+}
+
+export async function syncDeleteGroupFromDb(id: string): Promise<void> {
+  const db = getLekhaDb();
+  if (!db) return;
+  await db.query('group:delete', { id });
 }
 
 export async function syncStockItemToDb(item: StockItem): Promise<void> {

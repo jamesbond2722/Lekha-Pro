@@ -13,16 +13,16 @@ import {
 import { 
   loadApplicationData, 
   loadDataSync,
-  exportBackupFile, 
-  importBackupFile, 
-  resetDatabaseToDemo 
+  getLekhaDb
 } from '../services/storage';
 import { generateId } from '../utils/formatters';
 import { UIStateReturn } from './useUIState';
+import { useBackupActions } from './useBackupActions';
+import { useVoucherActions } from './useVoucherActions';
 import { 
-  syncVoucherToDb, 
-  syncCancelVoucherToDb, 
   syncLedgerToDb, 
+  syncDeleteLedgerFromDb,
+  syncDeleteGroupFromDb,
   syncStockItemToDb, 
   syncCompanyToDb 
 } from './dbSync';
@@ -64,83 +64,12 @@ export function useDataContext(uiState: UIStateReturn) {
   };
   const auditLogs = data?.auditLogs || [];
 
-  const saveVoucher = async (vch: Voucher) => {
-    if (!data) return;
-
-    // 1. Sync through engine to SQLite (Rule 7)
-    await syncVoucherToDb(vch);
-
-    // 2. Refresh local state
-    const existingIndex = data.vouchers.findIndex(v => v.id === vch.id);
-    let updatedVouchers: Voucher[];
-
-    if (existingIndex >= 0) {
-      updatedVouchers = [...data.vouchers];
-      updatedVouchers[existingIndex] = vch;
-    } else {
-      updatedVouchers = [vch, ...data.vouchers];
-    }
-
-    const updatedStockItems = [...data.stockItems];
-    if (vch.stockEntries && vch.stockEntries.length > 0) {
-      for (const se of vch.stockEntries) {
-        const itemIdx = updatedStockItems.findIndex(i => i.id === se.itemId);
-        if (itemIdx >= 0) {
-          const item = { ...updatedStockItems[itemIdx] };
-          if (vch.voucherType === 'Sales') {
-            item.currentQty = Math.max(0, item.currentQty - se.qty);
-          } else if (vch.voucherType === 'Purchase') {
-            item.currentQty = item.currentQty + se.qty;
-          }
-          updatedStockItems[itemIdx] = item;
-        }
-      }
-    }
-
-    const log: AuditLog = {
-      id: generateId('log'),
-      companyId: activeCompany?.id || '',
-      timestamp: new Date().toISOString(),
-      action: existingIndex >= 0 ? 'UPDATE' : 'CREATE',
-      entityType: 'VOUCHER',
-      entityName: `${vch.voucherType} ${vch.voucherNumber}`,
-      details: `${vch.voucherType} for ${vch.totalAmountPaise / 100} to ${vch.partyName || 'Ledgers'}`
-    };
-
-    setData({
-      ...data,
-      vouchers: updatedVouchers,
-      stockItems: updatedStockItems,
-      auditLogs: [log, ...data.auditLogs]
-    });
-
-    uiState.closeVoucherModal();
-  };
-
-  const deleteVoucher = async (id: string) => {
-    if (!data) return;
-    const vch = data.vouchers.find(v => v.id === id);
-
-    // Cancel in SQLite (Rule 6)
-    await syncCancelVoucherToDb(id, 'User cancelled voucher');
-
-    const updatedVouchers = data.vouchers.filter(v => v.id !== id);
-    const log: AuditLog = {
-      id: generateId('log'),
-      companyId: activeCompany?.id || '',
-      timestamp: new Date().toISOString(),
-      action: 'DELETE',
-      entityType: 'VOUCHER',
-      entityName: vch ? `${vch.voucherType} ${vch.voucherNumber}` : id,
-      details: 'Voucher cancelled'
-    };
-
-    setData({
-      ...data,
-      vouchers: updatedVouchers,
-      auditLogs: [log, ...data.auditLogs]
-    });
-  };
+  const { saveVoucher, deleteVoucher } = useVoucherActions(
+    data,
+    setData,
+    activeCompany,
+    uiState.closeVoucherModal
+  );
 
   const saveLedger = async (ledger: Ledger) => {
     if (!data) return;
@@ -240,6 +169,56 @@ export function useDataContext(uiState: UIStateReturn) {
     // In SQLite architecture, company switching is handled via db:openCompany
   };
 
+  const deleteLedger = async (id: string) => {
+    if (!data) return;
+    await syncDeleteLedgerFromDb(id);
+    setData({
+      ...data,
+      ledgers: data.ledgers.filter(l => l.id !== id)
+    });
+  };
+
+  const saveGroup = async (group: AccountGroup) => {
+    if (!data) return;
+    const db = getLekhaDb();
+    if (db) {
+      const existing = await db.query('group:getById', { id: group.id });
+      const queryName = existing ? 'group:update' : 'group:insert';
+      await db.query(queryName, {
+        id: group.id,
+        name: group.name,
+        parent_group_id: group.parentGroupId || null,
+        nature: group.nature,
+        affects_gross_profit: group.affectsGrossProfit,
+        fs_line_code: group.fsLineCode || null,
+        maturity_class: group.maturityClass || 'NA'
+      });
+    }
+
+    const existingIndex = data.groups.findIndex(g => g.id === group.id);
+    let updatedGroups: AccountGroup[];
+    if (existingIndex >= 0) {
+      updatedGroups = [...data.groups];
+      updatedGroups[existingIndex] = group;
+    } else {
+      updatedGroups = [...data.groups, group];
+    }
+    setData({
+      ...data,
+      groups: updatedGroups
+    });
+    uiState.closeMasterModal();
+  };
+
+  const deleteGroup = async (id: string) => {
+    if (!data) return;
+    await syncDeleteGroupFromDb(id);
+    setData({
+      ...data,
+      groups: data.groups.filter(g => g.id !== id)
+    });
+  };
+
   const updatePluginSettings = async (settings: Partial<PluginSettings>) => {
     if (!data) return;
     setData({
@@ -248,19 +227,7 @@ export function useDataContext(uiState: UIStateReturn) {
     });
   };
 
-  const handleBackup = () => {
-    if (data) exportBackupFile(data);
-  };
-
-  const handleRestore = async (file: File) => {
-    const restored = await importBackupFile(file);
-    setData(restored);
-  };
-
-  const handleResetDemo = async () => {
-    const initial = await resetDatabaseToDemo();
-    setData(initial);
-  };
+  const { handleBackup, handleRestore, handleResetDemo } = useBackupActions(data, setData);
 
   return {
     data,
@@ -276,6 +243,9 @@ export function useDataContext(uiState: UIStateReturn) {
     saveVoucher,
     deleteVoucher,
     saveLedger,
+    deleteLedger,
+    saveGroup,
+    deleteGroup,
     saveStockItem,
     saveCompany,
     switchCompany,

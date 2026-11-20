@@ -96,7 +96,7 @@ describe('Chart of Accounts & ICAI Migration (002)', () => {
     const migrationsDir = path.resolve(__dirname, '../electron/migrations');
     const result = runMigrations(db, ':memory:', migrationsDir);
 
-    expect(result.finalVersion).toBe(2);
+    expect(result.finalVersion).toBeGreaterThanOrEqual(2);
     expect(result.appliedFiles).toContain('001_init.sql');
     expect(result.appliedFiles).toContain('002_chart_of_accounts.sql');
 

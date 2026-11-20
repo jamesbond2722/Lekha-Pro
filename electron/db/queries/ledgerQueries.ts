@@ -9,16 +9,29 @@ export function getLedgerByIdQuery(db: SqliteDatabase, id: string): LedgerRecord
   return row || null;
 }
 
+export function getLedgerVoucherCountQuery(db: SqliteDatabase, id: string): number {
+  const row = db.prepare('SELECT count(*) as count FROM voucher_entries WHERE ledger_id = ?').get(id) as { count: number } | undefined;
+  return row?.count || 0;
+}
+
 export function insertLedgerQuery(db: SqliteDatabase, ledger: LedgerRecord): LedgerRecord {
   const stmt = db.prepare(`
     INSERT INTO ledgers (
       id, name, alias, group_id, opening_balance_paise, opening_balance_type,
       is_bank_or_cash, is_tax_ledger, tax_rate_percent, gstin, state,
-      state_code, pan, address, phone, email, is_active, created_at, updated_at
+      state_code, pan, address, phone, email,
+      credit_period_days, credit_limit_paise, bank_account_no, bank_ifsc,
+      bank_name, bank_branch, fs_line_override, maturity, msme_status,
+      udyam_no, partner_id, partner_role, is_reserved, is_active,
+      created_at, updated_at
     ) VALUES (
       @id, @name, @alias, @group_id, @opening_balance_paise, @opening_balance_type,
       @is_bank_or_cash, @is_tax_ledger, @tax_rate_percent, @gstin, @state,
-      @state_code, @pan, @address, @phone, @email, @is_active, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      @state_code, @pan, @address, @phone, @email,
+      @credit_period_days, @credit_limit_paise, @bank_account_no, @bank_ifsc,
+      @bank_name, @bank_branch, @fs_line_override, @maturity, @msme_status,
+      @udyam_no, @partner_id, @partner_role, @is_reserved, @is_active,
+      CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     )
   `);
 
@@ -39,16 +52,49 @@ export function insertLedgerQuery(db: SqliteDatabase, ledger: LedgerRecord): Led
     address: ledger.address ?? null,
     phone: ledger.phone ?? null,
     email: ledger.email ?? null,
+    credit_period_days: Math.round(ledger.credit_period_days || 0),
+    credit_limit_paise: Math.round(ledger.credit_limit_paise || 0),
+    bank_account_no: ledger.bank_account_no ?? null,
+    bank_ifsc: ledger.bank_ifsc ?? null,
+    bank_name: ledger.bank_name ?? null,
+    bank_branch: ledger.bank_branch ?? null,
+    fs_line_override: ledger.fs_line_override ?? null,
+    maturity: ledger.maturity ?? 'NA',
+    msme_status: ledger.msme_status ?? 'NONE',
+    udyam_no: ledger.udyam_no ?? null,
+    partner_id: ledger.partner_id ?? null,
+    partner_role: ledger.partner_role ?? 'NONE',
+    is_reserved: ledger.is_reserved ? 1 : 0,
     is_active: ledger.is_active !== undefined ? ledger.is_active : 1
   });
+
+  // Audit log
+  db.prepare(`
+    INSERT INTO audit_log (id, entity_type, entity_id, action, details_json, performed_by, created_at)
+    VALUES (?, 'ledger', ?, 'create', ?, 'system', CURRENT_TIMESTAMP)
+  `).run(`aud_${Date.now()}`, ledger.id, JSON.stringify({ name: ledger.name, group_id: ledger.group_id }));
 
   return getLedgerByIdQuery(db, ledger.id)!;
 }
 
-export function updateLedgerQuery(db: SqliteDatabase, ledger: Partial<LedgerRecord> & { id: string }): LedgerRecord {
+export function updateLedgerQuery(
+  db: SqliteDatabase,
+  ledger: Partial<LedgerRecord> & { id: string; confirmWithVouchers?: boolean }
+): LedgerRecord {
   const existing = getLedgerByIdQuery(db, ledger.id);
   if (!existing) {
     throw new Error(`Ledger with id ${ledger.id} not found`);
+  }
+
+  // Check opening balance modification when vouchers exist
+  if (
+    ledger.opening_balance_paise !== undefined &&
+    Math.round(ledger.opening_balance_paise) !== existing.opening_balance_paise
+  ) {
+    const vCount = getLedgerVoucherCountQuery(db, ledger.id);
+    if (vCount > 0 && ledger.confirmWithVouchers === false) {
+      throw new Error(`Cannot modify opening balance: ledger has ${vCount} posted voucher(s). Please confirm alteration.`);
+    }
   }
 
   const updated: LedgerRecord = { ...existing, ...ledger, updated_at: new Date().toISOString() };
@@ -59,7 +105,13 @@ export function updateLedgerQuery(db: SqliteDatabase, ledger: Partial<LedgerReco
       is_bank_or_cash = @is_bank_or_cash, is_tax_ledger = @is_tax_ledger,
       tax_rate_percent = @tax_rate_percent, gstin = @gstin, state = @state,
       state_code = @state_code, pan = @pan, address = @address, phone = @phone,
-      email = @email, is_active = @is_active, updated_at = CURRENT_TIMESTAMP
+      email = @email, credit_period_days = @credit_period_days,
+      credit_limit_paise = @credit_limit_paise, bank_account_no = @bank_account_no,
+      bank_ifsc = @bank_ifsc, bank_name = @bank_name, bank_branch = @bank_branch,
+      fs_line_override = @fs_line_override, maturity = @maturity,
+      msme_status = @msme_status, udyam_no = @udyam_no, partner_id = @partner_id,
+      partner_role = @partner_role, is_reserved = @is_reserved, is_active = @is_active,
+      updated_at = CURRENT_TIMESTAMP
     WHERE id = @id
   `);
 
@@ -80,8 +132,60 @@ export function updateLedgerQuery(db: SqliteDatabase, ledger: Partial<LedgerReco
     address: updated.address ?? null,
     phone: updated.phone ?? null,
     email: updated.email ?? null,
+    credit_period_days: Math.round(updated.credit_period_days || 0),
+    credit_limit_paise: Math.round(updated.credit_limit_paise || 0),
+    bank_account_no: updated.bank_account_no ?? null,
+    bank_ifsc: updated.bank_ifsc ?? null,
+    bank_name: updated.bank_name ?? null,
+    bank_branch: updated.bank_branch ?? null,
+    fs_line_override: updated.fs_line_override ?? null,
+    maturity: updated.maturity ?? 'NA',
+    msme_status: updated.msme_status ?? 'NONE',
+    udyam_no: updated.udyam_no ?? null,
+    partner_id: updated.partner_id ?? null,
+    partner_role: updated.partner_role ?? 'NONE',
+    is_reserved: updated.is_reserved ? 1 : 0,
     is_active: updated.is_active !== undefined ? updated.is_active : 1
   });
 
+  // Audit log
+  db.prepare(`
+    INSERT INTO audit_log (id, entity_type, entity_id, action, details_json, performed_by, created_at)
+    VALUES (?, 'ledger', ?, 'update', ?, 'system', CURRENT_TIMESTAMP)
+  `).run(`aud_${Date.now()}`, updated.id, JSON.stringify({ name: updated.name, group_id: updated.group_id }));
+
   return getLedgerByIdQuery(db, ledger.id)!;
+}
+
+export function deleteLedgerQuery(db: SqliteDatabase, id: string): boolean {
+  const existing = getLedgerByIdQuery(db, id);
+  if (!existing) {
+    throw new Error(`Ledger with id ${id} not found.`);
+  }
+
+  if (existing.is_reserved === 1) {
+    throw new Error('Reserved system ledger cannot be deleted.');
+  }
+
+  const vCount = getLedgerVoucherCountQuery(db, id);
+  if (vCount > 0) {
+    throw new Error(`Cannot delete ledger that contains posted vouchers (found ${vCount} entries).`);
+  }
+
+  const billRefs = (
+    db.prepare('SELECT count(*) as count FROM bill_references WHERE ledger_id = ?').get(id) as { count: number }
+  ).count;
+  if (billRefs > 0) {
+    throw new Error('Cannot delete ledger that contains bill references.');
+  }
+
+  db.prepare('DELETE FROM ledgers WHERE id = ?').run(id);
+
+  // Audit log
+  db.prepare(`
+    INSERT INTO audit_log (id, entity_type, entity_id, action, details_json, performed_by, created_at)
+    VALUES (?, 'ledger', ?, 'cancel', ?, 'system', CURRENT_TIMESTAMP)
+  `).run(`aud_${Date.now()}`, id, JSON.stringify({ name: existing.name }));
+
+  return true;
 }

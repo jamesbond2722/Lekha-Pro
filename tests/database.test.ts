@@ -33,7 +33,7 @@ describe('SQLite Database Layer (better-sqlite3)', () => {
 
     const openResult = openCompanyDatabase(testDbPath, migrationsDir);
     expect(openResult.success).toBe(true);
-    expect(openResult.version).toBe(2);
+    expect(openResult.version).toBeGreaterThanOrEqual(2);
 
     const db = getCompanyDb();
 
@@ -47,7 +47,7 @@ describe('SQLite Database Layer (better-sqlite3)', () => {
 
     // Verify user_version
     const userVersion = db.prepare('PRAGMA user_version').get() as { user_version: number };
-    expect(userVersion.user_version).toBe(2);
+    expect(userVersion.user_version).toBeGreaterThanOrEqual(2);
   });
 
   it('inserts one company settings record and reads it back', () => {

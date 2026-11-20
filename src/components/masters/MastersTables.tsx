@@ -2,14 +2,23 @@ import React from 'react';
 import { Ledger, StockItem, AccountGroup, Unit } from '../../types';
 import { formatPaise } from '../../utils/formatters';
 import { KeyboardList } from '../common/KeyboardList';
+import { Edit3, Trash2 } from 'lucide-react';
 
 interface LedgersTableProps {
   ledgers: Ledger[];
   onEsc: () => void;
   onEnter?: (ledger: Ledger) => void;
+  onAlter?: (ledger: Ledger) => void;
+  onDelete?: (ledger: Ledger) => void;
 }
 
-export const MastersLedgersTable: React.FC<LedgersTableProps> = ({ ledgers, onEsc, onEnter }) => (
+export const MastersLedgersTable: React.FC<LedgersTableProps> = ({
+  ledgers,
+  onEsc,
+  onEnter,
+  onAlter,
+  onDelete
+}) => (
   <div className="overflow-x-auto">
     <table className="w-full text-left border-collapse text-xs">
       <thead>
@@ -19,6 +28,7 @@ export const MastersLedgersTable: React.FC<LedgersTableProps> = ({ ledgers, onEs
           <th className="py-2.5 px-2">GSTIN</th>
           <th className="py-2.5 px-2">State</th>
           <th className="py-2.5 px-3 text-right">Opening Balance</th>
+          <th className="py-2.5 px-2 text-right">Actions</th>
         </tr>
       </thead>
       <KeyboardList
@@ -27,7 +37,7 @@ export const MastersLedgersTable: React.FC<LedgersTableProps> = ({ ledgers, onEs
         items={ledgers}
         getKey={(l) => l.id}
         getText={(l) => l.name}
-        onEnter={onEnter}
+        onEnter={onEnter || onAlter}
         onEsc={onEsc}
         emptyMessage="No ledgers found."
         renderItem={(l, idx, isSelected) => (
@@ -46,6 +56,36 @@ export const MastersLedgersTable: React.FC<LedgersTableProps> = ({ ledgers, onEs
             <td className="py-2 px-2 text-slate-300 text-[11px]">{l.state ? `${l.state} (${l.stateCode})` : '-'}</td>
             <td className="py-2 px-3 text-right font-mono font-bold text-white">
               {l.openingBalancePaise > 0 ? `${formatPaise(l.openingBalancePaise)} ${l.openingBalanceType}` : '-'}
+            </td>
+            <td className="py-2 px-2 text-right">
+              <div className="flex items-center justify-end space-x-1">
+                {onAlter && (
+                  <button
+                    type="button"
+                    title="Alter Ledger"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAlter(l);
+                    }}
+                    className="p-1 hover:text-amber-300 text-slate-400 hover:bg-slate-700 rounded"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {onDelete && !l.isReserved && (
+                  <button
+                    type="button"
+                    title="Delete Ledger"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDelete(l);
+                    }}
+                    className="p-1 hover:text-rose-400 text-slate-400 hover:bg-slate-700 rounded"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </td>
           </tr>
         )}
@@ -114,9 +154,16 @@ export const MastersStockTable: React.FC<StockTableProps> = ({ items, onEsc, onE
 interface GroupsTableProps {
   groups: AccountGroup[];
   onEsc: () => void;
+  onAlter?: (group: AccountGroup) => void;
+  onDelete?: (group: AccountGroup) => void;
 }
 
-export const MastersGroupsTable: React.FC<GroupsTableProps> = ({ groups, onEsc }) => (
+export const MastersGroupsTable: React.FC<GroupsTableProps> = ({
+  groups,
+  onEsc,
+  onAlter,
+  onDelete
+}) => (
   <div className="overflow-x-auto">
     <table className="w-full text-left border-collapse text-xs">
       <thead>
@@ -124,6 +171,7 @@ export const MastersGroupsTable: React.FC<GroupsTableProps> = ({ groups, onEsc }
           <th className="py-2.5 px-3">Group Name</th>
           <th className="py-2.5 px-3">Accounting Nature</th>
           <th className="py-2.5 px-3">Affects Gross Profit</th>
+          <th className="py-2.5 px-2 text-right">Actions</th>
         </tr>
       </thead>
       <KeyboardList
@@ -132,6 +180,7 @@ export const MastersGroupsTable: React.FC<GroupsTableProps> = ({ groups, onEsc }
         items={groups}
         getKey={(g) => g.id}
         getText={(g) => g.name}
+        onEnter={onAlter}
         onEsc={onEsc}
         renderItem={(g, idx, isSelected) => (
           <tr
@@ -143,6 +192,11 @@ export const MastersGroupsTable: React.FC<GroupsTableProps> = ({ groups, onEsc }
             <td className="py-2 px-3 text-white flex items-center gap-1.5">
               {isSelected && <span className="text-[#F7B500] font-bold">▶</span>}
               <span>{g.name}</span>
+              {g.isSystem && (
+                <span className="ml-2 text-[9px] font-mono uppercase bg-slate-800 text-slate-400 px-1 py-0.2 rounded">
+                  System
+                </span>
+              )}
             </td>
             <td className="py-2 px-3">
               <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
@@ -156,6 +210,36 @@ export const MastersGroupsTable: React.FC<GroupsTableProps> = ({ groups, onEsc }
             </td>
             <td className="py-2 px-3 text-slate-300 font-mono">
               {g.affectsGrossProfit ? 'Yes (Trading Account)' : 'No (Balance Sheet / Net Profit)'}
+            </td>
+            <td className="py-2 px-2 text-right">
+              <div className="flex items-center justify-end space-x-1">
+                {onAlter && !g.isSystem && (
+                  <button
+                    type="button"
+                    title="Alter Group"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAlter(g);
+                    }}
+                    className="p-1 hover:text-amber-300 text-slate-400 hover:bg-slate-700 rounded"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {onDelete && !g.isSystem && (
+                  <button
+                    type="button"
+                    title="Delete Group"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDelete(g);
+                    }}
+                    className="p-1 hover:text-rose-400 text-slate-400 hover:bg-slate-700 rounded"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </td>
           </tr>
         )}
