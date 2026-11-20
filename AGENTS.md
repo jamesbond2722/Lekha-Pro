@@ -17,6 +17,10 @@ The owner is an accountant with NO coding knowledge. Explain everything in plain
 7. All database writes go through the engine in electron/engine/*. The React screens must NEVER write data directly.
 8. No data in localStorage. SQLite only.
 9. Changing a posted voucher, ledger, or stock item writes an audit_log row.
+- The chosen entity type automatically determines the chart of accounts template and the statement format. Read them from electron/templates/entity_registry.json. Never hard-code entity types, groups, ledgers or statement lines in code.
+- Every group and ledger must resolve to a statement line. No account may be saved without one (except under Suspense A/c).
+- Creating a company is ONE transaction. If any seeding or self-check step fails, remove the half-created file.
+- The ICAI format is the default report for Proprietorship and Partnership. The Tally T-format is a second view with identical totals.
 
 ## Code habits
 10. Keep every file under 300 lines. If bigger, split it.

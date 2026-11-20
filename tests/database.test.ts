@@ -26,14 +26,14 @@ describe('SQLite Database Layer (better-sqlite3)', () => {
     }
   });
 
-  it('opens company file, sets WAL pragmas, and applies migration 001', () => {
+  it('opens company file, sets WAL pragmas, and applies migrations', () => {
     if (fs.existsSync(testDir)) {
       fs.rmSync(testDir, { recursive: true, force: true });
     }
 
     const openResult = openCompanyDatabase(testDbPath, migrationsDir);
     expect(openResult.success).toBe(true);
-    expect(openResult.version).toBe(1);
+    expect(openResult.version).toBe(2);
 
     const db = getCompanyDb();
 
@@ -47,7 +47,7 @@ describe('SQLite Database Layer (better-sqlite3)', () => {
 
     // Verify user_version
     const userVersion = db.prepare('PRAGMA user_version').get() as { user_version: number };
-    expect(userVersion.user_version).toBe(1);
+    expect(userVersion.user_version).toBe(2);
   });
 
   it('inserts one company settings record and reads it back', () => {
