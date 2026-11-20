@@ -1,0 +1,32 @@
+{
+  "formatCode": "TALLY_TFORMAT",
+  "name": "Tally Horizontal T-Format (Balance Sheet & Trading / Profit & Loss)",
+  "version": "1.0.0",
+  "sourceNote": "Standard Indian Accounting T-Format Schedule",
+  "lines": [
+    { "lineCode": "T.BS.L.CAP", "label": "Capital Account", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 10, "noteNo": null, "formula": null },
+    { "lineCode": "T.BS.L.LOAN", "label": "Loans (Liability)", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 20, "noteNo": null, "formula": null },
+    { "lineCode": "T.BS.L.CURR", "label": "Current Liabilities", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 30, "noteNo": null, "formula": null },
+    { "lineCode": "T.BS.L.PL", "label": "Profit & Loss A/c", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 40, "noteNo": null, "formula": null },
+    { "lineCode": "T.BS.L.TOT", "label": "Total Liabilities", "parentLineCode": null, "section": "BS_LIABILITY", "sortOrder": 50, "noteNo": null, "formula": "T.BS.L.CAP + T.BS.L.LOAN + T.BS.L.CURR + T.BS.L.PL" },
+
+    { "lineCode": "T.BS.A.FIX", "label": "Fixed Assets", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 60, "noteNo": null, "formula": null },
+    { "lineCode": "T.BS.A.INV", "label": "Investments", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 70, "noteNo": null, "formula": null },
+    { "lineCode": "T.BS.A.CURR", "label": "Current Assets", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 80, "noteNo": null, "formula": null },
+    { "lineCode": "T.BS.A.MISC", "label": "Misc. Expenses (Asset)", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 90, "noteNo": null, "formula": null },
+    { "lineCode": "T.BS.A.TOT", "label": "Total Assets", "parentLineCode": null, "section": "BS_ASSET", "sortOrder": 100, "noteNo": null, "formula": "T.BS.A.FIX + T.BS.A.INV + T.BS.A.CURR + T.BS.A.MISC" },
+
+    { "lineCode": "T.PL.TR.OPSTK", "label": "Opening Stock", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 110, "noteNo": null, "formula": null },
+    { "lineCode": "T.PL.TR.PUR", "label": "Purchase Accounts", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 120, "noteNo": null, "formula": null },
+    { "lineCode": "T.PL.TR.DIREXP", "label": "Direct Expenses", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 130, "noteNo": null, "formula": null },
+    { "lineCode": "T.PL.TR.GP", "label": "Gross Profit c/d", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 140, "noteNo": null, "formula": "(T.PL.TR.SALES + T.PL.TR.DIRINC + T.PL.TR.CLSTK) - (T.PL.TR.OPSTK + T.PL.TR.PUR + T.PL.TR.DIREXP)" },
+
+    { "lineCode": "T.PL.TR.SALES", "label": "Sales Accounts", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 150, "noteNo": null, "formula": null },
+    { "lineCode": "T.PL.TR.DIRINC", "label": "Direct Incomes", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 160, "noteNo": null, "formula": null },
+    { "lineCode": "T.PL.TR.CLSTK", "label": "Closing Stock", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 170, "noteNo": null, "formula": null },
+
+    { "lineCode": "T.PL.INDEXP", "label": "Indirect Expenses", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 180, "noteNo": null, "formula": null },
+    { "lineCode": "T.PL.NP", "label": "Nett Profit", "parentLineCode": null, "section": "PL_EXPENSE", "sortOrder": 190, "noteNo": null, "formula": "(T.PL.TR.GP + T.PL.INDINC) - T.PL.INDEXP" },
+    { "lineCode": "T.PL.INDINC", "label": "Indirect Incomes", "parentLineCode": null, "section": "PL_INCOME", "sortOrder": 200, "noteNo": null, "formula": null }
+  ]
+}
