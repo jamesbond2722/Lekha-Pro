@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
+import { useShortcut } from '../../shortcuts/useShortcut';
 
 export const KeyboardManager: React.FC = () => {
   const { 
@@ -23,192 +24,93 @@ export const KeyboardManager: React.FC = () => {
     jumpToHome
   } = useApp();
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // 1. Tab Navigation shortcuts (work everywhere, even inside inputs)
-      if (e.ctrlKey && e.key === 'Tab') {
-        e.preventDefault();
-        if (e.shiftKey) {
-          previousTab();
-        } else {
-          nextTab();
-        }
+  const anyModalOpen = isVoucherModalOpen || isMasterModalOpen || isGoToModalOpen || isDateModalOpen || isShortcutsModalOpen;
+
+  const handlers = useMemo(() => ({
+    // Tab shortcuts
+    tab_next: () => nextTab(),
+    tab_prev: () => previousTab(),
+    tab_close: () => closeActiveTab(),
+    tab_home: () => jumpToHome(),
+    tab_jump_1_9: (e: KeyboardEvent) => {
+      const tabIdx = parseInt(e.key, 10) - 1;
+      jumpToTabIndex(tabIdx);
+    },
+
+    // Function ribbon / Help
+    show_help: () => setIsShortcutsModalOpen(!isShortcutsModalOpen),
+    change_date: () => setIsDateModalOpen(true),
+    open_contra: () => openVoucherModal('Contra'),
+    open_payment: () => openVoucherModal('Payment'),
+    open_receipt: () => openVoucherModal('Receipt'),
+    open_journal: () => openVoucherModal('Journal'),
+    open_sales: () => openVoucherModal('Sales'),
+    open_purchase: () => openVoucherModal('Purchase'),
+    open_plugins: () => setActiveView('plugins'),
+
+    // Global actions
+    open_goto: () => setIsGoToModalOpen(true),
+    create_master: () => openMasterModal('ledger'),
+    cancel_or_back: () => {
+      if (isVoucherModalOpen) {
+        closeVoucherModal();
         return;
       }
-
-      if (e.ctrlKey && (e.key === 'w' || e.key === 'W')) {
-        e.preventDefault();
-        closeActiveTab();
+      if (isMasterModalOpen) {
+        closeMasterModal();
         return;
       }
-
-      if (e.altKey && e.key === '0') {
-        e.preventDefault();
-        jumpToHome();
+      if (isGoToModalOpen) {
+        setIsGoToModalOpen(false);
         return;
       }
-
-      if (e.altKey && e.key >= '1' && e.key <= '9') {
-        e.preventDefault();
-        const tabIdx = parseInt(e.key, 10) - 1;
-        jumpToTabIndex(tabIdx);
+      if (isDateModalOpen) {
+        setIsDateModalOpen(false);
         return;
       }
-
-      // Alt + G: Global Go To Search
-      if (e.altKey && (e.key === 'g' || e.key === 'G')) {
-        e.preventDefault();
-        setIsGoToModalOpen(true);
+      if (isShortcutsModalOpen) {
+        setIsShortcutsModalOpen(false);
         return;
       }
+    },
 
-      // Alt + C: Inline Master Creation (Ledger/Stock Item)
-      if (e.altKey && (e.key === 'c' || e.key === 'C')) {
-        e.preventDefault();
-        openMasterModal('ledger');
-        return;
-      }
-
-      // Function keys (F2 - F11)
-      if (e.key === 'F2') {
-        e.preventDefault();
-        setIsDateModalOpen(true);
-        return;
-      }
-
-      if (e.key === 'F4') {
-        e.preventDefault();
-        openVoucherModal('Contra');
-        return;
-      }
-
-      if (e.key === 'F5') {
-        e.preventDefault();
-        openVoucherModal('Payment');
-        return;
-      }
-
-      if (e.key === 'F6') {
-        e.preventDefault();
-        openVoucherModal('Receipt');
-        return;
-      }
-
-      if (e.key === 'F7') {
-        e.preventDefault();
-        openVoucherModal('Journal');
-        return;
-      }
-
-      if (e.key === 'F8') {
-        e.preventDefault();
-        openVoucherModal('Sales');
-        return;
-      }
-
-      if (e.key === 'F9') {
-        e.preventDefault();
-        openVoucherModal('Purchase');
-        return;
-      }
-
-      if (e.key === 'F11') {
-        e.preventDefault();
-        setActiveView('plugins');
-        return;
-      }
-
-      // Escape: Close any open modal or go back
-      if (e.key === 'Escape') {
-        if (isVoucherModalOpen) {
-          closeVoucherModal();
-          return;
-        }
-        if (isMasterModalOpen) {
-          closeMasterModal();
-          return;
-        }
-        if (isGoToModalOpen) {
-          setIsGoToModalOpen(false);
-          return;
-        }
-        if (isDateModalOpen) {
-          setIsDateModalOpen(false);
-          return;
-        }
-        if (isShortcutsModalOpen) {
-          setIsShortcutsModalOpen(false);
-          return;
-        }
-        return;
-      }
-
-      // Single-letter shortcuts on the Gateway when no input is focused and no modal open
-      const target = e.target as HTMLElement;
-      const isInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT';
-
-      if (!isInput && !isVoucherModalOpen && !isMasterModalOpen && !isGoToModalOpen && !isDateModalOpen && !isShortcutsModalOpen) {
-        const k = e.key.toUpperCase();
-        switch (k) {
-          case 'C':
-            openMasterModal('ledger');
-            break;
-          case 'A':
-            setActiveView('masters');
-            break;
-          case 'V':
-            openVoucherModal('Sales');
-            break;
-          case 'D':
-            setActiveView('daybook');
-            break;
-          case 'B':
-            setActiveView('balanceSheet');
-            break;
-          case 'P':
-            setActiveView('pnl');
-            break;
-          case 'T':
-            setActiveView('trialBalance');
-            break;
-          case 'S':
-            setActiveView('stockSummary');
-            break;
-          case 'G':
-            setActiveView('gstSummary');
-            break;
-          case 'U':
-            setActiveView('xmlMigration');
-            break;
-          case '?':
-            setIsShortcutsModalOpen(true);
-            break;
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    openVoucherModal, 
-    setIsGoToModalOpen, 
-    setIsDateModalOpen, 
-    setActiveView, 
-    closeVoucherModal, 
-    closeMasterModal,
-    isVoucherModalOpen,
-    isMasterModalOpen,
-    isGoToModalOpen,
-    isDateModalOpen,
-    isShortcutsModalOpen,
-    setIsShortcutsModalOpen,
-    openMasterModal,
+    // Gateway letter hotkeys (only trigger if no modal is open)
+    gw_create: () => { if (!anyModalOpen) openMasterModal('ledger'); },
+    gw_alter: () => { if (!anyModalOpen) setActiveView('masters'); },
+    gw_vouchers: () => { if (!anyModalOpen) openVoucherModal('Sales'); },
+    gw_daybook: () => { if (!anyModalOpen) setActiveView('daybook'); },
+    gw_balance_sheet: () => { if (!anyModalOpen) setActiveView('balanceSheet'); },
+    gw_pnl: () => { if (!anyModalOpen) setActiveView('pnl'); },
+    gw_trial_balance: () => { if (!anyModalOpen) setActiveView('trialBalance'); },
+    gw_stock_summary: () => { if (!anyModalOpen) setActiveView('stockSummary'); },
+    gw_gst_summary: () => { if (!anyModalOpen) setActiveView('gstSummary'); },
+    gw_utilities: () => { if (!anyModalOpen) setActiveView('xmlMigration'); },
+  }), [
     nextTab,
     previousTab,
     closeActiveTab,
+    jumpToHome,
     jumpToTabIndex,
-    jumpToHome
+    setIsShortcutsModalOpen,
+    setIsDateModalOpen,
+    openVoucherModal,
+    setActiveView,
+    setIsGoToModalOpen,
+    openMasterModal,
+    isVoucherModalOpen,
+    closeVoucherModal,
+    isMasterModalOpen,
+    closeMasterModal,
+    isGoToModalOpen,
+    isDateModalOpen,
+    isShortcutsModalOpen,
+    anyModalOpen
   ]);
+
+  useShortcut({
+    scope: 'global',
+    handlers
+  });
 
   return null;
 };
