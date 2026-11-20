@@ -10,7 +10,7 @@ import {
 
 describe('Central Shortcut Registry', () => {
   it('has valid definitions without duplicates or empty fields', () => {
-    expect(SHORTCUT_DEFINITIONS.length).toBeGreaterThan(15);
+    expect(SHORTCUT_DEFINITIONS.length).toBeGreaterThan(20);
     const ids = new Set<string>();
 
     for (const s of SHORTCUT_DEFINITIONS) {
@@ -23,6 +23,28 @@ describe('Central Shortcut Registry', () => {
 
       expect(ids.has(s.id)).toBe(false);
       ids.add(s.id);
+    }
+  });
+
+  it('contains all required PRD shortcuts', () => {
+    const requiredShortcuts = [
+      { id: 'f3_company', key: 'F3', action: 'select_company' },
+      { id: 'f12_configure', key: 'F12', action: 'configure' },
+      { id: 'ctrl_h_mode', key: 'h', ctrlKey: true, action: 'toggle_voucher_mode' },
+      { id: 'alt_p_print', key: 'p', altKey: true, action: 'print_doc' },
+      { id: 'alt_e_export', key: 'e', altKey: true, action: 'export_doc' },
+      { id: 'alt_2_duplicate', key: '2', altKey: true, action: 'duplicate_voucher' },
+      { id: 'alt_x_cancel', key: 'x', altKey: true, action: 'cancel_voucher' },
+      { id: 'ctrl_q_quit', key: 'q', ctrlKey: true, action: 'quit_app' }
+    ];
+
+    for (const req of requiredShortcuts) {
+      const found = SHORTCUT_DEFINITIONS.find(s => s.id === req.id);
+      expect(found, `Missing shortcut ${req.id}`).toBeDefined();
+      expect(found?.action).toBe(req.action);
+      expect(found?.key.toLowerCase()).toBe(req.key.toLowerCase());
+      if (req.ctrlKey) expect(found?.ctrlKey).toBe(true);
+      if (req.altKey) expect(found?.altKey).toBe(true);
     }
   });
 
@@ -97,25 +119,32 @@ describe('Central Shortcut Registry', () => {
     const f1Def = SHORTCUT_DEFINITIONS.find(s => s.id === 'f1_help')!;
     const altGDef = SHORTCUT_DEFINITIONS.find(s => s.id === 'goto_search')!;
     const ctrlShiftTabDef = SHORTCUT_DEFINITIONS.find(s => s.id === 'tab_prev')!;
+    const altPDef = SHORTCUT_DEFINITIONS.find(s => s.id === 'alt_p_print')!;
+    const ctrlQDef = SHORTCUT_DEFINITIONS.find(s => s.id === 'ctrl_q_quit')!;
 
     // Event matches
     expect(matchesShortcut({ key: 'w', ctrlKey: true }, ctrlWDef)).toBe(true);
     expect(matchesShortcut({ key: 'F1' }, f1Def)).toBe(true);
     expect(matchesShortcut({ key: 'g', altKey: true }, altGDef)).toBe(true);
     expect(matchesShortcut({ key: 'Tab', ctrlKey: true, shiftKey: true }, ctrlShiftTabDef)).toBe(true);
+    expect(matchesShortcut({ key: 'p', altKey: true }, altPDef)).toBe(true);
+    expect(matchesShortcut({ key: 'q', ctrlKey: true }, ctrlQDef)).toBe(true);
 
     // Negative matches (missing or wrong modifiers)
     expect(matchesShortcut({ key: 'w' }, ctrlWDef)).toBe(false);
     expect(matchesShortcut({ key: 'Tab', ctrlKey: true, shiftKey: false }, ctrlShiftTabDef)).toBe(false);
+    expect(matchesShortcut({ key: 'p' }, altPDef)).toBe(false);
   });
 
   it('filters shortcuts by scope and category properly', () => {
     const voucherScope = getShortcutsByScope('voucher');
     expect(voucherScope.some(s => s.id === 'voucher_save')).toBe(true);
+    expect(voucherScope.some(s => s.id === 'ctrl_h_mode')).toBe(true);
+    expect(voucherScope.some(s => s.id === 'alt_2_duplicate')).toBe(true);
     expect(voucherScope.some(s => s.id === 'tab_close')).toBe(true); // global included
 
-    const tabShortcuts = getShortcutsByCategory('Tabs');
-    expect(tabShortcuts.every(s => s.category === 'Tabs')).toBe(true);
-    expect(tabShortcuts.some(s => s.id === 'tab_next')).toBe(true);
+    const ribbonShortcuts = getShortcutsByCategory('FunctionRibbon');
+    expect(ribbonShortcuts.some(s => s.id === 'f3_company')).toBe(true);
+    expect(ribbonShortcuts.some(s => s.id === 'f12_configure')).toBe(true);
   });
 });

@@ -35,20 +35,8 @@ export const useShortcut = ({
         target.isContentEditable
       );
 
-      // Handle Tab Jump 1..9 (Alt+1 through Alt+9)
-      if (e.altKey && !e.ctrlKey && !e.shiftKey && e.key >= '1' && e.key <= '9') {
-        const handler = handlersRef.current['tab_jump_1_9'];
-        if (handler) {
-          e.preventDefault();
-          e.stopPropagation();
-          handler(e);
-          return;
-        }
-      }
-
-      // Check registered shortcut definitions
+      // Check registered shortcut definitions first (exact matches)
       for (const def of SHORTCUT_DEFINITIONS) {
-        // Only trigger if in matching scope or definition is global
         if (def.scope !== scope && def.scope !== 'global') {
           continue;
         }
@@ -66,6 +54,17 @@ export const useShortcut = ({
             handler(e);
             return;
           }
+        }
+      }
+
+      // Fallback: Handle Tab Jump 1..9 (Alt+1 through Alt+9) when not claimed by a specific shortcut
+      if (e.altKey && !e.ctrlKey && !e.shiftKey && e.key >= '1' && e.key <= '9') {
+        const handler = handlersRef.current['tab_jump_1_9'];
+        if (handler) {
+          e.preventDefault();
+          e.stopPropagation();
+          handler(e);
+          return;
         }
       }
     };

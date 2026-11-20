@@ -7,6 +7,8 @@ export const KeyboardManager: React.FC = () => {
     openVoucherModal, 
     setIsGoToModalOpen, 
     setIsDateModalOpen, 
+    setIsCompanyModalOpen,
+    isCompanyModalOpen,
     setActiveView, 
     closeVoucherModal, 
     closeMasterModal,
@@ -21,10 +23,18 @@ export const KeyboardManager: React.FC = () => {
     previousTab,
     closeActiveTab,
     jumpToTabIndex,
-    jumpToHome
+    jumpToHome,
+    isVisualMode,
+    setIsVisualMode
   } = useApp();
 
-  const anyModalOpen = isVoucherModalOpen || isMasterModalOpen || isGoToModalOpen || isDateModalOpen || isShortcutsModalOpen;
+  const anyModalOpen = 
+    isVoucherModalOpen || 
+    isMasterModalOpen || 
+    isGoToModalOpen || 
+    isDateModalOpen || 
+    isShortcutsModalOpen || 
+    isCompanyModalOpen;
 
   const handlers = useMemo(() => ({
     // Tab shortcuts
@@ -40,6 +50,7 @@ export const KeyboardManager: React.FC = () => {
     // Function ribbon / Help
     show_help: () => setIsShortcutsModalOpen(!isShortcutsModalOpen),
     change_date: () => setIsDateModalOpen(true),
+    select_company: () => setIsCompanyModalOpen(true),
     open_contra: () => openVoucherModal('Contra'),
     open_payment: () => openVoucherModal('Payment'),
     open_receipt: () => openVoucherModal('Receipt'),
@@ -47,10 +58,23 @@ export const KeyboardManager: React.FC = () => {
     open_sales: () => openVoucherModal('Sales'),
     open_purchase: () => openVoucherModal('Purchase'),
     open_plugins: () => setActiveView('plugins'),
+    configure: () => setActiveView('plugins'),
+
+    // Voucher mode toggle
+    toggle_voucher_mode: () => setIsVisualMode(!isVisualMode),
+    duplicate_voucher: () => window.dispatchEvent(new CustomEvent('lekhapro_duplicate_voucher')),
+    cancel_voucher: () => window.dispatchEvent(new CustomEvent('lekhapro_cancel_voucher')),
 
     // Global actions
     open_goto: () => setIsGoToModalOpen(true),
     create_master: () => openMasterModal('ledger'),
+    print_doc: () => window.print(),
+    export_doc: () => window.dispatchEvent(new CustomEvent('lekhapro_export')),
+    quit_app: () => {
+      if (window.confirm('Are you sure you want to quit LekhaPro?')) {
+        window.close();
+      }
+    },
     cancel_or_back: () => {
       if (isVoucherModalOpen) {
         closeVoucherModal();
@@ -66,6 +90,10 @@ export const KeyboardManager: React.FC = () => {
       }
       if (isDateModalOpen) {
         setIsDateModalOpen(false);
+        return;
+      }
+      if (isCompanyModalOpen) {
+        setIsCompanyModalOpen(false);
         return;
       }
       if (isShortcutsModalOpen) {
@@ -93,6 +121,7 @@ export const KeyboardManager: React.FC = () => {
     jumpToTabIndex,
     setIsShortcutsModalOpen,
     setIsDateModalOpen,
+    setIsCompanyModalOpen,
     openVoucherModal,
     setActiveView,
     setIsGoToModalOpen,
@@ -104,7 +133,10 @@ export const KeyboardManager: React.FC = () => {
     isGoToModalOpen,
     isDateModalOpen,
     isShortcutsModalOpen,
-    anyModalOpen
+    isCompanyModalOpen,
+    anyModalOpen,
+    isVisualMode,
+    setIsVisualMode
   ]);
 
   useShortcut({

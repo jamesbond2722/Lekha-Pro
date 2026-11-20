@@ -1,0 +1,137 @@
+import { ShortcutDef } from './shortcutTypes';
+
+export const RIBBON_SHORTCUTS: ShortcutDef[] = [
+  {
+    id: 'f1_help',
+    action: 'show_help',
+    keyCombo: 'F1',
+    label: 'Help / Shortcuts',
+    description: 'Open keyboard shortcuts cheatsheet window',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F1',
+    allowInInputs: true
+  },
+  {
+    id: 'ctrl_slash_help',
+    action: 'show_help',
+    keyCombo: 'Ctrl+/',
+    label: 'Help / Shortcuts',
+    description: 'Open keyboard shortcuts cheatsheet window',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: '/',
+    ctrlKey: true,
+    allowInInputs: true
+  },
+  {
+    id: 'f2_date',
+    action: 'change_date',
+    keyCombo: 'F2',
+    label: 'Date',
+    description: 'Change voucher or reporting date',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F2',
+    allowInInputs: true
+  },
+  {
+    id: 'f3_company',
+    action: 'select_company',
+    keyCombo: 'F3',
+    label: 'Select Company',
+    description: 'Select or switch company workspace file',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F3',
+    allowInInputs: true
+  },
+  {
+    id: 'f4_contra',
+    action: 'open_contra',
+    keyCombo: 'F4',
+    label: 'Contra',
+    description: 'Bank deposit, withdrawal or inter-bank transfer',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F4',
+    allowInInputs: true
+  },
+  {
+    id: 'f5_payment',
+    action: 'open_payment',
+    keyCombo: 'F5',
+    label: 'Payment',
+    description: 'Money paid out for vendor bills or office expenses',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F5',
+    allowInInputs: true
+  },
+  {
+    id: 'f6_receipt',
+    action: 'open_receipt',
+    keyCombo: 'F6',
+    label: 'Receipt',
+    description: 'Money received from clients, buyers or income',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F6',
+    allowInInputs: true
+  },
+  {
+    id: 'f7_journal',
+    action: 'open_journal',
+    keyCombo: 'F7',
+    label: 'Journal',
+    description: 'Adjustment, depreciation, and year-end entries',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F7',
+    allowInInputs: true
+  },
+  {
+    id: 'f8_sales',
+    action: 'open_sales',
+    keyCombo: 'F8',
+    label: 'Sales',
+    description: 'B2B / B2C Tax Invoice with Stock Items and GST splits',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F8',
+    allowInInputs: true
+  },
+  {
+    id: 'f9_purchase',
+    action: 'open_purchase',
+    keyCombo: 'F9',
+    label: 'Purchase',
+    description: 'Inward supply, vendor bills and stock inventory addition',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F9',
+    allowInInputs: true
+  },
+  {
+    id: 'f11_features',
+    action: 'open_plugins',
+    keyCombo: 'F11',
+    label: 'Features / Plugins',
+    description: 'Thermal POS, WhatsApp Share, Custom Billing Columns',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F11',
+    allowInInputs: true
+  },
+  {
+    id: 'f12_configure',
+    action: 'configure',
+    keyCombo: 'F12',
+    label: 'Configure',
+    description: 'Configuration, display options, and features setup',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F12',
+    allowInInputs: true
+  }
+];

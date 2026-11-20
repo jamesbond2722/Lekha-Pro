@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
   Calendar, 
+  Building2,
   ArrowLeftRight, 
   ArrowDownLeft, 
   ArrowUpRight, 
@@ -9,6 +10,7 @@ import {
   ShoppingBag, 
   ShoppingCart, 
   Sliders, 
+  Settings,
   Search, 
   Undo2 
 } from 'lucide-react';
@@ -17,6 +19,8 @@ export const FunctionRibbon: React.FC = () => {
   const { 
     openVoucherModal, 
     setIsDateModalOpen, 
+    setIsCompanyModalOpen,
+    isCompanyModalOpen,
     setIsGoToModalOpen, 
     setActiveView, 
     activeView,
@@ -33,6 +37,15 @@ export const FunctionRibbon: React.FC = () => {
       color: 'hover:bg-[#1C3E60] text-amber-300',
       active: false,
       onClick: () => setIsDateModalOpen(true)
+    },
+    {
+      key: 'F3',
+      label: 'Company',
+      desc: 'Select Co.',
+      icon: Building2,
+      color: 'hover:bg-[#1C3E60] text-amber-400',
+      active: isCompanyModalOpen,
+      onClick: () => setIsCompanyModalOpen(true)
     },
     {
       key: 'F4',
@@ -95,6 +108,15 @@ export const FunctionRibbon: React.FC = () => {
       icon: Sliders,
       color: 'hover:bg-[#1C3E60] text-cyan-300',
       active: activeView === 'plugins',
+      onClick: () => setActiveView('plugins')
+    },
+    {
+      key: 'F12',
+      label: 'Configure',
+      desc: 'Options',
+      icon: Settings,
+      color: 'hover:bg-[#1C3E60] text-sky-300',
+      active: false,
       onClick: () => setActiveView('plugins')
     },
     {
