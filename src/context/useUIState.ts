@@ -28,6 +28,7 @@ export function useUIState() {
   const [isDateModalOpen, setIsDateModalOpen] = useState<boolean>(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState<boolean>(false);
   const [isCompanyModalOpen, setIsCompanyModalOpen] = useState<boolean>(false);
+  const [isLockDateModalOpen, setIsLockDateModalOpen] = useState<boolean>(false);
 
   // Print modal state
   const [printVoucher, setPrintVoucher] = useState<Voucher | null>(null);
@@ -124,6 +125,8 @@ export function useUIState() {
     setIsShortcutsModalOpen,
     isCompanyModalOpen,
     setIsCompanyModalOpen,
+    isLockDateModalOpen,
+    setIsLockDateModalOpen,
 
     printVoucher,
     setPrintVoucher,

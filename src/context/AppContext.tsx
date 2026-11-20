@@ -85,6 +85,9 @@ export interface AppContextType {
   isCompanyModalOpen: boolean;
   setIsCompanyModalOpen: (open: boolean) => void;
 
+  isLockDateModalOpen: boolean;
+  setIsLockDateModalOpen: (open: boolean) => void;
+
   printVoucher: Voucher | null;
   setPrintVoucher: (vch: Voucher | null) => void;
   printMode: 'taxInvoice' | 'thermal';
@@ -183,6 +186,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsShortcutsModalOpen: ui.setIsShortcutsModalOpen,
     isCompanyModalOpen: ui.isCompanyModalOpen,
     setIsCompanyModalOpen: ui.setIsCompanyModalOpen,
+    isLockDateModalOpen: ui.isLockDateModalOpen,
+    setIsLockDateModalOpen: ui.setIsLockDateModalOpen,
 
     printVoucher: ui.printVoucher,
     setPrintVoucher: ui.setPrintVoucher,

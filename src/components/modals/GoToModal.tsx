@@ -10,7 +10,8 @@ export const GoToModal: React.FC = () => {
     setActiveView, 
     openVoucherModal, 
     ledgers, 
-    stockItems 
+    stockItems,
+    setIsLockDateModalOpen 
   } = useApp();
 
   const [query, setQuery] = useState('');
@@ -32,6 +33,7 @@ export const GoToModal: React.FC = () => {
   const { baseOptions, allOptions } = buildGoToOptions({
     setActiveView,
     openVoucherModal,
+    openLockDateModal: () => setIsLockDateModalOpen(true),
     closeModal,
     ledgers,
     stockItems

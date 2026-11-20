@@ -29,11 +29,12 @@ import { GoToModal } from '../modals/GoToModal';
 import { DateModal } from '../modals/DateModal';
 import { ShortcutsModal } from '../modals/ShortcutsModal';
 import { CompanyModal } from '../modals/CompanyModal';
+import { LockDateModal } from '../modals/LockDateModal';
 import { TaxInvoicePrint } from '../print/TaxInvoicePrint';
 import { ThermalReceiptPrint } from '../print/ThermalReceiptPrint';
 
 export const GatewayLayout: React.FC = () => {
-  const { activeView, loading, masterModalCallback, closeMasterModal } = useApp();
+  const { activeView, loading, masterModalCallback, closeMasterModal, isLockDateModalOpen, setIsLockDateModalOpen } = useApp();
 
   if (loading) {
     return (
@@ -121,6 +122,7 @@ export const GatewayLayout: React.FC = () => {
       <DateModal />
       <ShortcutsModal />
       <CompanyModal />
+      <LockDateModal isOpen={isLockDateModalOpen} onClose={() => setIsLockDateModalOpen(false)} />
       <TaxInvoicePrint />
       <ThermalReceiptPrint />
     </div>

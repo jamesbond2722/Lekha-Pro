@@ -72,6 +72,12 @@ import {
   getRecentEditLogsQuery,
   verifyEditLogChainQuery
 } from './editLogQueries';
+import {
+  getLockSettingsQuery,
+  setBooksLockDateQuery,
+  setVoucherTypeLockQuery,
+  getLockOverrideLogsQuery
+} from './lockDateQueries';
 
 export * from './companyQueries';
 export * from './ledgerQueries';
@@ -240,6 +246,16 @@ export function executeNamedQuery(
       return closeFinancialYearQuery(db, params);
     case 'fy:reopen':
       return reopenFinancialYearQuery(db, params);
+
+    // Period Lock Date Queries
+    case 'lock:getSettings':
+      return getLockSettingsQuery(db);
+    case 'lock:setBooksLock':
+      return setBooksLockDateQuery(db, params);
+    case 'lock:setVoucherTypeLock':
+      return setVoucherTypeLockQuery(db, params);
+    case 'lock:getOverrideLogs':
+      return getLockOverrideLogsQuery(db);
 
     default:
       throw new Error(`Unknown query name: "${queryName}". Only registered named queries are permitted.`);

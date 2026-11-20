@@ -42,6 +42,8 @@ export interface PostVoucherInput {
   entries: PostVoucherEntryInput[];
   stockMovements?: PostVoucherStockMovementInput[];
   performedBy?: string;
+  overridePassword?: string;
+  overrideReason?: string;
 }
 
 export interface PostVoucherResult {

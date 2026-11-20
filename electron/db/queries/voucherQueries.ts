@@ -1,5 +1,6 @@
 import type { SqliteDatabase, VoucherRecord, VoucherEntryRecord } from '../types';
 import { withAudit } from '../../engine/audit/withAudit';
+import { assertVoucherNotLocked } from '../../engine/lockDates';
 
 export interface CompleteVoucherRecord extends VoucherRecord {
   entries: VoucherEntryRecord[];
@@ -37,6 +38,15 @@ export function insertVoucherQuery(
   if (totalDr !== totalCr || totalDr <= 0) {
     throw new Error(`Double-entry balance check failed: Total Dr (${totalDr}) != Total Cr (${totalCr})`);
   }
+
+  // Period Lock Date Enforcement (Task 6.6)
+  assertVoucherNotLocked(db, {
+    voucherDate: voucher.date,
+    voucherTypeId: voucher.voucher_type_id,
+    voucherId: voucher.id,
+    overridePassword: (voucher as any).override_password,
+    overrideReason: (voucher as any).override_reason
+  });
 
   return withAudit({
     db,
@@ -114,6 +124,14 @@ export function cancelVoucherQuery(
   if (!existing) {
     throw new Error(`Voucher with id ${id} not found`);
   }
+
+  // Period Lock Date Enforcement (Task 6.6)
+  assertVoucherNotLocked(db, {
+    voucherDate: existing.date,
+    voucherTypeId: existing.voucher_type_id,
+    voucherId: id,
+    overrideReason: reason
+  });
 
   return withAudit({
     db,

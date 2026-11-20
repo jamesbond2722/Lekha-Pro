@@ -18,7 +18,8 @@ import {
   Book, 
   Box,
   History,
-  Calendar 
+  Calendar,
+  Lock 
 } from 'lucide-react';
 
 export interface SearchOption {
@@ -34,6 +35,7 @@ export interface SearchOption {
 interface GoToBuilderParams {
   setActiveView: (view: AppView) => void;
   openVoucherModal: (type: VoucherType) => void;
+  openLockDateModal?: () => void;
   closeModal: () => void;
   ledgers: Ledger[];
   stockItems: StockItem[];
@@ -42,6 +44,7 @@ interface GoToBuilderParams {
 export function buildGoToOptions({
   setActiveView,
   openVoucherModal,
+  openLockDateModal,
   closeModal,
   ledgers,
   stockItems
@@ -194,6 +197,18 @@ export function buildGoToOptions({
       shortcut: 'Y',
       icon: Calendar,
       action: () => { setActiveView('yearEndClosing'); closeModal(); }
+    },
+    {
+      id: 'util_lockdates',
+      category: 'Utility',
+      title: 'Period Lock Dates',
+      subtitle: 'Prevent posting or editing vouchers on or before locked cutoff date',
+      shortcut: 'K',
+      icon: Lock,
+      action: () => {
+        closeModal();
+        if (openLockDateModal) openLockDateModal();
+      }
     }
   ];
 
