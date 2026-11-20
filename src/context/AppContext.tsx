@@ -62,9 +62,9 @@ export interface AppContextType {
   closeVoucherModal: () => void;
 
   isMasterModalOpen: boolean;
-  masterModalType: 'ledger' | 'stockItem';
-  masterModalCallback: ((id: string, name: string, type: 'ledger' | 'stockItem') => void) | null;
-  openMasterModal: (type: 'ledger' | 'stockItem', callback?: (id: string, name: string, type: 'ledger' | 'stockItem') => void) => void;
+  masterModalType: 'ledger' | 'stockItem' | 'group';
+  masterModalCallback: ((id: string, name: string, type: 'ledger' | 'stockItem' | 'group') => void) | null;
+  openMasterModal: (type: 'ledger' | 'stockItem' | 'group', callback?: (id: string, name: string, type: 'ledger' | 'stockItem' | 'group') => void) => void;
   closeMasterModal: () => void;
 
   isGoToModalOpen: boolean;

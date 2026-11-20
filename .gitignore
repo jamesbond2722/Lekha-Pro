@@ -15,6 +15,7 @@ LekhaPro-Source.zip
 temp_test_db/
 temp_test_reports_db/
 temp_test_icai_db/
+temp_test_enforce_db/
 
 # Logs
 npm-debug.log*

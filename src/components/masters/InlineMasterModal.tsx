@@ -2,15 +2,18 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CreateLedgerForm } from './CreateLedgerForm';
 import { CreateStockItemForm } from './CreateStockItemForm';
-import { X, Book, Box } from 'lucide-react';
+import { CreateGroupForm } from './CreateGroupForm';
+import { X, Book, Box, FolderPlus } from 'lucide-react';
 
 interface InlineMasterModalProps {
-  onSuccess?: (createdId: string, createdName: string, type: 'ledger' | 'stockItem') => void;
+  onSuccess?: (createdId: string, createdName: string, type: 'ledger' | 'stockItem' | 'group') => void;
 }
 
 export const InlineMasterModal: React.FC<InlineMasterModalProps> = ({ onSuccess }) => {
   const { isMasterModalOpen, closeMasterModal, masterModalType } = useApp();
-  const [activeTab, setActiveTab] = useState<'ledger' | 'stockItem'>(masterModalType);
+  const [activeTab, setActiveTab] = useState<'ledger' | 'stockItem' | 'group'>(
+    (masterModalType as any) || 'ledger'
+  );
 
   if (!isMasterModalOpen) return null;
 
@@ -33,8 +36,8 @@ export const InlineMasterModal: React.FC<InlineMasterModalProps> = ({ onSuccess 
               <button
                 type="button"
                 onClick={() => setActiveTab('ledger')}
-                className={`px-3 py-1 rounded text-xs font-semibold flex items-center space-x-1 ${
-                  activeTab === 'ledger' ? 'bg-[#F7B500] text-slate-950' : 'text-slate-300 hover:text-white'
+                className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center space-x-1 ${
+                  activeTab === 'ledger' ? 'bg-[#F7B500] text-slate-950 font-bold' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 <Book className="w-3 h-3" />
@@ -42,9 +45,19 @@ export const InlineMasterModal: React.FC<InlineMasterModalProps> = ({ onSuccess 
               </button>
               <button
                 type="button"
+                onClick={() => setActiveTab('group')}
+                className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center space-x-1 ${
+                  activeTab === 'group' ? 'bg-[#F7B500] text-slate-950 font-bold' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <FolderPlus className="w-3 h-3" />
+                <span>Group</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('stockItem')}
-                className={`px-3 py-1 rounded text-xs font-semibold flex items-center space-x-1 ${
-                  activeTab === 'stockItem' ? 'bg-[#F7B500] text-slate-950' : 'text-slate-300 hover:text-white'
+                className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center space-x-1 ${
+                  activeTab === 'stockItem' ? 'bg-[#F7B500] text-slate-950 font-bold' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 <Box className="w-3 h-3" />
@@ -65,12 +78,17 @@ export const InlineMasterModal: React.FC<InlineMasterModalProps> = ({ onSuccess 
         <div className="p-5 max-h-[75vh] overflow-y-auto">
           {activeTab === 'ledger' ? (
             <CreateLedgerForm 
-              onSuccess={onSuccess} 
+              onSuccess={onSuccess as any} 
               onCancel={closeMasterModal} 
+            />
+          ) : activeTab === 'group' ? (
+            <CreateGroupForm
+              onSuccess={onSuccess as any}
+              onCancel={closeMasterModal}
             />
           ) : (
             <CreateStockItemForm 
-              onSuccess={onSuccess} 
+              onSuccess={onSuccess as any} 
               onCancel={closeMasterModal} 
             />
           )}

@@ -49,6 +49,10 @@ export interface AccountGroup {
   nature: AccountingNature;
   affectsGrossProfit: boolean;
   isDefault?: boolean;
+  isSystem?: boolean;
+  isTemplate?: boolean;
+  fsLineCode?: string | null;
+  maturityClass?: string;
 }
 
 export interface Ledger {

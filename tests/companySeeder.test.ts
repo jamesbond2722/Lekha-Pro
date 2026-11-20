@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import Database from 'better-sqlite3';
@@ -10,17 +10,17 @@ import {
 
 describe('Company Seeder and Self-Check', () => {
   const testDir = path.resolve(__dirname, '../temp_test_db');
-  const propDbPath = path.join(testDir, 'test_proprietorship.lekha');
-  const partDbPath = path.join(testDir, 'test_partnership.lekha');
-  const failDbPath = path.join(testDir, 'test_fail.lekha');
+  const propDbPath = path.join(testDir, `test_proprietorship_${Date.now()}.lekha`);
+  const partDbPath = path.join(testDir, `test_partnership_${Date.now()}.lekha`);
+  const failDbPath = path.join(testDir, `test_fail_${Date.now()}.lekha`);
 
-  beforeEach(() => {
+  beforeAll(() => {
     if (!fs.existsSync(testDir)) {
       fs.mkdirSync(testDir, { recursive: true });
     }
   });
 
-  afterEach(() => {
+  afterAll(() => {
     try {
       if (fs.existsSync(testDir)) {
         fs.rmSync(testDir, { recursive: true, force: true });

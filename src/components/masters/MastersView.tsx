@@ -73,6 +73,13 @@ export const MastersView: React.FC = () => {
             <span>+ Alt+C New Ledger</span>
           </button>
           <button
+            onClick={() => openMasterModal('group' as any)}
+            className="flex items-center space-x-1 bg-[#153B60] hover:bg-[#1C4E7F] text-slate-200 px-3 py-1.5 rounded text-xs font-bold transition border border-[#2C4F76]"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>+ New Group</span>
+          </button>
+          <button
             onClick={() => openMasterModal('stockItem')}
             className="flex items-center space-x-1 bg-[#1B3A5B] hover:bg-[#254F7C] text-amber-300 px-3 py-1.5 rounded text-xs font-bold transition border border-[#2C4F76]"
           >
