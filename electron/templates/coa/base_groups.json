@@ -1,0 +1,282 @@
+[
+  {
+    "name": "Branch / Divisions",
+    "parent": null,
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.L.C.OTH",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Capital Account",
+    "parent": null,
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.L.OF.CAP",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Current Assets",
+    "parent": null,
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.A.C.OTH",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Current Liabilities",
+    "parent": null,
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.L.C.OTH",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Direct Expenses",
+    "parent": null,
+    "nature": "Expense",
+    "affectsGrossProfit": true,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "PL.IV.COGS",
+    "maturityClass": "NA"
+  },
+  {
+    "name": "Direct Incomes",
+    "parent": null,
+    "nature": "Income",
+    "affectsGrossProfit": true,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "PL.I.REV",
+    "maturityClass": "NA"
+  },
+  {
+    "name": "Fixed Assets",
+    "parent": null,
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.A.NC.PPE",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Indirect Expenses",
+    "parent": null,
+    "nature": "Expense",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "PL.IV.OTH",
+    "maturityClass": "NA"
+  },
+  {
+    "name": "Indirect Incomes",
+    "parent": null,
+    "nature": "Income",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "PL.II.OI",
+    "maturityClass": "NA"
+  },
+  {
+    "name": "Investments",
+    "parent": null,
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.A.NC.INV",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Loans (Liability)",
+    "parent": null,
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.L.NC.BOR",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Misc. Expenses (Asset)",
+    "parent": null,
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.A.NC.OTH",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Purchase Accounts",
+    "parent": null,
+    "nature": "Expense",
+    "affectsGrossProfit": true,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "PL.IV.COGS",
+    "maturityClass": "NA"
+  },
+  {
+    "name": "Sales Accounts",
+    "parent": null,
+    "nature": "Income",
+    "affectsGrossProfit": true,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "PL.I.REV",
+    "maturityClass": "NA"
+  },
+  {
+    "name": "Suspense A/c",
+    "parent": null,
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": null,
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Bank Accounts",
+    "parent": "Current Assets",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.A.C.CASH",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Bank OD A/c",
+    "parent": "Loans (Liability)",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.L.C.BOR",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Cash-in-Hand",
+    "parent": "Current Assets",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.A.C.CASH",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Deposits (Asset)",
+    "parent": "Current Assets",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.A.NC.LTLA",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Duties & Taxes",
+    "parent": "Current Liabilities",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.L.C.OTH",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Loans & Advances (Asset)",
+    "parent": "Current Assets",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.A.C.STLA",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Provisions",
+    "parent": "Current Liabilities",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.L.C.PRV",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Reserves & Surplus",
+    "parent": "Capital Account",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.L.OF.RES",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Secured Loans",
+    "parent": "Loans (Liability)",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.L.NC.BOR",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Stock-in-Hand",
+    "parent": "Current Assets",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.A.C.STK",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Sundry Creditors",
+    "parent": "Current Liabilities",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.L.C.TP.OTH",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Sundry Debtors",
+    "parent": "Current Assets",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.A.C.TR",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Unsecured Loans",
+    "parent": "Loans (Liability)",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": true,
+    "isTemplate": false,
+    "fsLineCode": "BS.L.NC.BOR",
+    "maturityClass": "NON_CURRENT"
+  }
+]

@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AccountGroupDefinition",
+  "type": "object",
+  "required": ["name", "nature", "affectsGrossProfit", "isSystem", "isTemplate"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parent": {
+      "type": ["string", "null"]
+    },
+    "nature": {
+      "type": "string",
+      "enum": ["Asset", "Liability", "Income", "Expense"]
+    },
+    "affectsGrossProfit": {
+      "type": "boolean"
+    },
+    "isSystem": {
+      "type": "boolean"
+    },
+    "isTemplate": {
+      "type": "boolean"
+    },
+    "fsLineCode": {
+      "type": ["string", "null"]
+    },
+    "maturityClass": {
+      "type": "string",
+      "enum": ["CURRENT", "NON_CURRENT", "NA"]
+    }
+  }
+}

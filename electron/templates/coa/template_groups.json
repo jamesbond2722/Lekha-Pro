@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Intangible Assets",
+    "parent": "Fixed Assets",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.A.NC.INT",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Capital Work-in-Progress",
+    "parent": "Fixed Assets",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.A.NC.CWIP",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Accumulated Depreciation",
+    "parent": "Fixed Assets",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.A.NC.PPE",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Current Investments",
+    "parent": "Investments",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.A.C.CINV",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Long-term Loans & Advances",
+    "parent": "Loans & Advances (Asset)",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.A.NC.LTLA",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Short-term Loans & Advances",
+    "parent": "Loans & Advances (Asset)",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.A.C.STLA",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Other Current Assets",
+    "parent": "Current Assets",
+    "nature": "Asset",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.A.C.OTH",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Outstanding Expenses",
+    "parent": "Current Liabilities",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.L.C.OTH",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Advances from Customers",
+    "parent": "Current Liabilities",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.L.C.OTH",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "TDS Payable",
+    "parent": "Duties & Taxes",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.L.C.OTH",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Long-term Provisions",
+    "parent": "Provisions",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.L.NC.PRV",
+    "maturityClass": "NON_CURRENT"
+  },
+  {
+    "name": "Short-term Provisions",
+    "parent": "Provisions",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.L.C.PRV",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Short-term Borrowings",
+    "parent": "Loans (Liability)",
+    "nature": "Liability",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "BS.L.C.BOR",
+    "maturityClass": "CURRENT"
+  },
+  {
+    "name": "Employee Benefit Expenses",
+    "parent": "Indirect Expenses",
+    "nature": "Expense",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "PL.IV.EMP",
+    "maturityClass": "NA"
+  },
+  {
+    "name": "Depreciation & Amortisation",
+    "parent": "Indirect Expenses",
+    "nature": "Expense",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "PL.IV.DEP",
+    "maturityClass": "NA"
+  },
+  {
+    "name": "Finance Costs",
+    "parent": "Indirect Expenses",
+    "nature": "Expense",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "PL.IV.FIN",
+    "maturityClass": "NA"
+  },
+  {
+    "name": "Selling & Distribution Expenses",
+    "parent": "Indirect Expenses",
+    "nature": "Expense",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "PL.IV.OTH",
+    "maturityClass": "NA"
+  },
+  {
+    "name": "Administrative Expenses",
+    "parent": "Indirect Expenses",
+    "nature": "Expense",
+    "affectsGrossProfit": false,
+    "isSystem": false,
+    "isTemplate": true,
+    "fsLineCode": "PL.IV.OTH",
+    "maturityClass": "NA"
+  }
+]
