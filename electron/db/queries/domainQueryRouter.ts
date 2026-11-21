@@ -60,6 +60,7 @@ import {
 } from './reportFrameworkQueries';
 import { executeVoucherDomainQuery } from './voucherDomainRouter';
 import { executeBankingDomainQuery } from './bankingDomainRouter';
+import { executeInventoryDomainQuery } from './inventoryDomainRouter';
 
 export function executeDomainQuery(db: SqliteDatabase, queryName: string, params?: any): any {
   switch (queryName) {
@@ -174,6 +175,8 @@ export function executeDomainQuery(db: SqliteDatabase, queryName: string, params
       if (vchResult !== undefined && vchResult !== null) return vchResult;
       const bankResult = executeBankingDomainQuery(db, queryName, params);
       if (bankResult !== undefined && bankResult !== null) return bankResult;
+      const invResult = executeInventoryDomainQuery(db, queryName, params);
+      if (invResult !== undefined && invResult !== null) return invResult;
       return undefined;
     }
   }
