@@ -59,6 +59,7 @@ import {
   updateScheduleLastRunQuery
 } from './reportFrameworkQueries';
 import { executeVoucherDomainQuery } from './voucherDomainRouter';
+import { executeBankingDomainQuery } from './bankingDomainRouter';
 
 export function executeDomainQuery(db: SqliteDatabase, queryName: string, params?: any): any {
   switch (queryName) {
@@ -170,7 +171,9 @@ export function executeDomainQuery(db: SqliteDatabase, queryName: string, params
 
     default: {
       const vchResult = executeVoucherDomainQuery(db, queryName, params);
-      if (vchResult !== undefined) return vchResult;
+      if (vchResult !== undefined && vchResult !== null) return vchResult;
+      const bankResult = executeBankingDomainQuery(db, queryName, params);
+      if (bankResult !== undefined && bankResult !== null) return bankResult;
       return undefined;
     }
   }
