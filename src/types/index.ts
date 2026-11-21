@@ -14,6 +14,7 @@ export type AppView =
   | 'capitalNote'
   | 'xmlMigration' 
   | 'plugins'
+  | 'features'
   | 'editLog'
   | 'yearEndClosing';
 

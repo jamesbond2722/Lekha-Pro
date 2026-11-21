@@ -86,6 +86,7 @@ export function applyIndustryToCompany(
     pan?: string;
     tan?: string;
     stateCode?: string;
+    customFeatures?: string[];
   }
 ): { success: boolean; enabledFeatures: string[] } {
   const manifest = getIndustryManifest(manifestKey, options.templatesDir);
@@ -103,7 +104,10 @@ export function applyIndustryToCompany(
     featureDefs = [];
   }
 
-  const allToEnable = resolveFeatureDependencies(manifest.features, featureDefs);
+  const baseFeatures = options.customFeatures && options.customFeatures.length > 0
+    ? options.customFeatures
+    : manifest.features;
+  const allToEnable = resolveFeatureDependencies(baseFeatures, featureDefs);
 
   const applyTx = db.transaction(() => {
     // 1. Company Profile

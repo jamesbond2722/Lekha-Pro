@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { 
   WizardData, 
   StepEntity, 
-  StepBusiness, 
   StepGstAndAddress 
 } from './wizardSteps/WizardSteps';
 import { 
@@ -10,6 +9,8 @@ import {
   StepDatesAndLevel, 
   StepReview 
 } from './wizardSteps/WizardStepsPart2';
+import { StepIndustry } from './wizardSteps/WizardStepIndustry';
+import { StepFeatures } from './wizardSteps/WizardStepFeatures';
 import { Building2, X, ChevronRight, ChevronLeft, CheckCircle2 } from 'lucide-react';
 import { getLekhaDb } from '../../services/storage';
 
@@ -28,9 +29,14 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
     companyName: '',
     tradeName: '',
     entityType: 'PROPRIETORSHIP',
+    industryKey: 'proprietor_generic',
+    accountingBasis: 'accrual',
+    selectedFeatures: ['gst', 'inventory', 'bank_reconciliation', 'tds_tcs'],
     businessType: 'TRADING',
     gstScheme: 'REGULAR',
     gstin: '',
+    pan: '',
+    tan: '',
     state: 'Maharashtra',
     stateCode: '27',
     address: '',
@@ -53,17 +59,13 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
   };
 
   const validateCurrentStep = (): boolean => {
-    if (step === 1) {
-      if (formData.entityType !== 'PROPRIETORSHIP' && formData.entityType !== 'PARTNERSHIP') {
-        setErrorMessage('Only Proprietorship and Partnership entities are supported in v1.');
-        return false;
-      }
+    if (step === 2 && !formData.industryKey) {
+      setErrorMessage('Please select an industry manifest to configure your chart of accounts.');
+      return false;
     }
-    if (step === 3) {
-      if (!formData.companyName.trim()) {
-        setErrorMessage('Company Name is required.');
-        return false;
-      }
+    if (step === 3 && !formData.companyName.trim()) {
+      setErrorMessage('Company Name is required.');
+      return false;
     }
     if (step === 4) {
       if (formData.entityType === 'PROPRIETORSHIP') {
@@ -71,7 +73,7 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
           setErrorMessage("Proprietor's name is required.");
           return false;
         }
-      } else {
+      } else if (formData.entityType === 'PARTNERSHIP' || formData.entityType === 'LLP') {
         const totalShare = formData.partners.reduce((sum, p) => sum + (Number(p.sharePercent) || 0), 0);
         if (totalShare !== 100) {
           setErrorMessage(`Total profit sharing must equal exactly 100% (currently ${totalShare}%).`);
@@ -90,7 +92,7 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
 
   const handleNext = () => {
     if (!validateCurrentStep()) return;
-    if (step < 6) {
+    if (step < 7) {
       setStep((s) => s + 1);
       setErrorMessage(null);
     } else {
@@ -124,6 +126,7 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
         gstin: formData.gstin.trim() || undefined,
         state: formData.state,
         stateCode: formData.stateCode,
+        panNumber: formData.pan.trim() || (formData.gstin && formData.gstin.length >= 12 ? formData.gstin.substring(2, 12) : undefined),
         address: formData.address.trim() || undefined,
         phone: formData.phone.trim() || undefined,
         email: formData.email.trim() || undefined,
@@ -131,6 +134,9 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
         financialYearEnd: formData.financialYearEnd,
         booksBeginningFrom: formData.booksBeginningFrom,
         entityType: formData.entityType,
+        industryKey: formData.industryKey,
+        accountingBasis: formData.accountingBasis,
+        customFeatures: formData.selectedFeatures,
         businessType: formData.businessType,
         icaiLevel: formData.icaiLevel,
         gstScheme: formData.gstScheme,
@@ -138,7 +144,7 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
         partners: formData.partners.map((p) => ({
           name: p.name.trim(),
           pan: p.pan.trim() || undefined,
-          profitShareBp: Math.round(p.sharePercent * 100), // 60% -> 6000 bp
+          profitShareBp: Math.round(p.sharePercent * 100),
           interestRateBp: Math.round(p.interestPercent * 100),
           agreedCapitalPaise: Math.round(p.capitalRupees * 100),
           remunerationTerms: p.remunerationTerms.trim() || undefined
@@ -183,7 +189,7 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
           <div className="flex items-center space-x-2">
             <Building2 className="w-5 h-5 text-[#F7B500]" />
             <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
-              New Company Setup Wizard (Step {step} of 6)
+              New Company Setup Wizard (Step {step} of 7)
             </h2>
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-white p-1">
@@ -193,15 +199,11 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
 
         {/* Stepper Progress */}
         <div className="bg-[#0B1A2C] px-5 py-2 border-b border-[#1C3E60] flex items-center justify-between text-[11px] font-mono">
-          {[1, 2, 3, 4, 5, 6].map((s) => (
+          {[1, 2, 3, 4, 5, 6, 7].map((s) => (
             <div
               key={s}
-              className={`flex items-center space-x-1.5 ${
-                s === step
-                  ? 'text-[#F7B500] font-bold'
-                  : s < step
-                  ? 'text-emerald-400 font-semibold'
-                  : 'text-slate-500'
+              className={`flex items-center space-x-1 ${
+                s === step ? 'text-[#F7B500] font-bold' : s < step ? 'text-emerald-400 font-semibold' : 'text-slate-500'
               }`}
             >
               <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
@@ -209,8 +211,8 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
               }`}>
                 {s}
               </span>
-              <span>
-                {s === 1 ? 'Entity' : s === 2 ? 'Business' : s === 3 ? 'Tax' : s === 4 ? 'Owners' : s === 5 ? 'FY' : 'Review'}
+              <span className="hidden sm:inline">
+                {s === 1 ? 'Entity' : s === 2 ? 'Industry' : s === 3 ? 'Tax' : s === 4 ? 'Owner' : s === 5 ? 'Dates' : s === 6 ? 'Modules' : 'Create'}
               </span>
             </div>
           ))}
@@ -219,17 +221,18 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
         {/* Content Body */}
         <div className="p-5 overflow-y-auto max-h-[60vh] space-y-4">
           {errorMessage && (
-            <div className="bg-rose-950/80 border border-rose-700 text-rose-200 px-3 py-2 rounded text-xs">
+            <div className="bg-rose-950/80 border border-rose-700 text-rose-200 px-3 py-2 rounded text-xs font-mono">
               {errorMessage}
             </div>
           )}
 
           {step === 1 && <StepEntity data={formData} updateData={updateData} />}
-          {step === 2 && <StepBusiness data={formData} updateData={updateData} />}
+          {step === 2 && <StepIndustry data={formData} updateData={updateData} />}
           {step === 3 && <StepGstAndAddress data={formData} updateData={updateData} />}
           {step === 4 && <StepOwnerOrPartners data={formData} updateData={updateData} />}
           {step === 5 && <StepDatesAndLevel data={formData} updateData={updateData} />}
-          {step === 6 && <StepReview data={formData} updateData={updateData} />}
+          {step === 6 && <StepFeatures data={formData} updateData={updateData} />}
+          {step === 7 && <StepReview data={formData} updateData={updateData} />}
         </div>
 
         {/* Footer Navigation */}
@@ -244,7 +247,7 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
           </button>
 
           <div className="flex items-center space-x-2">
-            {step < 6 ? (
+            {step < 7 ? (
               <button
                 type="button"
                 onClick={handleNext}

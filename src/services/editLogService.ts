@@ -76,3 +76,23 @@ export async function verifyAuditChain(): Promise<VerifyChainResult> {
   }
   return { isValid: true };
 }
+
+export async function insertEditLogEntry(entry: {
+  entity_type: string;
+  entity_id: string;
+  action: 'CREATE' | 'ALTER' | 'CANCEL' | 'DELETE' | 'RESTORE' | 'LOCK' | 'UNLOCK' | 'LOGIN' | 'PRINT' | 'EXPORT' | 'SETTING';
+  prev_snapshot?: any;
+  curr_snapshot?: any;
+  reason?: string;
+}): Promise<boolean> {
+  const win = typeof window !== 'undefined' ? (window as any) : null;
+  if (win && win.db) {
+    try {
+      const res = await win.db.query('editLog:insert', entry);
+      return res?.success === true;
+    } catch (err) {
+      console.error('Failed to insert edit log entry:', err);
+    }
+  }
+  return false;
+}

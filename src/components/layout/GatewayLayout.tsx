@@ -20,6 +20,7 @@ import { PartnersView } from '../partners/PartnersView';
 import { PartnersCapitalNote } from '../reports/PartnersCapitalNote';
 import { TallyMigrationView } from '../utilities/TallyMigrationView';
 import { PluginsView } from '../plugins/PluginsView';
+import { FeaturesView } from '../features/FeaturesView';
 import { EditLogView } from '../audit/EditLogView';
 import { YearEndClosingWizard } from '../modals/YearEndClosingWizard';
 
@@ -75,6 +76,8 @@ export const GatewayLayout: React.FC = () => {
         return <TallyMigrationView />;
       case 'plugins':
         return <PluginsView />;
+      case 'features':
+        return <FeaturesView />;
       case 'editLog':
         return <EditLogView />;
       case 'yearEndClosing':

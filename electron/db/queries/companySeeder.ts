@@ -52,6 +52,7 @@ export interface CreateCompanyOptions {
   entityType: EntityType;
   industryKey?: string;
   accountingBasis?: 'accrual' | 'cash' | 'mixed';
+  customFeatures?: string[];
   businessType: 'TRADING' | 'MANUFACTURING' | 'SERVICE' | 'RETAIL';
   icaiLevel: 'LEVEL_I' | 'LEVEL_II' | 'LEVEL_III' | 'LEVEL_IV';
   gstScheme: 'REGULAR' | 'COMPOSITION' | 'UNREGISTERED';
@@ -217,7 +218,8 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
         gstRegistered: opts.gstScheme !== 'UNREGISTERED',
         gstScheme: opts.gstScheme,
         pan: opts.panNumber,
-        stateCode: opts.stateCode
+        stateCode: opts.stateCode,
+        customFeatures: opts.customFeatures
       });
 
       // 9. Self-Check (Section 3A.4)

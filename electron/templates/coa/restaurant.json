@@ -1,0 +1,22 @@
+{
+  "entityType": "PROPRIETORSHIP",
+  "groups": [
+    { "name": "Food & Beverage Sales", "parent": "Sales Accounts", "nature": "Income", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.I.REV", "maturityClass": "NA" },
+    { "name": "Kitchen Consumption & Costs", "parent": "Purchase Accounts", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.IV.COGS", "maturityClass": "NA" },
+    { "name": "Restaurant Operational Expenses", "parent": "Direct Expenses", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.IV.COGS", "maturityClass": "NA" }
+  ],
+  "ledgers": [
+    { "name": "Profit & Loss A/c", "group": "Reserves & Surplus", "nature": "Liability", "isReserved": true },
+    { "name": "Capital A/c", "group": "Capital Account", "nature": "Liability" },
+    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
+    { "name": "Bank Account", "group": "Bank Accounts", "nature": "Asset" },
+    { "name": "Dine-in Sales (5% No ITC)", "group": "Food & Beverage Sales", "nature": "Income" },
+    { "name": "Takeaway & Delivery Sales", "group": "Food & Beverage Sales", "nature": "Income" },
+    { "name": "Kitchen Groceries & Vegetables", "group": "Kitchen Consumption & Costs", "nature": "Expense" },
+    { "name": "Dairy & Beverage Supplies", "group": "Kitchen Consumption & Costs", "nature": "Expense" },
+    { "name": "Food Packing Containers", "group": "Restaurant Operational Expenses", "nature": "Expense" },
+    { "name": "Aggregator Commissions (Swiggy/Zomato)", "group": "Indirect Expenses", "nature": "Expense" },
+    { "name": "Tips & Staff Service Pool", "group": "Indirect Expenses", "nature": "Expense" },
+    { "name": "Gas & Kitchen Fuel", "group": "Restaurant Operational Expenses", "nature": "Expense" }
+  ]
+}

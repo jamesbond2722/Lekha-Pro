@@ -1,0 +1,22 @@
+{
+  "entityType": "PROPRIETORSHIP",
+  "groups": [
+    { "name": "Freight & Cartage Income", "parent": "Direct Incomes", "nature": "Income", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.I.REV", "maturityClass": "NA" },
+    { "name": "Fleet Operating Expenses", "parent": "Direct Expenses", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.IV.COGS", "maturityClass": "NA" },
+    { "name": "Vehicle Maintenance & Spares", "parent": "Indirect Expenses", "nature": "Expense", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.IV.OTH", "maturityClass": "NA" }
+  ],
+  "ledgers": [
+    { "name": "Profit & Loss A/c", "group": "Reserves & Surplus", "nature": "Liability", "isReserved": true },
+    { "name": "Capital A/c", "group": "Capital Account", "nature": "Liability" },
+    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
+    { "name": "Bank Account", "group": "Bank Accounts", "nature": "Asset" },
+    { "name": "Freight Inward (Trucking)", "group": "Freight & Cartage Income", "nature": "Income" },
+    { "name": "Detention & Demurrage Income", "group": "Indirect Incomes", "nature": "Income" },
+    { "name": "Diesel & Fuel Purchases", "group": "Fleet Operating Expenses", "nature": "Expense" },
+    { "name": "Driver Salaries & Daily Batta", "group": "Fleet Operating Expenses", "nature": "Expense" },
+    { "name": "Lorry Hire & Subcontract Freight", "group": "Fleet Operating Expenses", "nature": "Expense" },
+    { "name": "Toll & Green Tax Expenses", "group": "Fleet Operating Expenses", "nature": "Expense" },
+    { "name": "Tyres & Retreading", "group": "Vehicle Maintenance & Spares", "nature": "Expense" },
+    { "name": "Vehicle Insurance & Fitness", "group": "Indirect Expenses", "nature": "Expense" }
+  ]
+}

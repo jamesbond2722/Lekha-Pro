@@ -2,7 +2,7 @@
   "key": "trader_wholesale",
   "label": "Wholesale Trader / B2B Distribution",
   "entity": ["PROPRIETORSHIP", "PARTNERSHIP", "PVT_LTD", "LLP"],
-  "coaPack": "coa/proprietorship.json",
+  "coaPack": "coa/trader_wholesale.json",
   "features": ["gst", "gst_einvoice", "gst_ewaybill", "inventory", "multi_godown", "tds_tcs", "bank_reconciliation"],
   "voucherTypes": ["Sales", "Purchase", "Receipt", "Payment", "Debit Note", "Credit Note", "Stock Journal", "Contra"],
   "reports": ["sales_register", "purchase_register", "stock_summary", "gstr1", "gstr3b", "party_ledger"],

@@ -1,0 +1,22 @@
+{
+  "entityType": "PROPRIETORSHIP",
+  "groups": [
+    { "name": "Raw Materials Consumed", "parent": "Purchase Accounts", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.IV.COGS", "maturityClass": "NA" },
+    { "name": "Direct Factory Costs", "parent": "Direct Expenses", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.IV.COGS", "maturityClass": "NA" },
+    { "name": "Manufactured Goods Sales", "parent": "Sales Accounts", "nature": "Income", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.I.REV", "maturityClass": "NA" }
+  ],
+  "ledgers": [
+    { "name": "Profit & Loss A/c", "group": "Reserves & Surplus", "nature": "Liability", "isReserved": true },
+    { "name": "Capital A/c", "group": "Capital Account", "nature": "Liability" },
+    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
+    { "name": "Bank Account", "group": "Bank Accounts", "nature": "Asset" },
+    { "name": "Raw Material Purchases", "group": "Raw Materials Consumed", "nature": "Expense" },
+    { "name": "Finished Goods Sales", "group": "Manufactured Goods Sales", "nature": "Income" },
+    { "name": "Scrap Sales", "group": "Indirect Incomes", "nature": "Income" },
+    { "name": "Direct Factory Wages", "group": "Direct Factory Costs", "nature": "Expense" },
+    { "name": "Power & Fuel Charges", "group": "Direct Factory Costs", "nature": "Expense" },
+    { "name": "Job Work Charges Paid", "group": "Direct Factory Costs", "nature": "Expense" },
+    { "name": "Factory Overheads", "group": "Direct Factory Costs", "nature": "Expense" },
+    { "name": "Machine Repairs & Spares", "group": "Indirect Expenses", "nature": "Expense" }
+  ]
+}

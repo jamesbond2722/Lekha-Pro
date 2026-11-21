@@ -14,6 +14,8 @@ import {
   resolveFeatureDependencies,
   getFeatureFlags,
   isFeatureEnabled,
+  requireFeature,
+  resetFeaturesToIndustryDefault,
   setFeatureFlag,
   getCompanyProfile,
   setCompanyProfile
@@ -219,6 +221,59 @@ describe('Phase 7: Industry Engine, Entity Registry, Statement Formats & Feature
       const profile = getCompanyProfile(db);
       expect(profile?.industryKey).toBe('edu_trust');
       expect(profile?.accountingBasis).toBe('cash');
+    });
+
+    it('enforces requireFeature gating guard (Task 7.7)', () => {
+      setFeatureFlag(db, 'payroll', true, 'user', templatesDir);
+      expect(() => requireFeature(db, 'payroll')).not.toThrow();
+
+      setFeatureFlag(db, 'payroll', false, 'user', templatesDir);
+      expect(() => requireFeature(db, 'payroll')).toThrow(/disabled for this company/i);
+    });
+
+    it('resets feature flags to industry defaults (Task 7.6)', () => {
+      setCompanyProfile(db, { industryKey: 'edu_trust' });
+      const res = resetFeaturesToIndustryDefault(db, templatesDir);
+
+      expect(res.success).toBe(true);
+      expect(res.enabledFeatures).toContain('student_fees');
+      expect(isFeatureEnabled(db, 'student_fees')).toBe(true);
+      expect(isFeatureEnabled(db, 'payroll')).toBe(false);
+    });
+  });
+
+  describe('Task 7.8: Curated Industry COA Packs', () => {
+    const packs = [
+      'coa/trader_wholesale.json',
+      'coa/manufacturer.json',
+      'coa/restaurant.json',
+      'coa/clinic_hospital.json',
+      'coa/real_estate_builder.json',
+      'coa/transport.json'
+    ];
+
+    packs.forEach((packPath) => {
+      it(`validates curated COA pack: ${packPath}`, () => {
+        const fullPath = path.join(templatesDir, packPath);
+        expect(fs.existsSync(fullPath)).toBe(true);
+        const data = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
+
+        expect(Array.isArray(data.groups)).toBe(true);
+        expect(Array.isArray(data.ledgers)).toBe(true);
+        expect(data.groups.length).toBeGreaterThanOrEqual(2);
+        expect(data.ledgers.length).toBeGreaterThanOrEqual(8);
+
+        for (const g of data.groups) {
+          expect(g.name).toBeTruthy();
+          expect(g.parent).toBeTruthy();
+          expect(g.nature).toBeTruthy();
+        }
+
+        for (const l of data.ledgers) {
+          expect(l.name).toBeTruthy();
+          expect(l.group).toBeTruthy();
+        }
+      });
     });
   });
 });

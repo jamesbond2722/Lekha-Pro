@@ -1,0 +1,21 @@
+{
+  "entityType": "PROPRIETORSHIP",
+  "groups": [
+    { "name": "Medical & Clinical Receipts", "parent": "Direct Incomes", "nature": "Income", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.I.REV", "maturityClass": "NA" },
+    { "name": "Medical Consumables & Lab", "parent": "Direct Expenses", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.IV.COGS", "maturityClass": "NA" },
+    { "name": "Doctor Payouts & Professional Fees", "parent": "Indirect Expenses", "nature": "Expense", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.IV.OTH", "maturityClass": "NA" }
+  ],
+  "ledgers": [
+    { "name": "Profit & Loss A/c", "group": "Reserves & Surplus", "nature": "Liability", "isReserved": true },
+    { "name": "Capital A/c", "group": "Capital Account", "nature": "Liability" },
+    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
+    { "name": "Hospital Bank A/c", "group": "Bank Accounts", "nature": "Asset" },
+    { "name": "OPD Consultation Income", "group": "Medical & Clinical Receipts", "nature": "Income" },
+    { "name": "IPD Room & Procedure Charges", "group": "Medical & Clinical Receipts", "nature": "Income" },
+    { "name": "Laboratory & Diagnostic Income", "group": "Medical & Clinical Receipts", "nature": "Income" },
+    { "name": "Pharmacy Sales", "group": "Medical & Clinical Receipts", "nature": "Income" },
+    { "name": "Medicines & Surgical Consumables", "group": "Medical Consumables & Lab", "nature": "Expense" },
+    { "name": "Visiting Doctor Payouts (194J)", "group": "Doctor Payouts & Professional Fees", "nature": "Expense" },
+    { "name": "Biomedical Waste Disposal", "group": "Indirect Expenses", "nature": "Expense" }
+  ]
+}

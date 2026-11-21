@@ -1,0 +1,21 @@
+{
+  "entityType": "PARTNERSHIP",
+  "groups": [
+    { "name": "Project Revenues", "parent": "Sales Accounts", "nature": "Income", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.I.REV", "maturityClass": "NA" },
+    { "name": "Construction & Civil Outlay", "parent": "Purchase Accounts", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.IV.COGS", "maturityClass": "NA" },
+    { "name": "Project Work-in-Progress", "parent": "Current Assets", "nature": "Asset", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "BS.A.C.STK", "maturityClass": "CURRENT" }
+  ],
+  "ledgers": [
+    { "name": "Profit & Loss A/c", "group": "Reserves & Surplus", "nature": "Liability", "isReserved": true },
+    { "name": "Capital A/c", "group": "Capital Account", "nature": "Liability" },
+    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
+    { "name": "Project Escrow Bank A/c", "group": "Bank Accounts", "nature": "Asset" },
+    { "name": "Flat Booking Invoiced", "group": "Project Revenues", "nature": "Income" },
+    { "name": "Cement & Steel Purchases", "group": "Construction & Civil Outlay", "nature": "Expense" },
+    { "name": "Civil Contractor Works", "group": "Construction & Civil Outlay", "nature": "Expense" },
+    { "name": "Architect & Sanction Fees", "group": "Indirect Expenses", "nature": "Expense" },
+    { "name": "Work-in-Progress (Projects)", "group": "Project Work-in-Progress", "nature": "Asset" },
+    { "name": "Customer Booking Advances", "group": "Current Liabilities", "nature": "Liability" },
+    { "name": "Retention Money Payable", "group": "Current Liabilities", "nature": "Liability" }
+  ]
+}

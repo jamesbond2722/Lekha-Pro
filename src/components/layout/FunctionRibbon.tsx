@@ -104,11 +104,11 @@ export const FunctionRibbon: React.FC = () => {
     {
       key: 'F11',
       label: 'Features',
-      desc: 'Plugins',
+      desc: 'Modules/Setup',
       icon: Sliders,
-      color: 'hover:bg-[#1C3E60] text-cyan-300',
-      active: activeView === 'plugins',
-      onClick: () => setActiveView('plugins')
+      color: 'hover:bg-[#1C3E60] text-[#F7B500]',
+      active: activeView === 'features',
+      onClick: () => setActiveView('features')
     },
     {
       key: 'F12',

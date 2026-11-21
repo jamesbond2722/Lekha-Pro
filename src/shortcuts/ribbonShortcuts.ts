@@ -114,10 +114,10 @@ export const RIBBON_SHORTCUTS: ShortcutDef[] = [
   },
   {
     id: 'f11_features',
-    action: 'open_plugins',
+    action: 'open_features',
     keyCombo: 'F11',
-    label: 'Features / Plugins',
-    description: 'Thermal POS, WhatsApp Share, Custom Billing Columns',
+    label: 'Features (F11)',
+    description: 'Company features, modules, and statutory setup',
     category: 'FunctionRibbon',
     scope: 'global',
     key: 'F11',

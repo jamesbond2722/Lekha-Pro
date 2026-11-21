@@ -35,8 +35,11 @@ import {
   setFeatureFlagQuery,
   setMultipleFeatureFlagsQuery,
   getCompanyProfileQuery,
-  setCompanyProfileQuery
+  setCompanyProfileQuery,
+  getFeatureDefinitionsQuery,
+  resetFeaturesToIndustryQuery
 } from './featureQueries';
+import { loadIndustryManifests } from '../../engine/industryEngine';
 
 export function executeDomainQuery(db: SqliteDatabase, queryName: string, params?: any): any {
   switch (queryName) {
@@ -99,6 +102,12 @@ export function executeDomainQuery(db: SqliteDatabase, queryName: string, params
       return setFeatureFlagQuery(db, params);
     case 'feature:setMultiple':
       return setMultipleFeatureFlagsQuery(db, params);
+    case 'feature:getDefinitions':
+      return getFeatureDefinitionsQuery();
+    case 'feature:resetToIndustry':
+      return resetFeaturesToIndustryQuery(db);
+    case 'industry:getAll':
+      return loadIndustryManifests();
     case 'profile:get':
       return getCompanyProfileQuery(db);
     case 'profile:set':

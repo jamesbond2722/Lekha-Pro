@@ -2,7 +2,7 @@
   "key": "manufacturer",
   "label": "Manufacturing & Factory Production",
   "entity": ["PVT_LTD", "PARTNERSHIP", "LLP", "PROPRIETORSHIP"],
-  "coaPack": "coa/proprietorship.json",
+  "coaPack": "coa/manufacturer.json",
   "features": ["gst", "gst_einvoice", "gst_ewaybill", "inventory", "manufacturing", "job_work", "multi_godown", "tds_tcs", "fixed_assets"],
   "voucherTypes": ["Sales", "Purchase", "Manufacturing Journal", "Job Work Order", "Job Work Delivery", "Stock Journal"],
   "reports": ["production_costing", "scrap_register", "stock_summary", "manufacturing_pl"],

@@ -2,7 +2,7 @@
   "key": "clinic_hospital",
   "label": "Clinic / Hospital / Healthcare Diagnostic",
   "entity": ["PROPRIETORSHIP", "PARTNERSHIP", "PVT_LTD", "LLP"],
-  "coaPack": "coa/proprietorship.json",
+  "coaPack": "coa/clinic_hospital.json",
   "features": ["inventory", "batch_expiry", "tds_tcs", "cost_centres", "fixed_assets"],
   "voucherTypes": ["Sales", "Receipt", "Payment", "Journal", "Purchase"],
   "reports": ["doctor_payout_tds", "opd_ipd_collection", "pharmacy_sales", "batch_expiry_report"],

@@ -94,6 +94,49 @@ export function isFeatureEnabled(db: SqliteDatabase, featureKey: string): boolea
   return row ? row.enabled === 1 : false;
 }
 
+export function requireFeature(db: SqliteDatabase, featureKey: string): void {
+  if (!isFeatureEnabled(db, featureKey)) {
+    throw new Error(`Feature "${featureKey}" is disabled for this company. Enable it under Features (F11) to proceed.`);
+  }
+}
+
+export function resetFeaturesToIndustryDefault(
+  db: SqliteDatabase,
+  templatesDir?: string
+): { success: boolean; enabledFeatures: string[] } {
+  const profile = getCompanyProfile(db);
+  if (!profile || !profile.industryKey) {
+    throw new Error('No company profile or industry key found to reset features.');
+  }
+  const baseDir = templatesDir || path.resolve(__dirname, '../templates');
+  const manifestPath = path.join(baseDir, 'industries', `${profile.industryKey}.json`);
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error(`Industry manifest not found for reset: ${profile.industryKey}`);
+  }
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const defs = loadFeatureDefinitions(templatesDir);
+  const toEnable = resolveFeatureDependencies(manifest.features, defs);
+  const now = new Date().toISOString();
+
+  const tx = db.transaction(() => {
+    db.prepare('UPDATE feature_flags SET enabled = 0, updated_at = ?').run(now);
+    const insertFlag = db.prepare(`
+      INSERT INTO feature_flags (key, enabled, source, updated_at)
+      VALUES (?, 1, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET
+        enabled = 1,
+        source = excluded.source,
+        updated_at = excluded.updated_at
+    `);
+    for (const key of toEnable) {
+      const isDirect = manifest.features.includes(key);
+      insertFlag.run(key, isDirect ? 'industry' : 'dependency', now);
+    }
+  });
+  tx();
+  return { success: true, enabledFeatures: toEnable };
+}
+
 export function setFeatureFlag(
   db: SqliteDatabase,
   featureKey: string,

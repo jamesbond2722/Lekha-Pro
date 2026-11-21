@@ -57,8 +57,9 @@ export const KeyboardManager: React.FC = () => {
     open_journal: () => openVoucherModal('Journal'),
     open_sales: () => openVoucherModal('Sales'),
     open_purchase: () => openVoucherModal('Purchase'),
+    open_features: () => setActiveView('features'),
     open_plugins: () => setActiveView('plugins'),
-    configure: () => setActiveView('plugins'),
+    configure: () => setActiveView('features'),
 
     // Voucher mode toggle
     toggle_voucher_mode: () => setIsVisualMode(!isVisualMode),

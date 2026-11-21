@@ -13,7 +13,8 @@ export const VIEW_TITLE_MAP: Record<AppView, string> = {
   partners: 'Partners',
   capitalNote: "Partners' Capital Note",
   xmlMigration: 'Tally XML',
-  plugins: 'Plugins (F11)',
+  plugins: 'Plugins',
+  features: 'Features (F11)',
   vouchers: 'Vouchers',
   editLog: 'Audit Trail',
   yearEndClosing: 'Year-End Closing'

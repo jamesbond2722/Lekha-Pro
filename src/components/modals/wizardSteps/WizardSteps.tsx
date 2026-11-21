@@ -10,13 +10,32 @@ export interface WizardPartner {
   remunerationTerms: string;
 }
 
+export type WizardEntityType =
+  | 'PROPRIETORSHIP'
+  | 'PARTNERSHIP'
+  | 'LLP'
+  | 'HUF'
+  | 'INDIVIDUAL_PROFESSIONAL'
+  | 'CHARITABLE_TRUST'
+  | 'EDU_TRUST'
+  | 'SECTION_8'
+  | 'COOP_SOCIETY'
+  | 'HOUSING_SOCIETY'
+  | 'PVT_LTD'
+  | 'AOP_BOI';
+
 export interface WizardData {
   companyName: string;
   tradeName: string;
-  entityType: 'PROPRIETORSHIP' | 'PARTNERSHIP' | 'LLP' | 'HUF_AOP' | 'COMPANY' | 'TRUST';
+  entityType: WizardEntityType;
+  industryKey: string;
+  accountingBasis: 'accrual' | 'cash' | 'mixed';
+  selectedFeatures: string[];
   businessType: 'TRADING' | 'MANUFACTURING' | 'SERVICE' | 'RETAIL';
   gstScheme: 'REGULAR' | 'COMPOSITION' | 'UNREGISTERED';
   gstin: string;
+  pan: string;
+  tan: string;
   state: string;
   stateCode: string;
   address: string;
@@ -37,41 +56,40 @@ interface StepProps {
 
 export const StepEntity: React.FC<StepProps> = ({ data, updateData }) => {
   const entities = [
-    { type: 'PROPRIETORSHIP', label: 'Proprietorship', available: true, desc: 'Single owner, sole proprietor accounts with ICAI vertical reporting' },
-    { type: 'PARTNERSHIP', label: 'Partnership Firm', available: true, desc: 'Two or more partners with capital note grid and profit sharing' },
-    { type: 'LLP', label: 'Limited Liability Partnership', available: false, desc: 'ICAI LLP Guidance Note format (Coming soon)' },
-    { type: 'HUF_AOP', label: 'HUF / AOP / BOI', available: false, desc: 'Members Fund structure (Coming soon)' },
-    { type: 'COMPANY', label: 'Company (Pvt / Public Ltd)', available: false, desc: 'Schedule III Companies Act format (Coming soon)' },
-    { type: 'TRUST', label: 'Trust / Society / NGO', available: false, desc: 'Corpus fund and fund-based accounting (Coming soon)' }
+    { type: 'PROPRIETORSHIP', label: 'Proprietorship', available: true, desc: 'Single owner business with ICAI reporting' },
+    { type: 'PARTNERSHIP', label: 'Partnership Firm', available: true, desc: 'Two or more partners with capital note & profit sharing' },
+    { type: 'LLP', label: 'LLP (Limited Liability Partnership)', available: true, desc: 'Partners contribution & ICAI LLP formats' },
+    { type: 'HUF', label: 'Hindu Undivided Family (HUF)', available: true, desc: 'Karta capital & Coparceners drawings accounts' },
+    { type: 'INDIVIDUAL_PROFESSIONAL', label: 'Individual Professional', available: true, desc: 'Doctors, Lawyers, CAs, Consultants' },
+    { type: 'CHARITABLE_TRUST', label: 'Charitable Trust / NGO', available: true, desc: 'Corpus fund, 80G donations & I&E accounts' },
+    { type: 'EDU_TRUST', label: 'Educational Trust / School', available: true, desc: 'Student fees, DCB & Institutional funds' },
+    { type: 'SECTION_8', label: 'Section 8 Company', available: true, desc: 'Non-profit corporate entity & project grants' },
+    { type: 'COOP_SOCIETY', label: 'Co-operative Society', available: true, desc: 'Members capital, reserve fund & statutory audits' },
+    { type: 'HOUSING_SOCIETY', label: 'Housing Society / RWA', available: true, desc: 'Maintenance billing, sinking fund & member dues' },
+    { type: 'PVT_LTD', label: 'Private Limited Company', available: true, desc: 'Share capital, directors & Schedule III accounts' },
+    { type: 'AOP_BOI', label: 'AOP / BOI', available: true, desc: 'Association of Persons / Body of Individuals' }
   ];
 
   return (
     <div className="space-y-3">
       <div className="text-xs font-mono text-amber-300 font-bold uppercase mb-2">Step 1: Select Type of Entity</div>
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
         {entities.map((e) => (
           <button
             key={e.type}
             type="button"
             disabled={!e.available}
             onClick={() => updateData({ entityType: e.type as any })}
-            className={`p-3 text-left rounded-lg border transition ${
+            className={`p-2.5 text-left rounded-lg border transition ${
               data.entityType === e.type
                 ? 'bg-[#183C66] border-[#F7B500] text-white shadow-md'
-                : e.available
-                ? 'bg-[#0B1A2C] border-[#1C3E60] hover:border-[#2C4F76] text-slate-200'
-                : 'bg-[#071320] border-slate-800 text-slate-500 cursor-not-allowed opacity-60'
+                : 'bg-[#0B1A2C] border-[#1C3E60] hover:border-[#2C4F76] text-slate-200'
             }`}
           >
             <div className="flex items-center justify-between mb-1">
-              <span className="font-bold text-sm">{e.label}</span>
-              {!e.available && (
-                <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-slate-800 text-amber-400">
-                  Coming Soon
-                </span>
-              )}
+              <span className="font-bold text-xs">{e.label}</span>
             </div>
-            <p className="text-[11px] leading-tight text-slate-400">{e.desc}</p>
+            <p className="text-[10px] leading-tight text-slate-400">{e.desc}</p>
           </button>
         ))}
       </div>

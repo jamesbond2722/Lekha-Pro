@@ -6,9 +6,20 @@ import {
   getCompanyProfile,
   setCompanyProfile,
   isFeatureEnabled,
+  loadFeatureDefinitions,
+  resetFeaturesToIndustryDefault,
   FeatureFlagRecord,
+  FeatureDefinition,
   CompanyProfile
 } from '../../engine/featureFlags';
+
+export function getFeatureDefinitionsQuery(): FeatureDefinition[] {
+  return loadFeatureDefinitions();
+}
+
+export function resetFeaturesToIndustryQuery(db: SqliteDatabase): { success: boolean; enabledFeatures: string[] } {
+  return resetFeaturesToIndustryDefault(db);
+}
 
 export function getFeatureFlagsQuery(db: SqliteDatabase): Record<string, FeatureFlagRecord> {
   return getFeatureFlags(db);

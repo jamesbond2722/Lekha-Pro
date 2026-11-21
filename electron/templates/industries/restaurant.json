@@ -2,7 +2,7 @@
   "key": "restaurant",
   "label": "Restaurant / Café / F&B",
   "entity": ["PROPRIETORSHIP", "PARTNERSHIP", "PVT_LTD"],
-  "coaPack": "coa/proprietorship.json",
+  "coaPack": "coa/restaurant.json",
   "features": ["gst", "inventory", "pos_billing", "cost_centres"],
   "voucherTypes": ["POS Invoice", "Sales", "Purchase", "Payment", "Receipt", "Stock Journal"],
   "reports": ["daily_food_sales", "kitchen_consumption", "aggregator_settlement", "gst_summary"],

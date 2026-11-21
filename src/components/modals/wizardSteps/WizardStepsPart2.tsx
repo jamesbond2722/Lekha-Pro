@@ -210,12 +210,12 @@ export const StepReview: React.FC<StepProps> = ({ data }) => {
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2 text-slate-300">
-          <div><span className="text-slate-400">Business:</span> {data.businessType}</div>
-          <div><span className="text-slate-400">GST Scheme:</span> {data.gstScheme}</div>
+          <div><span className="text-slate-400">Industry:</span> {data.industryKey}</div>
+          <div><span className="text-slate-400">Basis:</span> {data.accountingBasis}</div>
           <div><span className="text-slate-400">State:</span> {data.state} ({data.stateCode})</div>
           <div><span className="text-slate-400">GSTIN:</span> {data.gstin || 'None'}</div>
           <div><span className="text-slate-400">Financial Year:</span> {data.financialYearStart} to {data.financialYearEnd}</div>
-          <div><span className="text-slate-400">ICAI Level:</span> {data.icaiLevel}</div>
+          <div><span className="text-slate-400">Modules:</span> {data.selectedFeatures.length} enabled</div>
         </div>
         {data.entityType === 'PROPRIETORSHIP' ? (
           <div className="pt-2 border-t border-[#1C3E60] text-slate-300">
