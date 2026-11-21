@@ -1,3 +1,10 @@
+/**
+ * LekhaPro: SQLite Migration Runner with Safe Auto-Backup & Integrity Verification
+ * Task 14.3: Auto-backups existing company file before migration, runs integrity check,
+ * and rolls back if migration or integrity check fails.
+ * Rule: Strictly < 300 lines.
+ */
+
 import * as fs from 'fs';
 import * as path from 'path';
 import type { SqliteDatabase } from './types';
@@ -31,44 +38,64 @@ export function runMigrations(
     .sort();
 
   const appliedFiles: string[] = [];
+  let lastBackupPath: string | null = null;
 
-  for (const file of files) {
-    const match = file.match(/^(\d{3})_/);
-    if (!match) continue;
+  try {
+    for (const file of files) {
+      const match = file.match(/^(\d{3})_/);
+      if (!match) continue;
 
-    const migrationNumber = parseInt(match[1], 10);
+      const migrationNumber = parseInt(match[1], 10);
 
-    if (migrationNumber > currentVersion) {
-      // Auto-backup file before running any migration (if the file is on disk and has existing data)
-      if (fs.existsSync(dbFilePath) && currentVersion > 0) {
-        const backupPath = `${dbFilePath}.bak_v${currentVersion}`;
-        try {
-          fs.copyFileSync(dbFilePath, backupPath);
-        } catch (backupErr) {
-          console.warn(`Could not create auto-backup at ${backupPath}:`, backupErr);
+      if (migrationNumber > currentVersion) {
+        // Auto-backup file before running any migration (if file is on disk and has existing data)
+        if (fs.existsSync(dbFilePath) && currentVersion > 0) {
+          const backupPath = `${dbFilePath}.bak_v${currentVersion}`;
+          try {
+            fs.copyFileSync(dbFilePath, backupPath);
+            lastBackupPath = backupPath;
+          } catch (backupErr) {
+            console.warn(`Could not create auto-backup at ${backupPath}:`, backupErr);
+          }
         }
+
+        const filePath = path.join(dir, file);
+        const sql = fs.readFileSync(filePath, 'utf-8');
+
+        // Execute migration inside a transaction
+        const runTransaction = db.transaction(() => {
+          db.exec(sql);
+          db.exec(`PRAGMA user_version = ${migrationNumber};`);
+        });
+
+        runTransaction();
+
+        currentVersion = migrationNumber;
+        appliedFiles.push(file);
       }
-
-      const filePath = path.join(dir, file);
-      const sql = fs.readFileSync(filePath, 'utf-8');
-
-      // Execute migration inside a transaction
-      const runTransaction = db.transaction(() => {
-        db.exec(sql);
-        db.exec(`PRAGMA user_version = ${migrationNumber};`);
-      });
-
-      runTransaction();
-
-      currentVersion = migrationNumber;
-      appliedFiles.push(file);
     }
-  }
 
-  return {
-    appliedCount: appliedFiles.length,
-    initialVersion,
-    finalVersion: currentVersion,
-    appliedFiles
-  };
+    // Run post-migration integrity check
+    const chk = db.prepare('PRAGMA integrity_check').get() as { integrity_check: string };
+    if (chk && chk.integrity_check !== 'ok') {
+      throw new Error(`Database integrity check failed after migration: ${chk.integrity_check}`);
+    }
+
+    return {
+      appliedCount: appliedFiles.length,
+      initialVersion,
+      finalVersion: currentVersion,
+      appliedFiles
+    };
+  } catch (err: any) {
+    // If migration failed and we created a safety backup, restore the copy
+    if (lastBackupPath && fs.existsSync(lastBackupPath) && fs.existsSync(dbFilePath)) {
+      try {
+        fs.copyFileSync(lastBackupPath, dbFilePath);
+      } catch (restoreErr) {
+        console.error('Failed to auto-restore safety backup:', restoreErr);
+      }
+    }
+    throw new Error(`Database migration failed: ${err.message}. Safety copy preserved at ${lastBackupPath || 'N/A'}`);
+  }
 }

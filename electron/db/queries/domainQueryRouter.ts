@@ -63,6 +63,7 @@ import { executeBankingDomainQuery } from './bankingDomainRouter';
 import { executeInventoryDomainQuery } from './inventoryDomainRouter';
 import { executeGstDomainQuery } from './gstDomainRouter';
 import { executeTaxDomainQuery } from './taxDomainRouter';
+import { executeBackupDomainQuery } from './backupDomainRouter';
 
 export function executeDomainQuery(db: SqliteDatabase, queryName: string, params?: any): any {
   switch (queryName) {
@@ -183,6 +184,8 @@ export function executeDomainQuery(db: SqliteDatabase, queryName: string, params
       if (gstResult !== undefined && gstResult !== null) return gstResult;
       const taxResult = executeTaxDomainQuery(db, queryName, params);
       if (taxResult !== undefined && taxResult !== null) return taxResult;
+      const backupResult = executeBackupDomainQuery(db, queryName, params);
+      if (backupResult !== undefined && backupResult !== null) return backupResult;
       return undefined;
     }
   }

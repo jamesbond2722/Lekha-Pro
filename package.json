@@ -53,7 +53,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "LekhaPro"
+      "shortcutName": "LekhaPro",
+      "uninstallDisplayName": "LekhaPro",
+      "deleteAppDataOnUninstall": false
     }
   }
 }
