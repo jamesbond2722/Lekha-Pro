@@ -23,6 +23,7 @@ import { PluginsView } from '../plugins/PluginsView';
 import { FeaturesView } from '../features/FeaturesView';
 import { EditLogView } from '../audit/EditLogView';
 import { YearEndClosingWizard } from '../modals/YearEndClosingWizard';
+import { UniversalReportView } from '../reports/UniversalReportView';
 
 // Modals
 import { InlineMasterModal } from '../masters/InlineMasterModal';
@@ -82,6 +83,8 @@ export const GatewayLayout: React.FC = () => {
         return <EditLogView />;
       case 'yearEndClosing':
         return <YearEndClosingWizard />;
+      case 'universalReport':
+        return <UniversalReportView />;
       default:
         return <DashboardView />;
     }

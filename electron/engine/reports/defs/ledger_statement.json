@@ -1,0 +1,25 @@
+{
+  "id": "ledger_statement",
+  "title": "Ledger Account Statement",
+  "category": "accounting",
+  "source": "ledger_statement",
+  "params": ["ledgerId", "fromDate", "toDate"],
+  "columns": [
+    { "key": "date", "label": "Date", "type": "date", "align": "left", "width": 100 },
+    { "key": "voucherNumber", "label": "Vch No", "type": "text", "align": "left", "width": 110 },
+    { "key": "voucherType", "label": "Vch Type", "type": "text", "align": "left", "width": 110 },
+    { "key": "particulars", "label": "Particulars", "type": "text", "align": "left", "width": 250 },
+    { "key": "debitPaise", "label": "Debit (₹)", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "creditPaise", "label": "Credit (₹)", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "runningBalancePaise", "label": "Running Balance (₹)", "type": "money", "align": "right", "width": 150 }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "date", "direction": "asc" },
+  "drilldown": {
+    "targetReport": "voucher",
+    "paramsMap": { "voucherId": "id" }
+  },
+  "filters": ["dateRange", "amountRange"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_ledger"
+}

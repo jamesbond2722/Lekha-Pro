@@ -1,0 +1,24 @@
+{
+  "id": "payables_ageing",
+  "title": "Bills Payable & Ageing Analysis",
+  "category": "accounting",
+  "source": "payables_ageing",
+  "params": ["asOnDate", "partyId"],
+  "columns": [
+    { "key": "partyName", "label": "Vendor / Creditor", "type": "text", "align": "left", "width": 240 },
+    { "key": "currentPaise", "label": "Current (0-30 d)", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "days31To60Paise", "label": "31-60 Days", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "days61To90Paise", "label": "61-90 Days", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "days90PlusPaise", "label": "> 90 Days", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "totalOutstandingPaise", "label": "Total Due (₹)", "type": "money", "align": "right", "width": 140, "total": true }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "totalOutstandingPaise", "direction": "desc" },
+  "drilldown": {
+    "targetReport": "ledger_statement",
+    "paramsMap": { "ledgerId": "partyId", "ledgerName": "partyName" }
+  },
+  "filters": ["asOnDate", "party"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_ageing"
+}

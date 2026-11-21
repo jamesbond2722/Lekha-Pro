@@ -1,0 +1,25 @@
+{
+  "id": "cash_book",
+  "title": "Cash Book",
+  "category": "registers",
+  "source": "cash_book",
+  "params": ["fromDate", "toDate"],
+  "columns": [
+    { "key": "date", "label": "Date", "type": "date", "align": "left", "width": 100 },
+    { "key": "voucherNumber", "label": "Vch No", "type": "text", "align": "left", "width": 110 },
+    { "key": "voucherType", "label": "Vch Type", "type": "text", "align": "left", "width": 110 },
+    { "key": "particulars", "label": "Particulars", "type": "text", "align": "left", "width": 250 },
+    { "key": "debitPaise", "label": "Debit / Receipt (₹)", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "creditPaise", "label": "Credit / Payment (₹)", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "runningBalancePaise", "label": "Closing Balance (₹)", "type": "money", "align": "right", "width": 140 }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "date", "direction": "asc" },
+  "drilldown": {
+    "targetReport": "voucher",
+    "paramsMap": { "voucherId": "id" }
+  },
+  "filters": ["dateRange", "amountRange"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_register"
+}

@@ -40,6 +40,24 @@ import {
   resetFeaturesToIndustryQuery
 } from './featureQueries';
 import { loadIndustryManifests } from '../../engine/industryEngine';
+import {
+  loadAllReportDefinitions,
+  getReportDefinition,
+  executeReport
+} from '../../engine/reports';
+import {
+  saveReportViewQuery,
+  getReportViewsQuery,
+  deleteReportViewQuery,
+  savePrintTemplateQuery,
+  getPrintTemplatesQuery,
+  getPrintTemplateByIdQuery,
+  deletePrintTemplateQuery,
+  saveReportScheduleQuery,
+  getReportSchedulesQuery,
+  deleteReportScheduleQuery,
+  updateScheduleLastRunQuery
+} from './reportFrameworkQueries';
 
 export function executeDomainQuery(db: SqliteDatabase, queryName: string, params?: any): any {
   switch (queryName) {
@@ -112,6 +130,42 @@ export function executeDomainQuery(db: SqliteDatabase, queryName: string, params
       return getCompanyProfileQuery(db);
     case 'profile:set':
       return setCompanyProfileQuery(db, params);
+
+    // Universal Report Framework (Phase 8)
+    case 'report:getDefs':
+      return loadAllReportDefinitions();
+    case 'report:getDef':
+      return getReportDefinition(params?.id);
+    case 'report:execute':
+      return executeReport(db, params?.reportId, params?.params);
+
+    // Saved Views
+    case 'reportView:save':
+      return saveReportViewQuery(db, params);
+    case 'reportView:get':
+      return getReportViewsQuery(db, params?.reportId);
+    case 'reportView:delete':
+      return deleteReportViewQuery(db, params?.viewId);
+
+    // Print Templates
+    case 'printTemplate:save':
+      return savePrintTemplateQuery(db, params);
+    case 'printTemplate:get':
+      return getPrintTemplatesQuery(db, params?.docType);
+    case 'printTemplate:getById':
+      return getPrintTemplateByIdQuery(db, params?.id);
+    case 'printTemplate:delete':
+      return deletePrintTemplateQuery(db, params?.id);
+
+    // Report Schedules
+    case 'reportSchedule:save':
+      return saveReportScheduleQuery(db, params);
+    case 'reportSchedule:getAll':
+      return getReportSchedulesQuery(db);
+    case 'reportSchedule:delete':
+      return deleteReportScheduleQuery(db, params?.id);
+    case 'reportSchedule:updateLastRun':
+      return updateScheduleLastRunQuery(db, params?.id, params?.lastRunAt);
 
     default:
       return undefined;

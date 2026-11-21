@@ -8,6 +8,7 @@ export const GoToModal: React.FC = () => {
     isGoToModalOpen, 
     setIsGoToModalOpen, 
     setActiveView, 
+    openTab,
     openVoucherModal, 
     ledgers, 
     stockItems,
@@ -32,6 +33,7 @@ export const GoToModal: React.FC = () => {
 
   const { baseOptions, allOptions } = buildGoToOptions({
     setActiveView,
+    openTab,
     openVoucherModal,
     openLockDateModal: () => setIsLockDateModalOpen(true),
     closeModal,

@@ -1,0 +1,26 @@
+{
+  "id": "bank_book",
+  "title": "Bank Book",
+  "category": "registers",
+  "source": "bank_book",
+  "params": ["fromDate", "toDate", "bankLedgerId"],
+  "columns": [
+    { "key": "date", "label": "Date", "type": "date", "align": "left", "width": 100 },
+    { "key": "voucherNumber", "label": "Vch No", "type": "text", "align": "left", "width": 110 },
+    { "key": "voucherType", "label": "Vch Type", "type": "text", "align": "left", "width": 110 },
+    { "key": "particulars", "label": "Particulars", "type": "text", "align": "left", "width": 240 },
+    { "key": "chequeNumber", "label": "Chq/Ref No", "type": "text", "align": "left", "width": 110 },
+    { "key": "debitPaise", "label": "Deposit (₹)", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "creditPaise", "label": "Withdrawal (₹)", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "runningBalancePaise", "label": "Balance (₹)", "type": "money", "align": "right", "width": 140 }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "date", "direction": "asc" },
+  "drilldown": {
+    "targetReport": "voucher",
+    "paramsMap": { "voucherId": "id" }
+  },
+  "filters": ["dateRange", "bankLedger", "amountRange"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_register"
+}

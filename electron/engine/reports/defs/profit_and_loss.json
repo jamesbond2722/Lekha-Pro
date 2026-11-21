@@ -1,0 +1,21 @@
+{
+  "id": "profit_and_loss",
+  "title": "Profit and Loss A/c",
+  "category": "financial",
+  "source": "profit_and_loss",
+  "params": ["fromDate", "toDate"],
+  "columns": [
+    { "key": "section", "label": "Section", "type": "text", "align": "left", "width": 160 },
+    { "key": "particulars", "label": "Particulars", "type": "text", "align": "left", "width": 300 },
+    { "key": "amountPaise", "label": "Amount (₹)", "type": "money", "align": "right", "width": 160, "total": true }
+  ],
+  "groupBy": ["section"],
+  "defaultSort": { "column": "section", "direction": "asc" },
+  "drilldown": {
+    "targetReport": "group_summary",
+    "paramsMap": { "groupName": "particulars" }
+  },
+  "filters": ["dateRange"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_pnl"
+}

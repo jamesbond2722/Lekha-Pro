@@ -17,7 +17,8 @@ export const VIEW_TITLE_MAP: Record<AppView, string> = {
   features: 'Features (F11)',
   vouchers: 'Vouchers',
   editLog: 'Audit Trail',
-  yearEndClosing: 'Year-End Closing'
+  yearEndClosing: 'Year-End Closing',
+  universalReport: 'Report'
 };
 
 const INITIAL_TABS: WorkspaceTab[] = [
@@ -38,26 +39,34 @@ export function useWorkspaceTabs() {
   const activeTab = tabs.find((t) => t.id === activeTabId) || tabs[0] || INITIAL_TABS[0];
   const activeView: AppView = activeTab.view;
 
-  const openTab = (view: AppView, customTitle?: string) => {
+  const openTab = (view: AppView, customTitle?: string, metadata?: any) => {
     if (view === 'dashboard') {
       setActiveTabId('home');
       setTabHistory((prev) => [...prev.filter((id) => id !== 'home'), 'home']);
       return;
     }
 
-    const existing = tabs.find((t) => t.view === view);
+    const tabKey = metadata?.reportId ? `${view}_${metadata.reportId}` : view;
+    const existing = tabs.find((t) => t.id === `tab_${tabKey}` || (t.view === view && view !== 'universalReport'));
     if (existing) {
+      if (metadata) {
+        existing.metadata = metadata;
+      }
+      if (customTitle) {
+        existing.title = customTitle;
+      }
       setActiveTabId(existing.id);
       setTabHistory((prev) => [...prev.filter((id) => id !== existing.id), existing.id]);
       return;
     }
 
-    const newTabId = `tab_${view}`;
+    const newTabId = `tab_${tabKey}`;
     const newTab: WorkspaceTab = {
       id: newTabId,
       title: customTitle || VIEW_TITLE_MAP[view] || view,
       view,
-      closable: true
+      closable: true,
+      metadata
     };
 
     setTabs((prev) => [...prev, newTab]);

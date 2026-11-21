@@ -1,0 +1,23 @@
+{
+  "id": "group_summary",
+  "title": "Group Summary",
+  "category": "accounting",
+  "source": "group_summary",
+  "params": ["groupId", "groupName", "fromDate", "toDate"],
+  "columns": [
+    { "key": "name", "label": "Particulars (Ledger / Group)", "type": "text", "align": "left", "width": 280 },
+    { "key": "openingPaise", "label": "Opening Balance (₹)", "type": "money", "align": "right", "width": 140 },
+    { "key": "debitPaise", "label": "Debit Movement", "type": "money", "align": "right", "width": 140, "total": true },
+    { "key": "creditPaise", "label": "Credit Movement", "type": "money", "align": "right", "width": 140, "total": true },
+    { "key": "closingPaise", "label": "Closing Balance (₹)", "type": "money", "align": "right", "width": 150, "total": true }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "name", "direction": "asc" },
+  "drilldown": {
+    "targetReport": "ledger_statement",
+    "paramsMap": { "ledgerId": "id", "ledgerName": "name" }
+  },
+  "filters": ["dateRange", "search"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_group_summary"
+}

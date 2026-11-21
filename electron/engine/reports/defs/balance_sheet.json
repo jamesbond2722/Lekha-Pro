@@ -1,0 +1,21 @@
+{
+  "id": "balance_sheet",
+  "title": "Balance Sheet",
+  "category": "financial",
+  "source": "balance_sheet",
+  "params": ["asOnDate"],
+  "columns": [
+    { "key": "side", "label": "Side", "type": "text", "align": "left", "width": 140 },
+    { "key": "groupName", "label": "Capital & Liabilities / Assets", "type": "text", "align": "left", "width": 320 },
+    { "key": "amountPaise", "label": "Amount (₹)", "type": "money", "align": "right", "width": 160, "total": true }
+  ],
+  "groupBy": ["side"],
+  "defaultSort": { "column": "side", "direction": "desc" },
+  "drilldown": {
+    "targetReport": "group_summary",
+    "paramsMap": { "groupName": "groupName" }
+  },
+  "filters": ["dateRange"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_balance_sheet"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "trial_balance",
+  "title": "Trial Balance",
+  "category": "financial",
+  "source": "trial_balance",
+  "params": ["upToDate", "isDetailed"],
+  "columns": [
+    { "key": "ledgerName", "label": "Particulars", "type": "text", "align": "left", "width": 260 },
+    { "key": "groupName", "label": "Under Group", "type": "text", "align": "left", "width": 180 },
+    { "key": "openingPaise", "label": "Opening (₹)", "type": "money", "align": "right", "width": 120 },
+    { "key": "openingType", "label": "Dr/Cr", "type": "badge", "align": "center", "width": 60 },
+    { "key": "debitPaise", "label": "Debit Movement", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "creditPaise", "label": "Credit Movement", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "closingDrPaise", "label": "Closing Dr (₹)", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "closingCrPaise", "label": "Closing Cr (₹)", "type": "money", "align": "right", "width": 130, "total": true }
+  ],
+  "groupBy": ["groupName"],
+  "defaultSort": { "column": "ledgerName", "direction": "asc" },
+  "drilldown": {
+    "targetReport": "ledger_statement",
+    "paramsMap": { "ledgerId": "ledgerId", "ledgerName": "ledgerName" }
+  },
+  "filters": ["dateRange", "group", "search"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_financial"
+}

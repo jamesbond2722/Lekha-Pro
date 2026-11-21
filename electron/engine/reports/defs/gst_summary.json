@@ -1,0 +1,21 @@
+{
+  "id": "gst_summary",
+  "title": "GST Summary & Computation",
+  "category": "statutory",
+  "source": "gst_summary",
+  "params": ["fromDate", "toDate"],
+  "columns": [
+    { "key": "section", "label": "Section / Nature", "type": "text", "align": "left", "width": 260 },
+    { "key": "invoiceCount", "label": "Vouchers", "type": "number", "align": "right", "width": 90, "total": true },
+    { "key": "taxablePaise", "label": "Taxable Value (₹)", "type": "money", "align": "right", "width": 140, "total": true },
+    { "key": "cgstPaise", "label": "CGST (₹)", "type": "money", "align": "right", "width": 120, "total": true },
+    { "key": "sgstPaise", "label": "SGST (₹)", "type": "money", "align": "right", "width": 120, "total": true },
+    { "key": "igstPaise", "label": "IGST (₹)", "type": "money", "align": "right", "width": 120, "total": true },
+    { "key": "totalTaxPaise", "label": "Total Tax (₹)", "type": "money", "align": "right", "width": 130, "total": true }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "section", "direction": "asc" },
+  "filters": ["dateRange"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_gst"
+}

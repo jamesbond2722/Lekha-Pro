@@ -41,7 +41,7 @@ export interface AppContextType {
   tabs: WorkspaceTab[];
   activeTabId: string;
   activeTab: WorkspaceTab;
-  openTab: (view: AppView, customTitle?: string) => void;
+  openTab: (view: AppView, customTitle?: string, metadata?: any) => void;
   closeTab: (tabId: string) => void;
   switchTab: (tabId: string) => void;
   nextTab: () => void;

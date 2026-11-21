@@ -1,0 +1,29 @@
+{
+  "id": "stock_summary",
+  "title": "Stock Summary",
+  "category": "inventory",
+  "source": "stock_summary",
+  "params": ["upToDate", "godownId", "categoryId"],
+  "columns": [
+    { "key": "name", "label": "Item Name", "type": "text", "align": "left", "width": 240 },
+    { "key": "hsnCode", "label": "HSN/SAC", "type": "text", "align": "left", "width": 100 },
+    { "key": "unitSymbol", "label": "Base Unit", "type": "text", "align": "center", "width": 80 },
+    { "key": "openingQtyMilli", "label": "Op Qty", "type": "qty", "align": "right", "width": 100 },
+    { "key": "openingValuePaise", "label": "Op Value (₹)", "type": "money", "align": "right", "width": 120, "total": true },
+    { "key": "inwardQtyMilli", "label": "In Qty", "type": "qty", "align": "right", "width": 100 },
+    { "key": "inwardValuePaise", "label": "In Value (₹)", "type": "money", "align": "right", "width": 120, "total": true },
+    { "key": "outwardQtyMilli", "label": "Out Qty", "type": "qty", "align": "right", "width": 100 },
+    { "key": "outwardValuePaise", "label": "Out Value (₹)", "type": "money", "align": "right", "width": 120, "total": true },
+    { "key": "closingQtyMilli", "label": "Cl Qty", "type": "qty", "align": "right", "width": 100 },
+    { "key": "closingValuePaise", "label": "Cl Value (₹)", "type": "money", "align": "right", "width": 130, "total": true }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "name", "direction": "asc" },
+  "drilldown": {
+    "targetReport": "stock_item_movement",
+    "paramsMap": { "itemId": "id", "itemName": "name" }
+  },
+  "filters": ["dateRange", "godown", "category", "search"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_inventory"
+}

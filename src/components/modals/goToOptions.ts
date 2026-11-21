@@ -34,6 +34,7 @@ export interface SearchOption {
 
 interface GoToBuilderParams {
   setActiveView: (view: AppView) => void;
+  openTab?: (view: AppView, customTitle?: string, metadata?: any) => void;
   openVoucherModal: (type: VoucherType) => void;
   openLockDateModal?: () => void;
   closeModal: () => void;
@@ -43,6 +44,7 @@ interface GoToBuilderParams {
 
 export function buildGoToOptions({
   setActiveView,
+  openTab,
   openVoucherModal,
   openLockDateModal,
   closeModal,
@@ -112,6 +114,54 @@ export function buildGoToOptions({
       subtitle: 'Companies Act 3(1) version history & hash chain verification',
       icon: History,
       action: () => { setActiveView('editLog'); closeModal(); }
+    },
+    {
+      id: 'rep_cash_book',
+      category: 'Report',
+      title: 'Cash Book',
+      subtitle: 'Cash receipts, payments and running balance',
+      icon: BookOpen,
+      action: () => {
+        if (openTab) openTab('universalReport', 'Cash Book', { reportId: 'cash_book' });
+        else setActiveView('universalReport');
+        closeModal();
+      }
+    },
+    {
+      id: 'rep_bank_book',
+      category: 'Report',
+      title: 'Bank Book',
+      subtitle: 'Bank ledger deposits, withdrawals and clearing balance',
+      icon: BookOpen,
+      action: () => {
+        if (openTab) openTab('universalReport', 'Bank Book', { reportId: 'bank_book' });
+        else setActiveView('universalReport');
+        closeModal();
+      }
+    },
+    {
+      id: 'rep_receivables',
+      category: 'Report',
+      title: 'Bills Receivable & Ageing Analysis',
+      subtitle: 'Overdue customer invoices bucketed 30-60-90+ days',
+      icon: FileSpreadsheet,
+      action: () => {
+        if (openTab) openTab('universalReport', 'Receivables Ageing', { reportId: 'receivables_ageing' });
+        else setActiveView('universalReport');
+        closeModal();
+      }
+    },
+    {
+      id: 'rep_payables',
+      category: 'Report',
+      title: 'Bills Payable & Ageing Analysis',
+      subtitle: 'Vendor dues and aging schedule',
+      icon: FileSpreadsheet,
+      action: () => {
+        if (openTab) openTab('universalReport', 'Payables Ageing', { reportId: 'payables_ageing' });
+        else setActiveView('universalReport');
+        closeModal();
+      }
     },
 
     // Vouchers
