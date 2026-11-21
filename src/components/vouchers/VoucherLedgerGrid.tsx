@@ -85,7 +85,7 @@ export const VoucherLedgerGrid: React.FC<VoucherLedgerGridProps> = ({ form }) =>
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#23456C] bg-[#0F2236] text-[10px] font-mono text-slate-400 uppercase">
+            <tr className="border-b border-[#23456C] bg-[#0F2236] text-xs font-mono text-slate-400 uppercase">
               <th className="py-2 px-3 w-20">By/To</th>
               <th className="py-2 px-3">Particulars (Ledger)</th>
               <th className="py-2 px-3 text-right w-36">Debit Amount (₹)</th>
@@ -209,7 +209,7 @@ export const VoucherLedgerGrid: React.FC<VoucherLedgerGridProps> = ({ form }) =>
           <Plus className="w-3.5 h-3.5" />
           <span>+ Add Entry Line (or press Enter on last line)</span>
         </button>
-        <span className="text-[11px] text-slate-400 font-mono">
+        <span className="text-xs text-slate-400 font-mono">
           Save: <kbd className="text-amber-400 font-bold">Ctrl+A</kbd> • Delete Line: <kbd className="text-amber-400 font-bold">Alt+D</kbd>
         </span>
       </div>

@@ -49,7 +49,7 @@ export const EditLogDiffModal: React.FC<EditLogDiffModalProps> = ({ entry, onClo
               <h2 className="text-sm font-bold text-white tracking-wider font-mono">
                 {entry.entity_type.toUpperCase()}: {entry.entity_id}
               </h2>
-              <p className="text-[11px] text-slate-300 font-mono">
+              <p className="text-xs text-slate-300 font-mono">
                 {new Date(entry.created_at).toLocaleString()} • User: {entry.user_id} • App: {entry.app_version || '1.0'}
               </p>
             </div>
@@ -83,7 +83,7 @@ export const EditLogDiffModal: React.FC<EditLogDiffModalProps> = ({ entry, onClo
           <div className="overflow-x-auto border border-[#22446A] rounded-lg bg-[#0A1828]">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#142D4B] border-b border-[#23456C] font-mono text-slate-300 uppercase text-[10px]">
+                <tr className="bg-[#142D4B] border-b border-[#23456C] font-mono text-slate-300 uppercase text-xs">
                   <th className="py-2 px-3 w-1/4">Field / Property</th>
                   <th className="py-2 px-3 w-3/8 text-rose-300">Previous Value</th>
                   <th className="py-2 px-3 w-3/8 text-emerald-300">New Value</th>
@@ -131,7 +131,7 @@ export const EditLogDiffModal: React.FC<EditLogDiffModalProps> = ({ entry, onClo
           </div>
 
           {/* Cryptographic Hash Chain Footer */}
-          <div className="bg-[#0C1B2E] border border-[#1E3B5C] rounded-lg p-3 text-[11px] font-mono space-y-1.5">
+          <div className="bg-[#0C1B2E] border border-[#1E3B5C] rounded-lg p-3 text-xs font-mono space-y-1.5">
             <div className="flex items-center space-x-1.5 text-emerald-400 font-bold">
               <ShieldCheck className="w-4 h-4" />
               <span>Immutable Cryptographic SHA-256 Hash Chain Proof</span>

@@ -14,7 +14,11 @@ export const VoucherView: React.FC = () => {
   const form = useVoucherForm();
   const { activeType, isVisualMode } = form;
 
-  const isStockVoucher = activeType === 'Sales' || activeType === 'Purchase';
+  const isStockVoucher = 
+    activeType === 'Sales' || 
+    activeType === 'Purchase' || 
+    activeType === 'Credit Note' || 
+    activeType === 'Debit Note';
 
   return (
     <div className="flex-1 flex flex-col bg-[#0A192F] overflow-hidden text-slate-100">

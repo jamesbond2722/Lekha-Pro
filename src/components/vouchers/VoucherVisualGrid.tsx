@@ -34,13 +34,13 @@ export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) =>
                 <ArrowUpRight className="w-4 h-4" />
                 <span>Giving / Credit (From Account)</span>
               </span>
-              <span className="text-[10px] bg-rose-950 text-rose-300 px-1.5 py-0.5 rounded font-mono">
+              <span className="text-xs bg-rose-950 text-rose-300 px-1.5 py-0.5 rounded font-mono">
                 Credit (Cr)
               </span>
             </div>
 
             <div className="mt-3">
-              <label className="block text-[11px] text-slate-400 mb-1">Select Source Account</label>
+              <label className="block text-xs text-slate-400 mb-1">Select Source Account</label>
               <select
                 value={givingLedgerId}
                 onChange={(e) => {
@@ -67,7 +67,7 @@ export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) =>
                     setGivingLedgerId(l.id);
                     syncVisualToEntries(visualAmountRupees, l.id, receivingLedgerId);
                   }}
-                  className={`text-[10px] px-2 py-1 rounded border transition ${
+                  className={`text-xs px-2 py-1 rounded border transition ${
                     givingLedgerId === l.id
                       ? 'bg-rose-900 text-white border-rose-500 font-bold'
                       : 'bg-[#122A44] text-slate-300 border-[#22456C]'
@@ -86,13 +86,13 @@ export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) =>
                 <ArrowDownLeft className="w-4 h-4" />
                 <span>Receiving / Debit (To Account)</span>
               </span>
-              <span className="text-[10px] bg-emerald-950 text-emerald-300 px-1.5 py-0.5 rounded font-mono">
+              <span className="text-xs bg-emerald-950 text-emerald-300 px-1.5 py-0.5 rounded font-mono">
                 Debit (Dr)
               </span>
             </div>
 
             <div className="mt-3">
-              <label className="block text-[11px] text-slate-400 mb-1">Select Destination Account</label>
+              <label className="block text-xs text-slate-400 mb-1">Select Destination Account</label>
               <select
                 value={receivingLedgerId}
                 onChange={(e) => {
@@ -119,7 +119,7 @@ export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) =>
                     setReceivingLedgerId(l.id);
                     syncVisualToEntries(visualAmountRupees, givingLedgerId, l.id);
                   }}
-                  className={`text-[10px] px-2 py-1 rounded border transition ${
+                  className={`text-xs px-2 py-1 rounded border transition ${
                     receivingLedgerId === l.id
                       ? 'bg-emerald-900 text-white border-emerald-500 font-bold'
                       : 'bg-[#122A44] text-slate-300 border-[#22456C]'

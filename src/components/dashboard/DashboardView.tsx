@@ -57,7 +57,7 @@ export const DashboardView: React.FC = () => {
       <div className="bg-gradient-to-r from-[#0F2643] via-[#143254] to-[#0D2038] border border-[#21436B] rounded-2xl p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] uppercase font-mono font-black tracking-wider bg-[#F7B500] text-slate-950 px-2.5 py-0.5 rounded-full shadow-sm">
+            <span className="text-xs uppercase font-mono font-black tracking-wider bg-[#F7B500] text-slate-950 px-2.5 py-0.5 rounded-full shadow-sm">
               LEKHAPRO WORKSPACE
             </span>
             <div className="flex items-center space-x-1.5 text-xs font-mono bg-[#091A2E] text-emerald-300 border border-emerald-800/80 px-2.5 py-0.5 rounded-full">
@@ -92,7 +92,7 @@ export const DashboardView: React.FC = () => {
           >
             <Keyboard className="w-3.5 h-3.5 text-amber-400" />
             <span className="hidden sm:inline">Shortcuts</span>
-            <kbd className="text-[10px] bg-[#091524] px-1 py-0.5 rounded border border-[#1A3756]">?</kbd>
+            <kbd className="text-xs bg-[#091524] px-1 py-0.5 rounded border border-[#1A3756]">?</kbd>
           </button>
         </div>
       </div>

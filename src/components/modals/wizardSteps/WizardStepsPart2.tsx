@@ -22,7 +22,7 @@ export const StepOwnerOrPartners: React.FC<StepProps> = ({ data, updateData }) =
             placeholder="e.g. Ramesh Patel"
             className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-white focus:outline-none focus:border-[#F7B500]"
           />
-          <p className="text-[11px] text-slate-400 mt-1">
+          <p className="text-xs text-slate-400 mt-1">
             LekhaPro will automatically seed "{data.proprietorName || 'Proprietor'} Capital A/c" under Proprietor's Capital Account.
           </p>
         </div>
@@ -117,7 +117,7 @@ export const StepOwnerOrPartners: React.FC<StepProps> = ({ data, updateData }) =
                 )}
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-400">
+            <div className="grid grid-cols-3 gap-2 text-xs text-slate-400">
               <input
                 type="number"
                 placeholder="Agreed Capital (₹)"
@@ -227,7 +227,7 @@ export const StepReview: React.FC<StepProps> = ({ data }) => {
           </div>
         )}
       </div>
-      <div className="text-[11px] text-emerald-400 font-mono bg-emerald-950/50 p-2 rounded border border-emerald-900">
+      <div className="text-xs text-emerald-400 font-mono bg-emerald-950/50 p-2 rounded border border-emerald-900">
         ✓ Single-transaction seeding with 28 system groups, template sub-groups, starter ledgers, and ICAI vertical format mapping ready on creation.
       </div>
     </div>

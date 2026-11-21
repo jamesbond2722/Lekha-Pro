@@ -36,6 +36,7 @@ export interface AppContextType {
   pluginSettings: PluginSettings;
   auditLogs: AuditLog[];
   loading: boolean;
+  backendError?: string | null;
 
   // Workspace Tabs
   tabs: WorkspaceTab[];
@@ -218,7 +219,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     handleBackup: data.handleBackup,
     handleRestore: data.handleRestore,
     handleResetDemo: data.handleResetDemo,
-    refreshData: data.refreshData
+    refreshData: data.refreshData,
+    backendError: data.backendError
   };
 
   return (

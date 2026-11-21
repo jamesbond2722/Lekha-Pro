@@ -3,16 +3,17 @@
   "productName": "LekhaPro",
   "private": true,
   "version": "1.0.0",
-  "main": "electron/main.cjs",
+  "main": "dist-electron/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build:electron": "node scripts/build-electron.mjs",
+    "build": "tsc && vite build && node scripts/build-electron.mjs",
     "preview": "vite preview",
     "test": "vitest run",
-    "desktop": "electron electron/main.cjs",
-    "start": "tsc && vite build && electron electron/main.cjs",
-    "dist": "tsc && vite build && electron-builder --win nsis"
+    "desktop": "node scripts/build-electron.mjs && electron dist-electron/main.cjs",
+    "start": "tsc && vite build && node scripts/build-electron.mjs && electron dist-electron/main.cjs",
+    "dist": "tsc && vite build && node scripts/build-electron.mjs && electron-builder --win nsis"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
@@ -28,6 +29,7 @@
     "autoprefixer": "^10.4.20",
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8",
+    "esbuild": "^0.21.5",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "typescript": "^5.6.3",
@@ -43,9 +45,25 @@
     },
     "files": [
       "dist/**/*",
-      "electron/**/*",
+      "dist-electron/**/*",
       "node_modules/better-sqlite3/**/*",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "dist-electron/templates",
+        "to": "templates",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "dist-electron/migrations",
+        "to": "migrations",
+        "filter": [
+          "**/*"
+        ]
+      }
     ],
     "win": {
       "target": "nsis",
@@ -58,7 +76,7 @@
       "createStartMenuShortcut": true,
       "shortcutName": "LekhaPro",
       "uninstallDisplayName": "LekhaPro",
-      "deleteAppDataOnUninstall": false
+      "runAfterFinish": true
     }
   }
 }

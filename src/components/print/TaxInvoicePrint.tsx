@@ -86,8 +86,8 @@ export const TaxInvoicePrint: React.FC = () => {
             <div className="flex justify-between items-start border-b border-black pb-3">
               <div>
                 <h1 className="text-lg font-black uppercase tracking-wide">{activeCompany?.name}</h1>
-                <p className="text-[11px] text-gray-700 max-w-md">{activeCompany?.address}</p>
-                <div className="text-[11px] font-mono mt-1 space-x-2">
+                <p className="text-xs text-gray-700 max-w-md">{activeCompany?.address}</p>
+                <div className="text-xs font-mono mt-1 space-x-2">
                   <span>GSTIN: <strong>{activeCompany?.gstin}</strong></span>
                   <span>State: <strong>{activeCompany?.state} ({activeCompany?.stateCode})</strong></span>
                   <span>PAN: <strong>{activeCompany?.panNumber}</strong></span>
@@ -98,20 +98,20 @@ export const TaxInvoicePrint: React.FC = () => {
                 <div className="text-sm font-black uppercase tracking-wider border-2 border-black px-3 py-1 inline-block bg-gray-100">
                   TAX INVOICE
                 </div>
-                <div className="text-[10px] text-gray-600 mt-1 uppercase">Original for Recipient</div>
+                <div className="text-xs text-gray-600 mt-1 uppercase">Original for Recipient</div>
               </div>
             </div>
 
             {/* Bill details & Buyer details grid */}
             <div className="grid grid-cols-2 divide-x divide-black border-b border-black pb-3 pt-1">
               <div className="pr-3 space-y-1">
-                <div className="text-[11px] font-bold uppercase text-gray-700">Buyer / Billed To:</div>
+                <div className="text-xs font-bold uppercase text-gray-700">Buyer / Billed To:</div>
                 <div className="text-sm font-bold">{vch.partyName || 'Cash Sale / Counter Customer'}</div>
-                <div className="text-[11px] text-gray-700">State: {vch.partyState || activeCompany?.state} ({vch.partyStateCode || activeCompany?.stateCode})</div>
-                <div className="text-[11px] font-mono">GSTIN: {vch.partyGstin || 'Unregistered'}</div>
+                <div className="text-xs text-gray-700">State: {vch.partyState || activeCompany?.state} ({vch.partyStateCode || activeCompany?.stateCode})</div>
+                <div className="text-xs font-mono">GSTIN: {vch.partyGstin || 'Unregistered'}</div>
               </div>
 
-              <div className="pl-3 space-y-1 font-mono text-[11px]">
+              <div className="pl-3 space-y-1 font-mono text-xs">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Invoice No:</span>
                   <strong>{vch.voucherNumber}</strong>
@@ -133,7 +133,7 @@ export const TaxInvoicePrint: React.FC = () => {
 
             {/* Line Items Table */}
             <div className="border border-black overflow-hidden">
-              <table className="w-full text-left border-collapse text-[11px]">
+              <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-gray-100 border-b border-black text-center font-bold">
                     <th className="py-1.5 px-2 border-r border-black w-8">#</th>
@@ -187,14 +187,14 @@ export const TaxInvoicePrint: React.FC = () => {
             </div>
 
             {/* Tax breakdown & Grand Total */}
-            <div className="grid grid-cols-2 divide-x divide-black border border-black p-3 text-[11px]">
+            <div className="grid grid-cols-2 divide-x divide-black border border-black p-3 text-xs">
               <div>
                 <div className="font-bold uppercase text-gray-700 mb-1">Invoice Total in Words:</div>
                 <div className="font-semibold italic text-black">{numberToIndianWords(vch.totalAmountPaise)}</div>
 
                 <div className="mt-3 pt-2 border-t border-gray-300">
                   <div className="font-bold uppercase text-gray-700">Bank Details for NEFT / RTGS:</div>
-                  <div className="font-mono text-[10px]">
+                  <div className="font-mono text-xs">
                     <div>Bank: <strong>{activeCompany?.bankName || 'HDFC Bank Ltd'}</strong></div>
                     <div>A/C No: <strong>{activeCompany?.bankAccountNumber || '50200012345678'}</strong></div>
                     <div>IFSC: <strong>{activeCompany?.bankIfsc || 'HDFC0000128'}</strong></div>
@@ -232,7 +232,7 @@ export const TaxInvoicePrint: React.FC = () => {
             </div>
 
             {/* Signature Footer */}
-            <div className="flex justify-between items-end pt-6 text-[10px]">
+            <div className="flex justify-between items-end pt-6 text-xs">
               <div>
                 <p><strong>Declaration:</strong> We declare that this invoice shows the actual price of the goods</p>
                 <p>described and that all particulars are true and correct.</p>

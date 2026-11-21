@@ -123,7 +123,7 @@ export const PartnersView: React.FC = () => {
                   <tr key={p.id} className="hover:bg-slate-850 transition">
                     <td className="p-3 font-semibold text-white">
                       <div>{p.name}</div>
-                      <div className="text-[10px] text-slate-500 font-mono">
+                      <div className="text-xs text-slate-500 font-mono">
                         Ledgers: {p.name} Capital, Current &amp; Drawings
                       </div>
                     </td>
@@ -144,7 +144,7 @@ export const PartnersView: React.FC = () => {
                           setSelectedPartner(p);
                           setIsModalOpen(true);
                         }}
-                        className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-blue-300 rounded text-[11px] inline-flex items-center space-x-1"
+                        className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-blue-300 rounded text-xs inline-flex items-center space-x-1"
                       >
                         <Edit className="w-3 h-3" />
                         <span>Edit</span>

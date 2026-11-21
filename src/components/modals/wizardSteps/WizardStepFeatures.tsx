@@ -41,7 +41,7 @@ export const StepFeatures: React.FC<StepProps> = ({ data, updateData }) => {
         <div className="text-xs font-mono text-amber-300 font-bold uppercase">
           Step 6: Review & Customize Features
         </div>
-        <p className="text-[11px] text-slate-400">
+        <p className="text-xs text-slate-400">
           Pre-selected for your industry. Toggle any feature on or off. You can change these anytime in Features (F11).
         </p>
       </div>
@@ -64,7 +64,7 @@ export const StepFeatures: React.FC<StepProps> = ({ data, updateData }) => {
                   <div className="font-bold text-xs flex items-center gap-1.5">
                     <span className={isChecked ? 'text-white' : 'text-slate-300'}>{def.label}</span>
                   </div>
-                  <div className="text-[10px] font-mono text-slate-400">{def.group}</div>
+                  <div className="text-xs font-mono text-slate-400">{def.group}</div>
                 </div>
 
                 <div

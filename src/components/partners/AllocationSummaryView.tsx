@@ -22,19 +22,19 @@ export const AllocationSummaryView: React.FC<AllocationSummaryViewProps> = ({
       {/* Summary Metrics */}
       <div className="grid grid-cols-4 gap-3 bg-[#071326] p-3 rounded border border-slate-700 text-center font-mono">
         <div>
-          <div className="text-[10px] text-slate-400 uppercase">Net Profit</div>
+          <div className="text-xs text-slate-400 uppercase">Net Profit</div>
           <div className="font-bold text-white text-sm">{formatPaise(summary.netProfitPaise)}</div>
         </div>
         <div>
-          <div className="text-[10px] text-slate-400 uppercase">Total Interest</div>
+          <div className="text-xs text-slate-400 uppercase">Total Interest</div>
           <div className="font-bold text-amber-300 text-sm">-{formatPaise(summary.totalInterestPaise)}</div>
         </div>
         <div>
-          <div className="text-[10px] text-slate-400 uppercase">Total Remuneration</div>
+          <div className="text-xs text-slate-400 uppercase">Total Remuneration</div>
           <div className="font-bold text-amber-300 text-sm">-{formatPaise(summary.totalRemunerationPaise)}</div>
         </div>
         <div>
-          <div className="text-[10px] text-slate-400 uppercase">Distributable Surplus</div>
+          <div className="text-xs text-slate-400 uppercase">Distributable Surplus</div>
           <div className="font-bold text-emerald-400 text-sm">{formatPaise(summary.remainingProfitPaise)}</div>
         </div>
       </div>
@@ -67,7 +67,7 @@ export const AllocationSummaryView: React.FC<AllocationSummaryViewProps> = ({
         </table>
       </div>
 
-      <div className="p-2.5 bg-blue-950/40 border border-blue-800/60 rounded text-[11px] text-blue-200">
+      <div className="p-2.5 bg-blue-950/40 border border-blue-800/60 rounded text-xs text-blue-200">
         ℹ Clicking &ldquo;Post Allocation Vouchers&rdquo; creates balanced double-entry Journal vouchers in the ledger accounts, updating Current A/c balances to exactly match the Capital Accounts Note report.
       </div>
     </div>

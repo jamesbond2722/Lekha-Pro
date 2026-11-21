@@ -66,14 +66,14 @@ export const DashboardRecentActivity: React.FC<DashboardRecentActivityProps> = (
                 className="py-2.5 flex items-center justify-between text-xs hover:bg-[#122A46] px-2 rounded-lg transition cursor-pointer focus:outline-none focus:bg-[#122A46]"
               >
                 <div className="flex items-center space-x-3 min-w-0 pr-2">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono uppercase shrink-0 ${badge}`}>
+                  <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono uppercase shrink-0 ${badge}`}>
                     {vch.voucherType}
                   </span>
                   <div className="truncate">
                     <span className="font-semibold text-white truncate">
                       {vch.partyName || vch.entries[0]?.ledgerName}
                     </span>
-                    <span className="text-[11px] text-slate-400 font-mono ml-2">
+                    <span className="text-xs text-slate-400 font-mono ml-2">
                       ({vch.voucherNumber})
                     </span>
                   </div>
@@ -83,7 +83,7 @@ export const DashboardRecentActivity: React.FC<DashboardRecentActivityProps> = (
                   <span className="text-white font-mono font-semibold">
                     {formatPaise(amount)}
                   </span>
-                  <span className="text-slate-400 font-mono text-[11px] hidden sm:inline">
+                  <span className="text-slate-400 font-mono text-xs hidden sm:inline">
                     {vch.date}
                   </span>
                   <ChevronRight className="w-4 h-4 text-slate-500" />
@@ -94,7 +94,7 @@ export const DashboardRecentActivity: React.FC<DashboardRecentActivityProps> = (
         </div>
       </div>
 
-      <div className="mt-4 pt-2.5 border-t border-[#183454] text-[11px] text-slate-400 font-mono flex items-center justify-between">
+      <div className="mt-4 pt-2.5 border-t border-[#183454] text-xs text-slate-400 font-mono flex items-center justify-between">
         <span>Recorded vouchers: {vouchers.length}</span>
         <button
           type="button"

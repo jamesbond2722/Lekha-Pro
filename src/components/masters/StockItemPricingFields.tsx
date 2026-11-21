@@ -24,7 +24,7 @@ export const StockItemPricingFields: React.FC<StockItemPricingFieldsProps> = ({
   return (
     <>
       <div>
-        <label className="block text-[11px] font-semibold text-slate-300 mb-1">Applicable GST Rate (%)</label>
+        <label className="block text-xs font-semibold text-slate-300 mb-1">Applicable GST Rate (%)</label>
         <div className="grid grid-cols-5 gap-1.5">
           {[0, 5, 12, 18, 28].map((rate) => (
             <button
@@ -45,7 +45,7 @@ export const StockItemPricingFields: React.FC<StockItemPricingFieldsProps> = ({
 
       <div className="grid grid-cols-3 gap-2.5">
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Total Opening Qty</label>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">Total Opening Qty</label>
           <input
             type="number"
             value={openingQty}
@@ -55,7 +55,7 @@ export const StockItemPricingFields: React.FC<StockItemPricingFieldsProps> = ({
           />
         </div>
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Avg Purchase Rate (₹)</label>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">Avg Purchase Rate (₹)</label>
           <input
             type="number"
             step="0.01"
@@ -66,7 +66,7 @@ export const StockItemPricingFields: React.FC<StockItemPricingFieldsProps> = ({
           />
         </div>
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Standard Selling Rate (₹)</label>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">Standard Selling Rate (₹)</label>
           <input
             type="number"
             step="0.01"

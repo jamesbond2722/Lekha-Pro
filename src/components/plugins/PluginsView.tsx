@@ -67,7 +67,7 @@ export const PluginsView: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-white">Thermal POS Receipts</h3>
-                <span className="text-[10px] font-mono text-slate-400">Retail / Point of Sale</span>
+                <span className="text-xs font-mono text-slate-400">Retail / Point of Sale</span>
               </div>
             </div>
             <button
@@ -117,7 +117,7 @@ export const PluginsView: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-white">WhatsApp Invoice Share</h3>
-                <span className="text-[10px] font-mono text-slate-400">Client Communication</span>
+                <span className="text-xs font-mono text-slate-400">Client Communication</span>
               </div>
             </div>
             <button
@@ -146,7 +146,7 @@ export const PluginsView: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-white">Weight & Dimension Columns</h3>
-                <span className="text-[10px] font-mono text-slate-400">Logistics & Manufacturing</span>
+                <span className="text-xs font-mono text-slate-400">Logistics & Manufacturing</span>
               </div>
             </div>
             <button
@@ -175,7 +175,7 @@ export const PluginsView: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-white">E-Way Bill & Transporter</h3>
-                <span className="text-[10px] font-mono text-slate-400">Interstate Supply &gt; 50k</span>
+                <span className="text-xs font-mono text-slate-400">Interstate Supply &gt; 50k</span>
               </div>
             </div>
             <button
@@ -204,7 +204,7 @@ export const PluginsView: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-white">MCA Audit Trail (Edit Log)</h3>
-                <span className="text-[10px] font-mono text-slate-400">Statutory Compliance</span>
+                <span className="text-xs font-mono text-slate-400">Statutory Compliance</span>
               </div>
             </div>
             <button
@@ -229,13 +229,13 @@ export const PluginsView: React.FC = () => {
               <History className="w-4 h-4 text-amber-400" />
               <span>Immutable Audit Trail & Activity Log ({auditLogs.length} Events)</span>
             </h3>
-            <span className="text-[10px] text-slate-400 font-mono">100% Offline Local Log</span>
+            <span className="text-xs text-slate-400 font-mono">100% Offline Local Log</span>
           </div>
 
           <div className="overflow-x-auto max-h-64">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#23456C] text-[10px] font-mono text-slate-400 uppercase">
+                <tr className="border-b border-[#23456C] text-xs font-mono text-slate-400 uppercase">
                   <th className="py-1.5 px-2">Timestamp</th>
                   <th className="py-1.5 px-2">Action</th>
                   <th className="py-1.5 px-2">Entity</th>
@@ -243,7 +243,7 @@ export const PluginsView: React.FC = () => {
                   <th className="py-1.5 px-2">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#17304D] font-mono text-[11px]">
+              <tbody className="divide-y divide-[#17304D] font-mono text-xs">
                 {auditLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-[#142C48]">
                     <td className="py-1.5 px-2 text-slate-400 whitespace-nowrap">

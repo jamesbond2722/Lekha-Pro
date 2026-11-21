@@ -23,7 +23,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
         <div>
           <div className="flex items-center space-x-2">
-            <span className="text-[10px] uppercase font-mono font-extrabold tracking-wider bg-[#F7B500] text-slate-950 px-2 py-0.5 rounded">
+            <span className="text-xs uppercase font-mono font-extrabold tracking-wider bg-[#F7B500] text-slate-950 px-2 py-0.5 rounded">
               SIMPLIFIED DESK
             </span>
             <span className="text-xs bg-[#107C41] text-emerald-100 font-mono px-2 py-0.5 rounded font-bold flex items-center gap-1">

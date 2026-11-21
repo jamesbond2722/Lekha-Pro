@@ -4,6 +4,7 @@ import { Voucher, VoucherType, VoucherEntry, StockEntry } from '../../types';
 import { rupeesToPaise, generateId, formatPaise } from '../../utils/formatters';
 import { validateDoubleEntry, calculateGst } from '../../services/accounting';
 import { recalculateStockVoucherEntries } from './voucherTaxRecalculator';
+import { generateStandardVoucherNumber } from '../../utils/voucherNumberHelper';
 
 export function useVoucherForm(
   _initialType?: VoucherType, 
@@ -14,6 +15,7 @@ export function useVoucherForm(
     activeCompany, 
     ledgers, 
     stockItems, 
+    vouchers,
     saveVoucher, 
     isVisualMode,
     setIsVisualMode,
@@ -199,9 +201,11 @@ export function useVoucherForm(
   };
 
   const changeVoucherType = (vt: VoucherType) => {
+    const countOfType = (vouchers || []).filter((v) => v.voucherType === vt).length + 1;
+    const nextNum = generateStandardVoucherNumber(vt, countOfType, draft.voucherDate);
     updateDraft({
       activeType: vt,
-      voucherNumber: `${vt.substring(0, 3).toUpperCase()}/24-25/${Math.floor(100 + Math.random() * 900)}`
+      voucherNumber: nextNum
     });
   };
 

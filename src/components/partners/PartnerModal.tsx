@@ -174,7 +174,7 @@ export const PartnerModal: React.FC<PartnerModalProps> = ({
                 className="w-full bg-[#071326] border border-slate-600 focus:border-amber-400 focus:outline-none px-3 py-1.5 rounded text-white font-mono"
               />
               {parseFloat(interestRatePercent) > 12 && (
-                <span className="text-[10px] text-amber-400 block mt-0.5">
+                <span className="text-xs text-amber-400 block mt-0.5">
                   Notice: Exceeds Sec 40(b) 12% limit for tax deduction.
                 </span>
               )}
@@ -207,7 +207,7 @@ export const PartnerModal: React.FC<PartnerModalProps> = ({
             />
           </div>
 
-          <div className="p-2.5 bg-blue-950/40 border border-blue-800/60 rounded text-[11px] text-blue-200">
+          <div className="p-2.5 bg-blue-950/40 border border-blue-800/60 rounded text-xs text-blue-200">
             ℹ Saving this partner automatically maintains their <strong className="text-amber-300">Capital A/c</strong>, <strong className="text-amber-300">Current A/c</strong>, and <strong className="text-amber-300">Drawings A/c</strong> in the Chart of Accounts.
           </div>
         </div>

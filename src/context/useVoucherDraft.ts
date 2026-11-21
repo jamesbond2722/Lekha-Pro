@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Voucher, VoucherType, VoucherEntry, StockEntry } from '../types';
 import { generateId } from '../utils/formatters';
 
+import { generateStandardVoucherNumber } from '../utils/voucherNumberHelper';
+
 export interface VoucherDraft {
   activeType: VoucherType;
   voucherDate: string;
@@ -21,23 +23,24 @@ export interface VoucherDraft {
 
 export function createDefaultDraft(
   type: VoucherType = 'Sales', 
-  defaultDate: string = new Date().toISOString().split('T')[0]
+  defaultDate: string = new Date().toISOString().split('T')[0],
+  sequence: number = 1
 ): VoucherDraft {
   return {
     activeType: type,
     voucherDate: defaultDate,
-    voucherNumber: `${type.substring(0, 3).toUpperCase()}/24-25/${Math.floor(100 + Math.random() * 900)}`,
+    voucherNumber: generateStandardVoucherNumber(type, sequence, defaultDate),
     referenceNo: '',
     narration: '',
-    partyLedgerId: type === 'Sales' ? 'led_debtor_sunrise' : type === 'Purchase' ? 'led_creditor_bharat' : '',
+    partyLedgerId: '',
     isInterState: false,
     entries: [
-      { id: generateId('ve'), ledgerId: 'led_cash', ledgerName: 'Cash', type: 'Dr', amountPaise: 0 },
-      { id: generateId('ve'), ledgerId: 'led_sales_local', ledgerName: 'Sales Accounts - Local @ 18%', type: 'Cr', amountPaise: 0 }
+      { id: generateId('ve'), ledgerId: '', ledgerName: '', type: 'Dr', amountPaise: 0 },
+      { id: generateId('ve'), ledgerId: '', ledgerName: '', type: 'Cr', amountPaise: 0 }
     ],
     stockEntries: [],
-    givingLedgerId: 'led_hdfc_bank',
-    receivingLedgerId: 'led_office_rent',
+    givingLedgerId: '',
+    receivingLedgerId: '',
     visualAmountRupees: '',
     isDirty: false
   };

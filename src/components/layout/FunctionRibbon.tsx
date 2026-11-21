@@ -102,6 +102,24 @@ export const FunctionRibbon: React.FC = () => {
       onClick: () => openVoucherModal('Purchase')
     },
     {
+      key: 'Alt+F5',
+      label: 'Debit Note',
+      desc: 'Purch. Return',
+      icon: ArrowUpRight,
+      color: 'hover:bg-[#1C3E60] text-amber-300',
+      active: isVoucherModalOpen && voucherModalType === 'Debit Note',
+      onClick: () => openVoucherModal('Debit Note')
+    },
+    {
+      key: 'Alt+F6',
+      label: 'Credit Note',
+      desc: 'Sales Return',
+      icon: ArrowDownLeft,
+      color: 'hover:bg-[#1C3E60] text-emerald-300',
+      active: isVoucherModalOpen && voucherModalType === 'Credit Note',
+      onClick: () => openVoucherModal('Credit Note')
+    },
+    {
       key: 'F11',
       label: 'Features',
       desc: 'Modules/Setup',
@@ -141,7 +159,7 @@ export const FunctionRibbon: React.FC = () => {
 
   return (
     <aside className="w-24 bg-[#0D2137] border-l border-[#2C4F76] flex flex-col items-stretch py-2 select-none shadow-lg z-10 shrink-0 overflow-y-auto">
-      <div className="text-[10px] uppercase font-mono tracking-wider text-slate-400 text-center font-bold pb-2 border-b border-[#1B3A5B] mb-1">
+      <div className="text-xs uppercase font-mono tracking-wider text-slate-400 text-center font-bold pb-2 border-b border-[#1B3A5B] mb-1">
         Ribbon
       </div>
       <div className="flex-1 flex flex-col space-y-1 px-1.5">
@@ -158,12 +176,12 @@ export const FunctionRibbon: React.FC = () => {
               }`}
             >
               <div className="flex items-center space-x-1">
-                <span className={`text-[11px] font-mono font-bold ${btn.active ? 'text-slate-950' : 'text-[#F7B500]'}`}>
+                <span className={`text-xs font-mono font-bold ${btn.active ? 'text-slate-950' : 'text-[#F7B500]'}`}>
                   {btn.key}
                 </span>
               </div>
               <Icon className={`w-4 h-4 my-0.5 ${btn.active ? 'text-slate-950' : ''}`} />
-              <span className={`text-[11px] font-medium leading-none ${btn.active ? 'text-slate-950 font-bold' : 'text-slate-200'}`}>
+              <span className={`text-xs font-medium leading-none ${btn.active ? 'text-slate-950 font-bold' : 'text-slate-200'}`}>
                 {btn.label}
               </span>
               <span className={`text-[9px] leading-tight ${btn.active ? 'text-slate-800' : 'text-slate-400'}`}>

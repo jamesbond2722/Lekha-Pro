@@ -32,7 +32,7 @@ export const CreateLedgerForm: React.FC<CreateLedgerFormProps> = ({
           <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
           <div>
             <div className="font-bold">Existing Vouchers Recorded</div>
-            <div className="text-[11px] text-amber-300">
+            <div className="text-xs text-amber-300">
               This ledger has active voucher entries. Modifying opening balance will alter trial balance and report totals.
             </div>
             <label className="flex items-center gap-2 mt-1.5 cursor-pointer text-white font-semibold">
@@ -82,7 +82,7 @@ export const CreateLedgerForm: React.FC<CreateLedgerFormProps> = ({
 
       {/* Statement Line Mapping feedback */}
       <div className="bg-[#0B1A2C] border border-[#1C3E60] rounded p-2">
-        <div className="text-[10px] font-mono font-bold uppercase text-slate-400 mb-0.5">
+        <div className="text-xs font-mono font-bold uppercase text-slate-400 mb-0.5">
           Statement Line Mapping
         </div>
         {form.lineDisplay ? (
@@ -101,7 +101,7 @@ export const CreateLedgerForm: React.FC<CreateLedgerFormProps> = ({
       {/* MSME Classification */}
       {isCreditor && (
         <div className="bg-[#142C48] p-2 rounded border border-[#2C4F76]">
-          <label className="block text-amber-300 font-semibold font-mono text-[11px] mb-1">
+          <label className="block text-amber-300 font-semibold font-mono text-xs mb-1">
             MSME Classification
           </label>
           <select

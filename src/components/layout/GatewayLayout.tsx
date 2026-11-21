@@ -24,6 +24,14 @@ import { FeaturesView } from '../features/FeaturesView';
 import { EditLogView } from '../audit/EditLogView';
 import { YearEndClosingWizard } from '../modals/YearEndClosingWizard';
 import { UniversalReportView } from '../reports/UniversalReportView';
+import { SystemCheckView } from '../utilities/SystemCheckView';
+import { BankingBrsView } from '../banking/BankingBrsView';
+import { GstHubView } from '../gst/GstHubView';
+import { TaxCenterView } from '../tax/TaxCenterView';
+import { BackupRestoreView } from '../utilities/BackupRestoreView';
+import { ComplianceCalendarView } from '../compliance/ComplianceCalendarView';
+import { AdvancedInventoryView } from '../inventory/AdvancedInventoryView';
+import { TrustSchoolView } from '../institution/TrustSchoolView';
 
 // Modals
 import { InlineMasterModal } from '../masters/InlineMasterModal';
@@ -34,9 +42,28 @@ import { CompanyModal } from '../modals/CompanyModal';
 import { LockDateModal } from '../modals/LockDateModal';
 import { TaxInvoicePrint } from '../print/TaxInvoicePrint';
 import { ThermalReceiptPrint } from '../print/ThermalReceiptPrint';
+import { WelcomeScreen } from '../onboarding/WelcomeScreen';
+import { BackendError } from '../common/BackendError';
 
 export const GatewayLayout: React.FC = () => {
-  const { activeView, loading, masterModalCallback, closeMasterModal, isLockDateModalOpen, setIsLockDateModalOpen } = useApp();
+  const { 
+    activeCompany, 
+    activeView, 
+    loading, 
+    backendError, 
+    refreshData,
+    isVisualMode,
+    isCompanyModalOpen, 
+    setIsCompanyModalOpen,
+    masterModalCallback, 
+    closeMasterModal, 
+    isLockDateModalOpen, 
+    setIsLockDateModalOpen 
+  } = useApp();
+
+  if (backendError) {
+    return <BackendError errorMessage={backendError} onRetry={refreshData} />;
+  }
 
   if (loading) {
     return (
@@ -49,10 +76,27 @@ export const GatewayLayout: React.FC = () => {
     );
   }
 
+  if (!activeCompany) {
+    return (
+      <div className="h-screen w-screen bg-[#081526] overflow-auto">
+        <WelcomeScreen />
+        <CompanyModal />
+      </div>
+    );
+  }
+
   const renderActiveView = () => {
     switch (activeView) {
       case 'dashboard':
-        return <DashboardView />;
+        return isVisualMode ? (
+          <DashboardView />
+        ) : (
+          <div className="flex-1 overflow-auto p-4 flex justify-center items-start">
+            <GatewayMenu />
+          </div>
+        );
+      case 'systemCheck':
+        return <SystemCheckView />;
       case 'vouchers':
         return <VoucherView />;
       case 'daybook':
@@ -85,6 +129,20 @@ export const GatewayLayout: React.FC = () => {
         return <YearEndClosingWizard />;
       case 'universalReport':
         return <UniversalReportView />;
+      case 'banking':
+        return <BankingBrsView />;
+      case 'gstHub':
+        return <GstHubView />;
+      case 'taxCenter':
+        return <TaxCenterView />;
+      case 'backupRestore':
+        return <BackupRestoreView />;
+      case 'compliance':
+        return <ComplianceCalendarView />;
+      case 'inventoryHub':
+        return <AdvancedInventoryView />;
+      case 'institution':
+        return <TrustSchoolView />;
       default:
         return <DashboardView />;
     }

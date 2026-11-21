@@ -50,7 +50,7 @@ export const DashboardSalesPurchasesChart: React.FC<DashboardSalesPurchasesChart
               <span className="text-xs font-bold uppercase tracking-wider text-slate-200 font-mono">
                 Sales vs Purchases
               </span>
-              <span className="text-[10px] text-slate-400 font-mono ml-2">({periodLabel})</span>
+              <span className="text-xs text-slate-400 font-mono ml-2">({periodLabel})</span>
             </div>
           </div>
           <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
@@ -92,7 +92,7 @@ export const DashboardSalesPurchasesChart: React.FC<DashboardSalesPurchasesChart
         </div>
       </div>
 
-      <div className="mt-4 pt-2.5 border-t border-[#183454] text-[11px] font-mono flex items-center justify-between">
+      <div className="mt-4 pt-2.5 border-t border-[#183454] text-xs font-mono flex items-center justify-between">
         <span className={isPositiveMargin ? 'text-emerald-400' : 'text-rose-400'}>
           Gross Margin: {isPositiveMargin ? '+' : ''}{formatPaise(grossMarginPaise)}
         </span>

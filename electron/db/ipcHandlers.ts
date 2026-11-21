@@ -9,36 +9,59 @@ import {
 } from './dbManager';
 import { executeNamedQuery } from './queries';
 import { seedCompanyDatabase, CreateCompanyOptions } from './queries/companySeeder';
-import {
-  generateDayBookReport,
-  generateTrialBalanceReport,
-  generateProfitAndLossReport,
-  generateBalanceSheetReport,
-  generateStockSummaryReport,
-  generateGstSummaryReport,
-  generateIcaiBalanceSheetReport,
-  generateIcaiProfitAndLossReport,
-  generateCapitalAccountsNoteReport
-} from '../engine/reports';
 import { postVoucher, cancelVoucher } from '../engine/postVoucher';
 import { calculatePartnerAllocations, postProfitAllocationVouchers } from '../engine/profitAllocation';
+import { getAssetPath } from './assetPaths';
+import { registerReportIpcHandlers } from './reportHandlers';
+import { buildSampleCompany } from '../engine/sample/sampleCompanyBuilder';
 
 export function registerDbIpcHandlers(): void {
-  // 0. Get standard local company path
+  // 0. List all existing company files
+  ipcMain.handle('db:listCompanies', async () => {
+    try {
+      const userData = app ? app.getPath('userData') : process.cwd();
+      const companiesDir = path.join(userData, 'companies');
+      if (!fs.existsSync(companiesDir)) {
+        return { success: true, companies: [] };
+      }
+      const files = fs.readdirSync(companiesDir).filter((f) => f.endsWith('.lekha'));
+      const list = files.map((file) => {
+        const fullPath = path.join(companiesDir, file);
+        return {
+          id: file,
+          name: file.replace(/\.lekha$/, '').replace(/_/g, ' '),
+          filePath: fullPath,
+          fileName: file,
+        };
+      });
+      return { success: true, companies: list };
+    } catch (err: any) {
+      return { success: false, companies: [], error: err?.message || String(err) };
+    }
+  });
+
+  // 0b. Get default company (first available or null for clean welcome)
   ipcMain.handle('db:getDefaultCompanyPath', async () => {
     try {
-      const userData = app.getPath('userData');
-      const companyPath = path.join(userData, 'companies', 'Apex_Infotech_Solutions.lekha');
-      return { success: true, filePath: companyPath };
+      const userData = app ? app.getPath('userData') : process.cwd();
+      const companiesDir = path.join(userData, 'companies');
+      if (fs.existsSync(companiesDir)) {
+        const files = fs.readdirSync(companiesDir).filter((f) => f.endsWith('.lekha'));
+        if (files.length > 0) {
+          return { success: true, filePath: path.join(companiesDir, files[0]) };
+        }
+      }
+      return { success: true, filePath: null };
     } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
+      return { success: false, filePath: null, error: err?.message || String(err) };
     }
   });
 
   // 1. Open company database file (.lekha)
   ipcMain.handle('db:openCompany', async (_event, filePath: string) => {
     try {
-      const res = openCompanyDatabase(filePath);
+      const migrationsDir = getAssetPath('migrations');
+      const res = openCompanyDatabase(filePath, migrationsDir);
       return res;
     } catch (err: any) {
       return { success: false, filePath, version: 0, error: err?.message || String(err) };
@@ -48,147 +71,110 @@ export function registerDbIpcHandlers(): void {
   // 1b. Create new company using atomic seeder
   ipcMain.handle('db:createCompany', async (_event, options: CreateCompanyOptions) => {
     try {
-      const userData = app.getPath('userData');
+      const userData = app ? app.getPath('userData') : process.cwd();
       const filename = `${options.companyName.trim().replace(/[^a-zA-Z0-9_-]/g, '_')}.lekha`;
       const targetPath = options.filePath || path.join(userData, 'companies', filename);
-
-      const templatesDir = path.resolve(__dirname, '../../electron/templates');
-      const migrationsDir = path.resolve(__dirname, '../../electron/migrations');
+      const templatesDir = getAssetPath('templates');
+      const migrationsDir = getAssetPath('migrations');
 
       const seedRes = seedCompanyDatabase({
         ...options,
         filePath: targetPath,
         templatesDir,
-        migrationsDir
+        migrationsDir,
       });
 
       const openRes = openCompanyDatabase(targetPath, migrationsDir);
-      return { success: true, filePath: targetPath, openRes };
+      return { success: true, filePath: targetPath, openRes, seedRes };
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }
   });
 
-  // 1c. Get available entity registry
+  // 1c. Create 50-voucher realistic sample company
+  ipcMain.handle('db:createSampleCompany', async (_event) => {
+    return buildSampleCompany();
+  });
+
+  // 1d. Get available entity registry
   ipcMain.handle('db:getEntityRegistry', async () => {
     try {
-      const regPath = path.resolve(__dirname, '../../electron/templates/entity_registry.json');
-      const data = JSON.parse(fs.readFileSync(regPath, 'utf8'));
-      return { success: true, data };
+      const regPath = path.join(getAssetPath('templates'), 'entity_registry.json');
+      if (!fs.existsSync(regPath)) {
+        return { success: false, error: 'Entity registry not found on disk' };
+      }
+      const raw = fs.readFileSync(regPath, 'utf8');
+      return { success: true, data: JSON.parse(raw) };
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }
   });
 
-  // 2. Close active company database
+  // 2. Close current company
   ipcMain.handle('db:closeCompany', async () => {
     try {
-      return { success: closeCompanyDatabase() };
+      closeCompanyDatabase();
+      return { success: true };
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }
   });
 
-  // 3. Named Query invocation (No raw SQL strings)
-  ipcMain.handle('db:query', async (_event, payload: { queryName: string; params?: any }) => {
+  // 3. Named Query Dispatcher
+  ipcMain.handle('db:query', async (_event, { queryName, params }) => {
     try {
       const db = getCompanyDb();
-      const data = executeNamedQuery(db, payload.queryName, payload.params);
+      const data = executeNamedQuery(db, queryName, params);
       return { success: true, data };
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }
   });
 
-  // 4. Run multiple named operations inside a single atomic SQLite transaction
-  ipcMain.handle(
-    'db:runInTransaction',
-    async (_event, operations: Array<{ queryName: string; params?: any }>) => {
-      try {
-        const results = runInCompanyTransaction((db) => {
-          return operations.map((op) => executeNamedQuery(db, op.queryName, op.params));
-        });
-        return { success: true, results };
-      } catch (err: any) {
-        return { success: false, error: err?.message || String(err) };
+  // 4. Run Transaction
+  ipcMain.handle('db:runInTransaction', async (_event, operations) => {
+    try {
+      const res = runInCompanyTransaction(operations);
+      return { success: true, results: res };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
+  // 5. System diagnostics
+  ipcMain.handle('diagnostics:get', async () => {
+    try {
+      const userData = app ? app.getPath('userData') : process.cwd();
+      const currentDb = getCompanyDb();
+      let schemaVersion = 0;
+      let migrationsCount = 0;
+      if (currentDb) {
+        try {
+          const row = currentDb.prepare('PRAGMA user_version').get() as any;
+          schemaVersion = row?.user_version || 0;
+          const migRow = currentDb.prepare('SELECT count(*) as count FROM schema_migrations').get() as any;
+          migrationsCount = migRow?.count || 0;
+        } catch {
+          // Table may not exist yet
+        }
       }
-    }
-  );
-
-  // 5. Financial & Statutory Report Calculations
-  ipcMain.handle('reports:dayBook', async (_event, filter) => {
-    try {
-      return { success: true, data: generateDayBookReport(getCompanyDb(), filter) };
+      return {
+        success: true,
+        appVersion: app ? app.getVersion() : '1.0.0',
+        electronVersion: process.versions.electron || 'unknown',
+        nodeVersion: process.versions.node,
+        platform: process.platform,
+        dbOpen: !!currentDb,
+        schemaVersion,
+        migrationsCount,
+        userDataPath: userData,
+      };
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }
   });
 
-  ipcMain.handle('reports:trialBalance', async (_event, filter) => {
-    try {
-      return { success: true, data: generateTrialBalanceReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:pnl', async (_event, filter) => {
-    try {
-      return { success: true, data: generateProfitAndLossReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:balanceSheet', async (_event, filter) => {
-    try {
-      return { success: true, data: generateBalanceSheetReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:icaiBalanceSheet', async (_event, filter) => {
-    try {
-      return { success: true, data: generateIcaiBalanceSheetReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:icaiPnl', async (_event, filter) => {
-    try {
-      return { success: true, data: generateIcaiProfitAndLossReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:stockSummary', async (_event, filter) => {
-    try {
-      return { success: true, data: generateStockSummaryReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:gstSummary', async (_event, filter) => {
-    try {
-      return { success: true, data: generateGstSummaryReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:capitalAccountsNote', async (_event, filter) => {
-    try {
-      return { success: true, data: generateCapitalAccountsNoteReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  // 6. Engine Posting & Cancellation (Rule 7: Writes must go through the engine)
+  // 6. Engine Posting & Cancellation
   ipcMain.handle('engine:calculateProfitAllocation', async (_event, options) => {
     try {
       return { success: true, data: calculatePartnerAllocations(getCompanyDb(), options) };
@@ -199,8 +185,7 @@ export function registerDbIpcHandlers(): void {
 
   ipcMain.handle('engine:postProfitAllocation', async (_event, params) => {
     try {
-      const res = postProfitAllocationVouchers(getCompanyDb(), params);
-      return res;
+      return postProfitAllocationVouchers(getCompanyDb(), params);
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }
@@ -208,21 +193,20 @@ export function registerDbIpcHandlers(): void {
 
   ipcMain.handle('engine:postVoucher', async (_event, voucherInput) => {
     try {
-      const db = getCompanyDb();
-      const res = postVoucher(db, voucherInput);
-      return res;
+      return postVoucher(getCompanyDb(), voucherInput);
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }
   });
 
-  ipcMain.handle('engine:cancelVoucher', async (_event, payload: { voucherId: string; reason: string; performedBy?: string }) => {
+  ipcMain.handle('engine:cancelVoucher', async (_event, payload) => {
     try {
-      const db = getCompanyDb();
-      const res = cancelVoucher(db, payload.voucherId, payload.reason, payload.performedBy);
-      return res;
+      return cancelVoucher(getCompanyDb(), payload.voucherId, payload.reason, payload.performedBy);
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }
   });
+
+  // Register all report IPC handlers
+  registerReportIpcHandlers();
 }

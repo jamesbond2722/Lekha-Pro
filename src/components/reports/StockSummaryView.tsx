@@ -85,25 +85,25 @@ export const StockSummaryView: React.FC = () => {
       {/* Top Valuation Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
         <div className="bg-[#10243C] p-3 rounded-lg border border-[#23456C]">
-          <span className="text-slate-400 font-mono text-[10px] uppercase">Opening Stock Value</span>
+          <span className="text-slate-400 font-mono text-xs uppercase">Opening Stock Value</span>
           <div className="text-lg font-bold font-mono text-white mt-1">
             {formatPaise(totalOpeningValuePaise)}
           </div>
         </div>
         <div className="bg-[#10243C] p-3 rounded-lg border border-[#23456C]">
-          <span className="text-slate-400 font-mono text-[10px] uppercase">Total Inward (Purchases)</span>
+          <span className="text-slate-400 font-mono text-xs uppercase">Total Inward (Purchases)</span>
           <div className="text-lg font-bold font-mono text-orange-400 mt-1">
             {formatPaise(totalInwardValuePaise)}
           </div>
         </div>
         <div className="bg-[#10243C] p-3 rounded-lg border border-[#23456C]">
-          <span className="text-slate-400 font-mono text-[10px] uppercase">Total Outward (Sales)</span>
+          <span className="text-slate-400 font-mono text-xs uppercase">Total Outward (Sales)</span>
           <div className="text-lg font-bold font-mono text-emerald-400 mt-1">
             {formatPaise(totalOutwardValuePaise)}
           </div>
         </div>
         <div className="bg-[#10243C] p-3 rounded-lg border border-[#23456C]">
-          <span className="text-slate-400 font-mono text-[10px] uppercase">Closing Stock Valuation</span>
+          <span className="text-slate-400 font-mono text-xs uppercase">Closing Stock Valuation</span>
           <div className="text-lg font-bold font-mono text-amber-400 mt-1">
             {formatPaise(totalClosingValuePaise)}
           </div>
@@ -115,7 +115,7 @@ export const StockSummaryView: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
+              <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
                 <th className="py-2.5 px-3">Item Description</th>
                 <th className="py-2.5 px-2">HSN</th>
                 <th className="py-2.5 px-2 text-right">Opening Qty</th>
@@ -132,7 +132,7 @@ export const StockSummaryView: React.FC = () => {
                   <td className="py-2 px-3 font-semibold text-white">
                     {item.name}
                   </td>
-                  <td className="py-2 px-2 font-mono text-slate-400 text-[11px]">
+                  <td className="py-2 px-2 font-mono text-slate-400 text-xs">
                     {item.hsnCode}
                   </td>
                   <td className="py-2 px-2 text-right font-mono text-slate-300">

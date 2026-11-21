@@ -57,7 +57,7 @@ export const DayBookFilterBar: React.FC<DayBookFilterBarProps> = ({
         </div>
 
         <div className="flex items-center space-x-1.5 bg-[#0A1828] border border-[#2C4F76] rounded px-2 py-1 font-mono">
-          <span className="text-slate-400 text-[10px]">From:</span>
+          <span className="text-slate-400 text-xs">From:</span>
           <input
             type="date"
             value={fromDate}
@@ -67,7 +67,7 @@ export const DayBookFilterBar: React.FC<DayBookFilterBarProps> = ({
         </div>
 
         <div className="flex items-center space-x-1.5 bg-[#0A1828] border border-[#2C4F76] rounded px-2 py-1 font-mono">
-          <span className="text-slate-400 text-[10px]">To:</span>
+          <span className="text-slate-400 text-xs">To:</span>
           <input
             type="date"
             value={toDate}
@@ -79,13 +79,13 @@ export const DayBookFilterBar: React.FC<DayBookFilterBarProps> = ({
 
       {/* Audit Status Filter Pills */}
       <div className="flex items-center space-x-2 text-xs font-mono px-1">
-        <span className="text-slate-400 text-[11px]">Audit Filter:</span>
+        <span className="text-slate-400 text-xs">Audit Filter:</span>
         {(['ALL', 'CREATED', 'ALTERED', 'CANCELLED'] as const).map((pill) => (
           <button
             key={pill}
             type="button"
             onClick={() => setAuditPill(pill)}
-            className={`px-2.5 py-0.5 rounded text-[10px] font-bold uppercase transition ${
+            className={`px-2.5 py-0.5 rounded text-xs font-bold uppercase transition ${
               auditPill === pill
                 ? 'bg-amber-400 text-slate-950 shadow'
                 : 'bg-[#142C48] text-slate-300 hover:text-white border border-[#23456C]'

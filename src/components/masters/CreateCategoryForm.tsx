@@ -62,7 +62,7 @@ export const CreateCategoryForm: React.FC<CreateCategoryFormProps> = ({
           placeholder="e.g. Hardware, Consumables, Accessories"
           className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-2 text-sm text-white focus:outline-none"
         />
-        <p className="text-[11px] text-slate-400 mt-1">
+        <p className="text-xs text-slate-400 mt-1">
           Categories allow grouping stock items across different groups (parallel classification).
         </p>
       </div>

@@ -18,7 +18,7 @@ export const IcaiVerticalProfitAndLoss: React.FC<Props> = ({ lines }) => {
 
       <div className="overflow-x-auto">
         <table className="w-full text-xs text-left">
-          <thead className="bg-[#0B1A2C] text-slate-300 font-mono uppercase text-[11px] border-b border-[#23456C]">
+          <thead className="bg-[#0B1A2C] text-slate-300 font-mono uppercase text-xs border-b border-[#23456C]">
             <tr>
               <th className="py-2.5 px-4 w-3/5">Particulars</th>
               <th className="py-2.5 px-3 w-16 text-center">Note No.</th>

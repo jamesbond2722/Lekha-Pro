@@ -57,6 +57,8 @@ export const KeyboardManager: React.FC = () => {
     open_journal: () => openVoucherModal('Journal'),
     open_sales: () => openVoucherModal('Sales'),
     open_purchase: () => openVoucherModal('Purchase'),
+    open_debit_note: () => openVoucherModal('Debit Note'),
+    open_credit_note: () => openVoucherModal('Credit Note'),
     open_features: () => setActiveView('features'),
     open_plugins: () => setActiveView('plugins'),
     configure: () => setActiveView('features'),

@@ -116,7 +116,7 @@ export const CreateGroupForm: React.FC<CreateGroupFormProps> = ({ onSuccess, onC
 
       {/* Live Plain-English Statement Mapping Preview */}
       <div className="bg-[#0B1A2C] border border-[#1C3E60] rounded-lg p-3 space-y-1.5">
-        <div className="text-[11px] font-mono font-bold uppercase text-slate-400">
+        <div className="text-xs font-mono font-bold uppercase text-slate-400">
           Financial Statement Mapping (Auto-Inherited)
         </div>
         {lineDisplay ? (

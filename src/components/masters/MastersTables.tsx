@@ -22,7 +22,7 @@ export const MastersLedgersTable: React.FC<LedgersTableProps> = ({
   <div className="overflow-x-auto">
     <table className="w-full text-left border-collapse text-xs">
       <thead>
-        <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
+        <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
           <th className="py-2.5 px-3">Ledger Name</th>
           <th className="py-2.5 px-3">Parent Group</th>
           <th className="py-2.5 px-2">GSTIN</th>
@@ -51,9 +51,9 @@ export const MastersLedgersTable: React.FC<LedgersTableProps> = ({
               {isSelected && <span className="text-[#F7B500] font-bold">▶</span>}
               <span>{l.name}</span>
             </td>
-            <td className="py-2 px-3 text-amber-300 font-mono text-[11px]">{l.groupName || l.groupId}</td>
-            <td className="py-2 px-2 font-mono text-slate-300 text-[11px]">{l.gstin || '-'}</td>
-            <td className="py-2 px-2 text-slate-300 text-[11px]">{l.state ? `${l.state} (${l.stateCode})` : '-'}</td>
+            <td className="py-2 px-3 text-amber-300 font-mono text-xs">{l.groupName || l.groupId}</td>
+            <td className="py-2 px-2 font-mono text-slate-300 text-xs">{l.gstin || '-'}</td>
+            <td className="py-2 px-2 text-slate-300 text-xs">{l.state ? `${l.state} (${l.stateCode})` : '-'}</td>
             <td className="py-2 px-3 text-right font-mono font-bold text-white">
               {l.openingBalancePaise > 0 ? `${formatPaise(l.openingBalancePaise)} ${l.openingBalanceType}` : '-'}
             </td>
@@ -104,7 +104,7 @@ export const MastersStockTable: React.FC<StockTableProps> = ({ items, onEsc, onE
   <div className="overflow-x-auto">
     <table className="w-full text-left border-collapse text-xs">
       <thead>
-        <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
+        <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
           <th className="py-2.5 px-3">Item Name</th>
           <th className="py-2.5 px-2">Alias / SKU</th>
           <th className="py-2.5 px-2">HSN Code</th>
@@ -167,7 +167,7 @@ export const MastersGroupsTable: React.FC<GroupsTableProps> = ({
   <div className="overflow-x-auto">
     <table className="w-full text-left border-collapse text-xs">
       <thead>
-        <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
+        <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
           <th className="py-2.5 px-3">Group Name</th>
           <th className="py-2.5 px-3">Accounting Nature</th>
           <th className="py-2.5 px-3">Affects Gross Profit</th>
@@ -199,7 +199,7 @@ export const MastersGroupsTable: React.FC<GroupsTableProps> = ({
               )}
             </td>
             <td className="py-2 px-3">
-              <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+              <span className={`px-2 py-0.5 rounded text-xs font-mono font-bold uppercase ${
                 g.nature === 'Asset' ? 'bg-sky-950 text-sky-300' :
                 g.nature === 'Liability' ? 'bg-amber-950 text-amber-300' :
                 g.nature === 'Income' ? 'bg-emerald-950 text-emerald-300' :

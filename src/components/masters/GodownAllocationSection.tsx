@@ -25,7 +25,7 @@ export const GodownAllocationSection: React.FC<GodownAllocationSectionProps> = (
         <button
           type="button"
           onClick={() => setShowGodowns(!showGodowns)}
-          className="text-[11px] text-amber-300 hover:underline font-mono"
+          className="text-xs text-amber-300 hover:underline font-mono"
         >
           {showGodowns ? 'Hide Details' : 'Configure Godowns'}
         </button>
@@ -34,7 +34,7 @@ export const GodownAllocationSection: React.FC<GodownAllocationSectionProps> = (
       {showGodowns ? (
         <div className="mt-2 space-y-2 pt-2 border-t border-[#193352]">
           {godowns.map((g) => (
-            <div key={g.id} className="grid grid-cols-12 gap-2 items-center text-[11px]">
+            <div key={g.id} className="grid grid-cols-12 gap-2 items-center text-xs">
               <div className="col-span-5 text-slate-300 font-medium">
                 {g.name} {g.isDefault ? '(Main)' : ''}
               </div>
@@ -60,7 +60,7 @@ export const GodownAllocationSection: React.FC<GodownAllocationSectionProps> = (
           ))}
         </div>
       ) : (
-        <p className="text-[11px] text-slate-400 mt-1">
+        <p className="text-xs text-slate-400 mt-1">
           Available across {godowns.length} godown(s). Click "Configure Godowns" to specify breakdown.
         </p>
       )}

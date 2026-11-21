@@ -13,6 +13,7 @@ export const BalanceSheetView: React.FC = () => {
   const [upToDate, setUpToDate] = useState<string>(currentDate);
   const [mode, setMode] = useState<'icai' | 'tformat'>('icai');
   const [icaiData, setIcaiData] = useState<IcaiBalanceSheetResult | null>(null);
+  const [engineError, setEngineError] = useState<string | null>(null);
   const [expandedLines, setExpandedLines] = useState<Set<string>>(new Set(['BS.L.OF', 'BS.L.C', 'BS.A.C']));
 
   const bs = generateBalanceSheet(ledgers, groups, stockItems, vouchers, upToDate);
@@ -24,10 +25,17 @@ export const BalanceSheetView: React.FC = () => {
       if (db?.reports?.icaiBalanceSheet) {
         try {
           const res = await db.reports.icaiBalanceSheet({ toDate: upToDate });
-          if (isMounted && res?.success && res.data) {
-            setIcaiData(res.data);
+          if (isMounted) {
+            if (res?.success && res.data) {
+              setIcaiData(res.data);
+              setEngineError(null);
+            } else if (res?.error) {
+              setEngineError(res.error);
+            }
           }
-        } catch {}
+        } catch (err: any) {
+          if (isMounted) setEngineError(err?.message || 'Failed to generate Balance Sheet from engine');
+        }
       }
     };
     fetchIcai();
@@ -116,7 +124,7 @@ export const BalanceSheetView: React.FC = () => {
             <AlertCircle className="w-4 h-4 text-rose-400" />
             <span>⚠ Unmapped Accounts: {unmappedCount} (Blocks financial year finalisation until mapped)</span>
           </div>
-          <span className="text-[11px] underline cursor-pointer">View Unmapped List</span>
+          <span className="text-xs underline cursor-pointer">View Unmapped List</span>
         </div>
       )}
 
@@ -182,7 +190,7 @@ export const BalanceSheetView: React.FC = () => {
                   </div>
                 )}
                 <div className="border-t border-[#16304C] pt-2 space-y-1">
-                  <div className="text-[11px] font-bold font-mono uppercase text-slate-400">Current Liabilities</div>
+                  <div className="text-xs font-bold font-mono uppercase text-slate-400">Current Liabilities</div>
                   <div className="flex justify-between py-1 text-slate-300 pl-3">
                     <span>Sundry Creditors (Trade Payables)</span>
                     <span className="font-mono text-white">{formatPaise(bs.liabilities.sundryCreditorsPaise)}</span>
@@ -214,7 +222,7 @@ export const BalanceSheetView: React.FC = () => {
                   <span className="font-mono">{formatPaise(bs.assets.fixedAssetsPaise)}</span>
                 </div>
                 <div className="border-t border-[#16304C] pt-2 space-y-1">
-                  <div className="text-[11px] font-bold font-mono uppercase text-slate-400">Current Assets</div>
+                  <div className="text-xs font-bold font-mono uppercase text-slate-400">Current Assets</div>
                   <div className="flex justify-between py-1 text-slate-300 pl-3">
                     <span>Stock-in-Hand (Closing Stock)</span>
                     <span className="font-mono text-white font-semibold">{formatPaise(bs.assets.closingStockPaise)}</span>

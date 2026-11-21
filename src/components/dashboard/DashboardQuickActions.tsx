@@ -93,7 +93,7 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
           <Zap className="w-4 h-4 fill-amber-400 text-amber-400" />
           <span>Quick Actions</span>
         </h2>
-        <span className="text-[11px] text-slate-400 font-mono hidden sm:inline">
+        <span className="text-xs text-slate-400 font-mono hidden sm:inline">
           Tab / Enter or press Hotkey
         </span>
       </div>
@@ -119,7 +119,7 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
                 <div className={`p-2 rounded-lg border ${act.colorClass} group-hover:scale-105 transition-transform`}>
                   <Icon className="w-4 h-4" />
                 </div>
-                <kbd className={`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#091828] border ${act.badgeClass}`}>
+                <kbd className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-[#091828] border ${act.badgeClass}`}>
                   {act.hotkey}
                 </kbd>
               </div>
@@ -128,7 +128,7 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
                 <div className="text-sm font-bold text-white group-hover:text-amber-300 transition-colors">
                   {act.label}
                 </div>
-                <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">
+                <p className="text-xs text-slate-400 mt-0.5 line-clamp-1">
                   {act.desc}
                 </p>
               </div>

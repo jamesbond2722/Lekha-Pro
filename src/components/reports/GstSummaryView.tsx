@@ -72,7 +72,7 @@ export const GstSummaryView: React.FC = () => {
               <ArrowUpRight className="w-4 h-4" />
               <span>1. Outward Supplies (Sales / Tax Liability)</span>
             </span>
-            <span className="text-[10px] bg-emerald-950 text-emerald-300 px-2 py-0.5 rounded font-mono">
+            <span className="text-xs bg-emerald-950 text-emerald-300 px-2 py-0.5 rounded font-mono">
               {gst.outwardInvoiceCount} Invoices
             </span>
           </div>
@@ -108,7 +108,7 @@ export const GstSummaryView: React.FC = () => {
               <ArrowDownLeft className="w-4 h-4" />
               <span>2. Inward Supplies (Purchases / Input Tax Credit)</span>
             </span>
-            <span className="text-[10px] bg-orange-950 text-orange-300 px-2 py-0.5 rounded font-mono">
+            <span className="text-xs bg-orange-950 text-orange-300 px-2 py-0.5 rounded font-mono">
               {gst.inwardInvoiceCount} Bills
             </span>
           </div>
@@ -150,7 +150,7 @@ export const GstSummaryView: React.FC = () => {
           </p>
         </div>
         <div className="text-right">
-          <div className="text-[10px] font-mono text-slate-400 uppercase">Net Payable / (Credit)</div>
+          <div className="text-xs font-mono text-slate-400 uppercase">Net Payable / (Credit)</div>
           <div className="text-2xl font-bold font-mono text-amber-300">
             {formatPaise(gst.netTotalLiabilityPaise)}
           </div>
@@ -169,7 +169,7 @@ export const GstSummaryView: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#0F2236] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
+              <tr className="bg-[#0F2236] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
                 <th className="py-2.5 px-3">HSN Code</th>
                 <th className="py-2.5 px-3">Description</th>
                 <th className="py-2.5 px-2 text-right">Total Qty</th>

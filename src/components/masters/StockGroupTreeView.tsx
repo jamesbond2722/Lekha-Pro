@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { getLekhaDb } from '../../services/storage';
 import { formatPaise } from '../../utils/formatters';
+import { StockTreeGroupRow, StockTreeItemRow } from './StockTreeRows';
 import { 
-  ChevronRight, 
-  ChevronDown, 
   Folder, 
   Box, 
   Plus, 
@@ -195,7 +194,7 @@ export const StockGroupTreeView: React.FC<StockGroupTreeViewProps> = ({
       )}
 
       {/* Guide Banner */}
-      <div className="flex items-center justify-between bg-[#152E4D] px-3 py-1.5 rounded mb-3 text-[11px] font-mono text-slate-300 border border-[#23456C]">
+      <div className="flex items-center justify-between bg-[#152E4D] px-3 py-1.5 rounded mb-3 text-xs font-mono text-slate-300 border border-[#23456C]">
         <div className="flex items-center space-x-3">
           <span>Keyboard:</span>
           <span><kbd className="bg-slate-800 text-amber-300 px-1 rounded">▲</kbd> <kbd className="bg-slate-800 text-amber-300 px-1 rounded">▼</kbd> Navigate</span>
@@ -209,7 +208,7 @@ export const StockGroupTreeView: React.FC<StockGroupTreeViewProps> = ({
       </div>
 
       {/* Table Tree Header */}
-      <div className="grid grid-cols-12 bg-[#183556] py-2 px-3 text-[11px] font-mono uppercase text-slate-300 border-b border-[#23456C] rounded-t font-semibold">
+      <div className="grid grid-cols-12 bg-[#183556] py-2 px-3 text-xs font-mono uppercase text-slate-300 border-b border-[#23456C] rounded-t font-semibold">
         <div className="col-span-5">Stock Group / Item Name</div>
         <div className="col-span-2">HSN / SKU</div>
         <div className="col-span-2 text-right">Standard Sell Price</div>
@@ -224,149 +223,31 @@ export const StockGroupTreeView: React.FC<StockGroupTreeViewProps> = ({
             No stock groups or items found. Press + New Stock Group to create one.
           </div>
         ) : (
-          visibleRows.map((row) => {
-            if (row.type === 'group') {
-              const node = row.data;
-              const isSelected = selectedKey === `grp_${node.id}`;
-              const isExp = !!expanded[node.id];
-              const indent = node.level * 20;
-
-              return (
-                <div
-                  key={`grp_${node.id}`}
-                  onClick={() => setSelectedKey(`grp_${node.id}`)}
-                  className={`grid grid-cols-12 py-2 px-3 items-center text-xs cursor-pointer transition ${
-                    isSelected ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white' : 'hover:bg-[#142C48]'
-                  }`}
-                >
-                  <div className="col-span-5 flex items-center gap-1.5" style={{ paddingLeft: `${indent}px` }}>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleExpand(node.id);
-                      }}
-                      className="p-0.5 hover:text-amber-300 text-slate-400"
-                    >
-                      {isExp ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                    </button>
-                    <Folder className="w-4 h-4 text-amber-400 shrink-0" />
-                    <span className="font-bold text-white tracking-wide">{node.name}</span>
-                    <span className="ml-2 px-1.5 py-0.2 rounded text-[10px] font-mono bg-[#16385F] text-amber-300 border border-[#2C4F76]">
-                      {node.totalItemCount} item{node.totalItemCount === 1 ? '' : 's'}
-                    </span>
-                  </div>
-
-                  <div className="col-span-2 text-slate-400 font-mono text-[11px]">
-                    {node.children.length > 0 ? `${node.children.length} sub-group(s)` : '-'}
-                  </div>
-                  <div className="col-span-2 text-right text-slate-400 font-mono">-</div>
-                  <div className="col-span-2 text-right font-mono text-amber-300 font-semibold">
-                    {node.totalItemCount} total
-                  </div>
-
-                  <div className="col-span-1 flex items-center justify-end space-x-1">
-                    {onAddSubGroup && (
-                      <button
-                        type="button"
-                        title="Add Sub-Group"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onAddSubGroup(node);
-                        }}
-                        className="p-1 hover:text-emerald-300 text-slate-400 hover:bg-slate-700 rounded"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    {onAlterGroup && (
-                      <button
-                        type="button"
-                        title="Alter Stock Group"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onAlterGroup(node);
-                        }}
-                        className="p-1 hover:text-amber-300 text-slate-400 hover:bg-slate-700 rounded"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    {onDeleteGroup && (
-                      <button
-                        type="button"
-                        title="Delete Stock Group"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDeleteGroup(node);
-                        }}
-                        className="p-1 hover:text-rose-400 text-slate-400 hover:bg-slate-700 rounded"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            }
-
-            // Item Row
-            const item = row.data;
-            const isSelected = selectedKey === `itm_${item.id}`;
-            const indent = row.level * 20 + 20;
-
-            return (
-              <div
-                key={`itm_${item.id}`}
-                onClick={() => setSelectedKey(`itm_${item.id}`)}
-                className={`grid grid-cols-12 py-1.5 px-3 items-center text-xs cursor-pointer transition ${
-                  isSelected ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white' : 'hover:bg-[#142C48]'
-                }`}
-              >
-                <div className="col-span-5 flex items-center gap-1.5" style={{ paddingLeft: `${indent}px` }}>
-                  <Box className="w-3.5 h-3.5 text-sky-400 shrink-0 ml-1" />
-                  <span className="text-slate-100 font-medium">{item.name}</span>
-                </div>
-                <div className="col-span-2 font-mono text-[11px] text-amber-300/80">
-                  {item.hsnCode || item.alias || '-'}
-                </div>
-                <div className="col-span-2 text-right font-mono font-semibold text-white">
-                  {item.sellingRatePaise > 0 ? formatPaise(item.sellingRatePaise) : '-'}
-                </div>
-                <div className="col-span-2 text-right font-mono font-bold text-sky-300">
-                  {item.currentQty} {item.unitSymbol || 'Pcs'}
-                </div>
-                <div className="col-span-1 flex items-center justify-end space-x-1">
-                  {onAlterItem && (
-                    <button
-                      type="button"
-                      title="Alter Item"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onAlterItem(item);
-                      }}
-                      className="p-1 hover:text-amber-300 text-slate-400 hover:bg-slate-700 rounded"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  {onDeleteItem && (
-                    <button
-                      type="button"
-                      title="Delete Item"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteItem(item);
-                      }}
-                      className="p-1 hover:text-rose-400 text-slate-400 hover:bg-slate-700 rounded"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })
+          visibleRows.map((row) =>
+            row.type === 'group' ? (
+              <StockTreeGroupRow
+                key={`grp_${row.data.id}`}
+                node={row.data}
+                isSelected={selectedKey === `grp_${row.data.id}`}
+                isExp={!!expanded[row.data.id]}
+                onToggleExpand={toggleExpand}
+                onSelect={() => setSelectedKey(`grp_${row.data.id}`)}
+                onAddSubGroup={onAddSubGroup}
+                onAlterGroup={onAlterGroup}
+                onDeleteGroup={onDeleteGroup}
+              />
+            ) : (
+              <StockTreeItemRow
+                key={`itm_${row.data.id}`}
+                item={row.data}
+                level={row.level}
+                isSelected={selectedKey === `itm_${row.data.id}`}
+                onSelect={() => setSelectedKey(`itm_${row.data.id}`)}
+                onAlterItem={onAlterItem}
+                onDeleteItem={onDeleteItem}
+              />
+            )
+          )
         )}
       </div>
     </div>

@@ -37,7 +37,7 @@ export const GatewayMenu: React.FC = () => {
         <h2 className="text-sm font-bold text-white tracking-wide uppercase font-mono">
           Gateway of LekhaPro
         </h2>
-        <p className="text-[11px] text-amber-300 mt-0.5">TallyPrime Navigation Center</p>
+        <p className="text-xs text-amber-300 mt-0.5">TallyPrime Navigation Center</p>
       </div>
 
       <div className="p-2.5 flex-1 space-y-1">
@@ -53,7 +53,7 @@ export const GatewayMenu: React.FC = () => {
             return (
               <div key={item.keyChar}>
                 {isFirstInSection && (
-                  <div className="mt-3 mb-1 text-[11px] font-mono font-bold uppercase tracking-wider text-[#F7B500] border-b border-[#2C4F76] pb-1 px-2 flex justify-between items-center">
+                  <div className="mt-3 mb-1 text-xs font-mono font-bold uppercase tracking-wider text-[#F7B500] border-b border-[#2C4F76] pb-1 px-2 flex justify-between items-center">
                     <span>{item.section}</span>
                     <span className="text-[9px] text-slate-400 font-normal">Press Letter</span>
                   </div>
@@ -79,7 +79,7 @@ export const GatewayMenu: React.FC = () => {
                         </span>
                         <span>{item.afterChar}</span>
                       </div>
-                      <div className={`text-[10px] truncate leading-tight ${isSelected ? 'text-slate-900' : 'text-slate-400'}`}>
+                      <div className={`text-xs truncate leading-tight ${isSelected ? 'text-slate-900' : 'text-slate-400'}`}>
                         {item.desc}
                       </div>
                     </div>
@@ -93,7 +93,7 @@ export const GatewayMenu: React.FC = () => {
       </div>
 
       {/* Gateway Footer hint */}
-      <div className="bg-[#0B1E32] p-2 border-t border-[#1C3E60] text-[10px] text-slate-400 text-center font-mono">
+      <div className="bg-[#0B1E32] p-2 border-t border-[#1C3E60] text-xs text-slate-400 text-center font-mono">
         ↑↓ Navigate • <span className="text-amber-400 font-bold">Enter</span> Select • Hotkey letter
       </div>
     </div>

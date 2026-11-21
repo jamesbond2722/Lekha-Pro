@@ -198,7 +198,7 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
         </div>
 
         {/* Stepper Progress */}
-        <div className="bg-[#0B1A2C] px-5 py-2 border-b border-[#1C3E60] flex items-center justify-between text-[11px] font-mono">
+        <div className="bg-[#0B1A2C] px-5 py-2 border-b border-[#1C3E60] flex items-center justify-between text-xs font-mono">
           {[1, 2, 3, 4, 5, 6, 7].map((s) => (
             <div
               key={s}
@@ -206,7 +206,7 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
                 s === step ? 'text-[#F7B500] font-bold' : s < step ? 'text-emerald-400 font-semibold' : 'text-slate-500'
               }`}
             >
-              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
+              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-xs ${
                 s === step ? 'bg-[#F7B500] text-black font-bold' : s < step ? 'bg-emerald-600 text-white' : 'bg-slate-800'
               }`}>
                 {s}

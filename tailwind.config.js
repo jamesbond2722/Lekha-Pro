@@ -25,8 +25,20 @@ export default {
         }
       },
       fontFamily: {
-        mono: ['"Consolas"', '"Courier New"', 'monospace'],
-        sans: ['"Segoe UI"', '-apple-system', 'BlinkMacSystemFont', 'Roboto', 'sans-serif']
+        // Stop 500+ font-mono labels looking like a DOS terminal; use clean sans by default
+        mono: ['"Segoe UI"', '-apple-system', 'BlinkMacSystemFont', 'Roboto', 'sans-serif'],
+        sans: ['"Segoe UI"', '-apple-system', 'BlinkMacSystemFont', 'Roboto', 'sans-serif'],
+        // Dedicated tabular numeral font for amounts & voucher grids
+        num: ['"Cascadia Mono"', 'Consolas', 'monospace']
+      },
+      fontSize: {
+        '2xs': ['0.75rem', { lineHeight: '1.1rem' }],   // 12px
+        'xs': ['0.8125rem', { lineHeight: '1.25rem' }], // 13px (replaces 10-11px)
+        'sm': ['0.9375rem', { lineHeight: '1.375rem' }], // 15px
+        'base': ['1rem', { lineHeight: '1.5rem' }],      // 16px
+        'lg': ['1.125rem', { lineHeight: '1.75rem' }],
+        'xl': ['1.25rem', { lineHeight: '1.75rem' }],
+        '2xl': ['1.5rem', { lineHeight: '2rem' }],
       }
     },
   },

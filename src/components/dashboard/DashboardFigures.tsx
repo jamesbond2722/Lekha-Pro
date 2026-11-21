@@ -34,21 +34,21 @@ export const DashboardFigures: React.FC<DashboardFiguresProps> = ({
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
         <div className="bg-[#0A1828] p-3 rounded-lg border border-[#1F3D5E]">
-          <span className="text-slate-400 text-[10px] uppercase">Bank + Cash</span>
+          <span className="text-slate-400 text-xs uppercase">Bank + Cash</span>
           <div className="text-base font-bold text-sky-300 mt-1">
             {formatPaise(bankAndCashTotal)}
           </div>
         </div>
         <div className="bg-[#0A1828] p-3 rounded-lg border border-[#1F3D5E]">
-          <span className="text-slate-400 text-[10px] uppercase">Total Vouchers</span>
+          <span className="text-slate-400 text-xs uppercase">Total Vouchers</span>
           <div className="text-base font-bold text-emerald-300 mt-1">{vouchers.length} Recorded</div>
         </div>
         <div className="bg-[#0A1828] p-3 rounded-lg border border-[#1F3D5E]">
-          <span className="text-slate-400 text-[10px] uppercase">Stock Items</span>
+          <span className="text-slate-400 text-xs uppercase">Stock Items</span>
           <div className="text-base font-bold text-amber-300 mt-1">{stockItems.length} Products</div>
         </div>
         <div className="bg-[#0A1828] p-3 rounded-lg border border-[#1F3D5E]">
-          <span className="text-slate-400 text-[10px] uppercase">Chart of Accounts</span>
+          <span className="text-slate-400 text-xs uppercase">Chart of Accounts</span>
           <div className="text-base font-bold text-purple-300 mt-1">{ledgers.length} Ledgers</div>
         </div>
       </div>

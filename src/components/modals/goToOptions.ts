@@ -1,26 +1,10 @@
 import { AppView } from '../../context/AppContext';
 import { VoucherType, Ledger, StockItem } from '../../types';
 import { 
-  FileSpreadsheet, 
-  BarChart3, 
-  Scale, 
-  Package, 
-  FileCheck, 
-  BookOpen, 
-  SlidersHorizontal, 
-  Database, 
-  Receipt, 
-  ShoppingCart, 
-  ArrowUpRight, 
-  ArrowDownLeft, 
-  ArrowLeftRight, 
-  FileText, 
-  Book, 
-  Box,
-  History,
-  Calendar,
-  Lock 
+  FileSpreadsheet, BarChart3, Scale, Package, FileCheck, BookOpen, 
+  SlidersHorizontal, Database, FileText, History, Calendar, Lock 
 } from 'lucide-react';
+import { buildVoucherOptions, buildEntityOptions, buildHubOptions } from './goToEntityOptions';
 
 export interface SearchOption {
   id: string;
@@ -50,62 +34,86 @@ export function buildGoToOptions({
   closeModal,
   ledgers,
   stockItems
-}: GoToBuilderParams): { baseOptions: SearchOption[]; allOptions: SearchOption[] } {
-  const baseOptions: SearchOption[] = [
+}: GoToBuilderParams) {
+  const reportAndUtilityOptions: SearchOption[] = [
     // Reports
     {
-      id: 'rep_tb',
+      id: 'rep_daybook',
+      category: 'Report',
+      title: 'Day Book',
+      subtitle: 'Chronological list of all vouchers passed today or in period',
+      shortcut: 'D',
+      icon: BookOpen,
+      action: () => {
+        if (openTab) openTab('daybook', 'Day Book');
+        else setActiveView('daybook');
+        closeModal();
+      }
+    },
+    {
+      id: 'rep_trial_balance',
       category: 'Report',
       title: 'Trial Balance',
-      subtitle: 'Debit and Credit balances verification',
+      subtitle: 'Summary of ledger debit and credit balances with Dr == Cr check',
       shortcut: 'T',
-      icon: FileSpreadsheet,
-      action: () => { setActiveView('trialBalance'); closeModal(); }
+      icon: Scale,
+      action: () => {
+        if (openTab) openTab('trialBalance', 'Trial Balance');
+        else setActiveView('trialBalance');
+        closeModal();
+      }
     },
     {
       id: 'rep_pnl',
       category: 'Report',
       title: 'Profit & Loss A/c',
-      subtitle: 'Gross Profit, Trading Account and Net Income',
+      subtitle: 'Income statement, gross profit, indirect expenses and net profit',
       shortcut: 'P',
       icon: BarChart3,
-      action: () => { setActiveView('pnl'); closeModal(); }
+      action: () => {
+        if (openTab) openTab('pnl', 'Profit & Loss');
+        else setActiveView('pnl');
+        closeModal();
+      }
     },
     {
-      id: 'rep_bs',
+      id: 'rep_balance_sheet',
       category: 'Report',
       title: 'Balance Sheet',
-      subtitle: 'Capital, Liabilities and Asset holdings',
+      subtitle: 'Schedule III / ICAI & T-format Statement of Assets and Liabilities',
       shortcut: 'B',
       icon: Scale,
-      action: () => { setActiveView('balanceSheet'); closeModal(); }
+      action: () => {
+        if (openTab) openTab('balanceSheet', 'Balance Sheet');
+        else setActiveView('balanceSheet');
+        closeModal();
+      }
     },
     {
-      id: 'rep_stock',
+      id: 'rep_stock_summary',
       category: 'Report',
       title: 'Stock Summary',
-      subtitle: 'Inventory valuation, stock quantities and movement',
+      subtitle: 'Inventory valuation, stock group quantities, rates and values',
       shortcut: 'S',
       icon: Package,
-      action: () => { setActiveView('stockSummary'); closeModal(); }
+      action: () => {
+        if (openTab) openTab('stockSummary', 'Stock Summary');
+        else setActiveView('stockSummary');
+        closeModal();
+      }
     },
     {
-      id: 'rep_gst',
+      id: 'rep_gst_summary',
       category: 'Report',
-      title: 'GST Summary (GSTR-1 & 3B)',
-      subtitle: 'Taxable supply breakdown, ITC and HSN analysis',
+      title: 'GST Summary & Returns Hub',
+      subtitle: 'GSTR-1, GSTR-3B tax summary, outward supplies and ITC',
       shortcut: 'G',
       icon: FileCheck,
-      action: () => { setActiveView('gstSummary'); closeModal(); }
-    },
-    {
-      id: 'rep_db',
-      category: 'Report',
-      title: 'Day Book',
-      subtitle: 'Chronological transaction register',
-      shortcut: 'D',
-      icon: BookOpen,
-      action: () => { setActiveView('daybook'); closeModal(); }
+      action: () => {
+        if (openTab) openTab('gstSummary', 'GST Summary');
+        else setActiveView('gstSummary');
+        closeModal();
+      }
     },
     {
       id: 'rep_edit_log',
@@ -155,7 +163,7 @@ export function buildGoToOptions({
       id: 'rep_payables',
       category: 'Report',
       title: 'Bills Payable & Ageing Analysis',
-      subtitle: 'Vendor dues and aging schedule',
+      subtitle: 'Supplier balances due for payment by due date',
       icon: FileSpreadsheet,
       action: () => {
         if (openTab) openTab('universalReport', 'Payables Ageing', { reportId: 'payables_ageing' });
@@ -163,61 +171,17 @@ export function buildGoToOptions({
         closeModal();
       }
     },
-
-    // Vouchers
     {
-      id: 'vch_sales',
-      category: 'Voucher',
-      title: 'Sales Voucher (Tax Invoice)',
-      subtitle: 'Record B2B/B2C goods sales & GST invoice',
-      shortcut: 'F8',
-      icon: Receipt,
-      action: () => { openVoucherModal('Sales'); closeModal(); }
-    },
-    {
-      id: 'vch_purchase',
-      category: 'Voucher',
-      title: 'Purchase Voucher (Vendor Bill)',
-      subtitle: 'Record inward supply from suppliers',
-      shortcut: 'F9',
-      icon: ShoppingCart,
-      action: () => { openVoucherModal('Purchase'); closeModal(); }
-    },
-    {
-      id: 'vch_receipt',
-      category: 'Voucher',
-      title: 'Receipt Voucher',
-      subtitle: 'Record money received from customers or income',
-      shortcut: 'F6',
-      icon: ArrowDownLeft,
-      action: () => { openVoucherModal('Receipt'); closeModal(); }
-    },
-    {
-      id: 'vch_payment',
-      category: 'Voucher',
-      title: 'Payment Voucher',
-      subtitle: 'Record vendor payments or business expenses',
-      shortcut: 'F5',
-      icon: ArrowUpRight,
-      action: () => { openVoucherModal('Payment'); closeModal(); }
-    },
-    {
-      id: 'vch_contra',
-      category: 'Voucher',
-      title: 'Contra Voucher',
-      subtitle: 'Cash deposit, withdrawal or inter-bank transfer',
-      shortcut: 'F4',
-      icon: ArrowLeftRight,
-      action: () => { openVoucherModal('Contra'); closeModal(); }
-    },
-    {
-      id: 'vch_journal',
-      category: 'Voucher',
-      title: 'Journal Voucher',
-      subtitle: 'Adjustment and year-end entries',
-      shortcut: 'F7',
+      id: 'rep_partners_capital',
+      category: 'Report',
+      title: "Partners' Capital Accounts Note",
+      subtitle: 'Partnership profit sharing, interest, remuneration and drawings schedule',
       icon: FileText,
-      action: () => { openVoucherModal('Journal'); closeModal(); }
+      action: () => {
+        if (openTab) openTab('capitalNote', "Partners' Capital Note");
+        else setActiveView('capitalNote');
+        closeModal();
+      }
     },
 
     // Utilities
@@ -259,35 +223,28 @@ export function buildGoToOptions({
         closeModal();
         if (openLockDateModal) openLockDateModal();
       }
+    },
+    {
+      id: 'util_syscheck',
+      category: 'Utility',
+      title: 'System Diagnostics & Health Check',
+      subtitle: 'Verify SQLite connection, schema version, and subsystems',
+      shortcut: 'Z',
+      icon: Database,
+      action: () => {
+        if (openTab) openTab('systemCheck', 'System Check');
+        else setActiveView('systemCheck');
+        closeModal();
+      }
     }
   ];
 
-  const ledgerOptions: SearchOption[] = ledgers.map(l => ({
-    id: `led_${l.id}`,
-    category: 'Ledger',
-    title: l.name,
-    subtitle: `Under: ${l.groupName || l.groupId} • GST: ${l.gstin || 'None'}`,
-    icon: Book,
-    action: () => {
-      setActiveView('masters');
-      closeModal();
-    }
-  }));
-
-  const stockOptions: SearchOption[] = stockItems.map(i => ({
-    id: `stock_${i.id}`,
-    category: 'Stock Item',
-    title: i.name,
-    subtitle: `Stock: ${i.currentQty} ${i.unitSymbol} • HSN: ${i.hsnCode} • GST: ${i.gstRatePercent}%`,
-    icon: Box,
-    action: () => {
-      setActiveView('stockSummary');
-      closeModal();
-    }
-  }));
+  const voucherOptions = buildVoucherOptions(openVoucherModal, closeModal);
+  const hubOptions = buildHubOptions(openTab, setActiveView, closeModal);
+  const entityOptions = buildEntityOptions(ledgers, stockItems, setActiveView, closeModal);
 
   return {
-    baseOptions,
-    allOptions: [...baseOptions, ...ledgerOptions, ...stockOptions]
+    baseOptions: [...reportAndUtilityOptions, ...hubOptions, ...voucherOptions],
+    allOptions: [...reportAndUtilityOptions, ...hubOptions, ...voucherOptions, ...entityOptions]
   };
 }

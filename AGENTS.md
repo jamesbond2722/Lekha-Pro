@@ -22,6 +22,13 @@ The owner is an accountant with NO coding knowledge. Explain everything in plain
 - Creating a company is ONE transaction. If any seeding or self-check step fails, remove the half-created file.
 - The ICAI format is the default report for Proprietorship and Partnership. The Tally T-format is a second view with identical totals.
 
+## Verification & Honesty Rules (Zero Tolerance for Fakes)
+- A feature is DONE only when a human can reach it from the Gateway menu or a shortcut and use it end to end. An engine without a screen is not done.
+- Never write PASSED, done or verified in any doc unless you paste the command output that proves it.
+- Every new IPC operation must have a screen that calls it and an end-to-end test.
+- Never silently ignore a missing backend. Show an error screen immediately.
+- Do not add a feature to a file that is already over 300 lines. Split first.
+
 ## Code habits
 10. Keep every file under 300 lines. If bigger, split it.
 11. One task at a time. Do not touch files outside the task. Do not "improve" other things.

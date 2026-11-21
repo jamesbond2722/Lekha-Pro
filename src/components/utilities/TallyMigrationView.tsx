@@ -132,7 +132,7 @@ export const TallyMigrationView: React.FC = () => {
             {importStatus.success ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
             <span>{importStatus.message}</span>
           </div>
-          <div className="text-[11px] text-slate-300 space-y-0.5 pl-6">
+          <div className="text-xs text-slate-300 space-y-0.5 pl-6">
             {importStatus.logs.map((log, i) => (
               <div key={i}>• {log}</div>
             ))}
@@ -156,7 +156,7 @@ export const TallyMigrationView: React.FC = () => {
 
           <div className="text-xs text-slate-300 space-y-2 bg-[#0B1A2C] p-3 rounded border border-[#1E3A5F]">
             <p>This exports all current masters and transactions:</p>
-            <ul className="list-disc pl-4 space-y-1 text-slate-400 font-mono text-[11px]">
+            <ul className="list-disc pl-4 space-y-1 text-slate-400 font-mono text-xs">
               <li>{ledgers.length} Ledgers with Group parentage & Opening balances</li>
               <li>{stockItems.length} Stock items with HSN codes & Units</li>
               <li>{vouchers.length} Vouchers with Dr/Cr entries & amounts</li>
@@ -186,7 +186,7 @@ export const TallyMigrationView: React.FC = () => {
 
           <div className="text-xs text-slate-300 space-y-2 bg-[#0B1A2C] p-3 rounded border border-[#1E3A5F]">
             <p>Upload an exported XML file from TallyPrime:</p>
-            <ul className="list-disc pl-4 space-y-1 text-slate-400 font-mono text-[11px]">
+            <ul className="list-disc pl-4 space-y-1 text-slate-400 font-mono text-xs">
               <li>Automatically parses LEDGER tags & balances</li>
               <li>Automatically parses VOUCHER tags & ALLLEDGERENTRIES</li>
               <li>Enforces 100% offline parsing in browser with zero server upload</li>
@@ -210,7 +210,7 @@ export const TallyMigrationView: React.FC = () => {
             <span>TallyPrime XML Preview:</span>
             <span className="text-[#F7B500]">XML 1.0 UTF-8</span>
           </div>
-          <pre className="bg-[#081424] p-3 rounded border border-[#1C3756] text-[11px] font-mono text-emerald-400 overflow-x-auto max-h-60">
+          <pre className="bg-[#081424] p-3 rounded border border-[#1C3756] text-xs font-mono text-emerald-400 overflow-x-auto max-h-60">
             {xmlPreview}
           </pre>
         </div>

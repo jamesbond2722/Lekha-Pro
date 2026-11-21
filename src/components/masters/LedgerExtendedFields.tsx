@@ -125,12 +125,12 @@ export const LedgerExtendedFields: React.FC<LedgerExtendedFieldsProps> = ({
       {/* Banking details */}
       {showBankDetails && (
         <div className="bg-[#0B1A2C] p-2.5 rounded border border-[#2C4F76] space-y-2">
-          <div className="text-[10px] font-mono font-bold uppercase text-amber-300">
+          <div className="text-xs font-mono font-bold uppercase text-amber-300">
             Bank Account Coordinates
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-slate-400 text-[11px] mb-0.5">Bank Name</label>
+              <label className="block text-slate-400 text-xs mb-0.5">Bank Name</label>
               <input
                 type="text"
                 value={bankName}
@@ -140,7 +140,7 @@ export const LedgerExtendedFields: React.FC<LedgerExtendedFieldsProps> = ({
               />
             </div>
             <div>
-              <label className="block text-slate-400 text-[11px] mb-0.5">Account Number</label>
+              <label className="block text-slate-400 text-xs mb-0.5">Account Number</label>
               <input
                 type="text"
                 value={bankAccountNo}
@@ -152,7 +152,7 @@ export const LedgerExtendedFields: React.FC<LedgerExtendedFieldsProps> = ({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-slate-400 text-[11px] mb-0.5">IFSC Code</label>
+              <label className="block text-slate-400 text-xs mb-0.5">IFSC Code</label>
               <input
                 type="text"
                 value={bankIfsc}
@@ -162,7 +162,7 @@ export const LedgerExtendedFields: React.FC<LedgerExtendedFieldsProps> = ({
               />
             </div>
             <div>
-              <label className="block text-slate-400 text-[11px] mb-0.5">Branch</label>
+              <label className="block text-slate-400 text-xs mb-0.5">Branch</label>
               <input
                 type="text"
                 value={bankBranch}

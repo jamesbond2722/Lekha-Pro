@@ -161,7 +161,7 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
 
       <div className="grid grid-cols-3 gap-2.5">
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Alias / SKU</label>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">Alias / SKU</label>
           <input
             type="text"
             value={alias}
@@ -172,7 +172,7 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
         </div>
 
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Stock Group</label>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">Stock Group</label>
           <select
             value={stockGroupId}
             onChange={(e) => setStockGroupId(e.target.value)}
@@ -186,7 +186,7 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
         </div>
 
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Stock Category</label>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">Stock Category</label>
           <select
             value={stockCategoryId}
             onChange={(e) => setStockCategoryId(e.target.value)}
@@ -202,7 +202,7 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
 
       <div className="grid grid-cols-2 gap-2.5">
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">HSN / SAC Code</label>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">HSN / SAC Code</label>
           <input
             type="text"
             value={hsnCode}
@@ -213,7 +213,7 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
         </div>
 
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Unit of Measure</label>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">Unit of Measure</label>
           <select
             value={unitId}
             onChange={(e) => setUnitId(e.target.value)}

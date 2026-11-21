@@ -30,7 +30,7 @@ export const EditLogTable: React.FC<EditLogTableProps> = ({ entries, onSelect, o
     <div className="overflow-x-auto flex-1">
       <table className="w-full text-left border-collapse text-xs">
         <thead>
-          <tr className="bg-[#142D4B] border-b border-[#23456C] font-mono text-slate-300 uppercase text-[10px]">
+          <tr className="bg-[#142D4B] border-b border-[#23456C] font-mono text-slate-300 uppercase text-xs">
             <th className="py-2.5 px-3">Date & Time</th>
             <th className="py-2.5 px-3">Entity Type</th>
             <th className="py-2.5 px-3">Entity ID</th>
@@ -59,30 +59,30 @@ export const EditLogTable: React.FC<EditLogTableProps> = ({ entries, onSelect, o
                 isSelected ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white' : 'hover:bg-[#142C48]'
               }`}
             >
-              <td className="py-2 px-3 font-mono text-slate-300 text-[11px] whitespace-nowrap">
+              <td className="py-2 px-3 font-mono text-slate-300 text-xs whitespace-nowrap">
                 {new Date(item.created_at).toLocaleString()}
               </td>
-              <td className="py-2 px-3 font-bold uppercase text-sky-300 font-mono text-[11px]">
+              <td className="py-2 px-3 font-bold uppercase text-sky-300 font-mono text-xs">
                 {item.entity_type}
               </td>
-              <td className="py-2 px-3 text-white font-mono text-[11px]">
+              <td className="py-2 px-3 text-white font-mono text-xs">
                 {item.entity_id}
               </td>
               <td className="py-2 px-2 text-center font-mono font-bold text-amber-300">
                 v{item.version_number}
               </td>
               <td className="py-2 px-3 text-center">
-                <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${getActionBadge(item.action)}`}>
+                <span className={`px-2 py-0.5 rounded text-xs font-mono font-bold uppercase ${getActionBadge(item.action)}`}>
                   {item.action}
                 </span>
               </td>
-              <td className="py-2 px-3 text-slate-300 font-mono text-[11px]">
+              <td className="py-2 px-3 text-slate-300 font-mono text-xs">
                 {item.user_id}
               </td>
-              <td className="py-2 px-3 text-slate-300 truncate max-w-xs text-[11px]">
+              <td className="py-2 px-3 text-slate-300 truncate max-w-xs text-xs">
                 {item.reason || '-'}
               </td>
-              <td className="py-2 px-3 text-right font-mono text-slate-400 text-[10px]">
+              <td className="py-2 px-3 text-right font-mono text-slate-400 text-xs">
                 <span title={item.row_hash}>
                   {item.row_hash ? item.row_hash.substring(0, 10) + '...' : '-'}
                 </span>

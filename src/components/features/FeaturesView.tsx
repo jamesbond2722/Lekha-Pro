@@ -119,12 +119,12 @@ export const FeaturesView: React.FC = () => {
             <h1 className="text-sm font-bold uppercase tracking-wider font-mono text-white flex items-center gap-2">
               Company Features (F11)
               {profile && (
-                <span className="text-[10px] px-2 py-0.5 rounded bg-[#1B3A5B] text-amber-300 border border-amber-500/30 font-normal">
+                <span className="text-xs px-2 py-0.5 rounded bg-[#1B3A5B] text-amber-300 border border-amber-500/30 font-normal">
                   {profile.industryKey} • {profile.entityType}
                 </span>
               )}
             </h1>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-slate-400">
               Enable modules, statutory packs, and operational features. Disabling hides views without deleting data.
             </p>
           </div>
@@ -159,7 +159,7 @@ export const FeaturesView: React.FC = () => {
             className="w-full bg-[#071322] border border-[#1C3E60] rounded-lg pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#F7B500]"
           />
         </div>
-        <div className="text-[11px] text-slate-400 font-mono">
+        <div className="text-xs text-slate-400 font-mono">
           Showing {filteredDefs.length} of {definitions.length} modules
         </div>
       </div>
@@ -200,7 +200,7 @@ export const FeaturesView: React.FC = () => {
                               </span>
                             )}
                           </div>
-                          <div className="text-[10px] font-mono text-slate-400 mt-0.5">{def.key}</div>
+                          <div className="text-xs font-mono text-slate-400 mt-0.5">{def.key}</div>
                         </div>
 
                         {/* Switch UI */}
@@ -218,7 +218,7 @@ export const FeaturesView: React.FC = () => {
                       </div>
 
                       {/* Dependencies and Affected Components */}
-                      <div className="mt-3 pt-2 border-t border-[#183654] flex flex-wrap items-center gap-1.5 text-[10px]">
+                      <div className="mt-3 pt-2 border-t border-[#183654] flex flex-wrap items-center gap-1.5 text-xs">
                         {def.dependsOn.length > 0 && (
                           <div className="flex items-center gap-1 text-amber-300 font-mono">
                             <AlertCircle className="w-3 h-3" />

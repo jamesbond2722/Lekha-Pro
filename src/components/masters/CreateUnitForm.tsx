@@ -170,7 +170,7 @@ export const CreateUnitForm: React.FC<CreateUnitFormProps> = ({
           </p>
           <div className="grid grid-cols-3 gap-2 items-center">
             <div>
-              <label className="block text-[11px] text-slate-300 mb-1">First Unit</label>
+              <label className="block text-xs text-slate-300 mb-1">First Unit</label>
               <select
                 value={firstUnitId}
                 onChange={(e) => handleFirstUnitChange(e.target.value)}
@@ -183,7 +183,7 @@ export const CreateUnitForm: React.FC<CreateUnitFormProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] text-slate-300 mb-1">Conversion of</label>
+              <label className="block text-xs text-slate-300 mb-1">Conversion of</label>
               <input
                 type="number"
                 min="2"
@@ -195,7 +195,7 @@ export const CreateUnitForm: React.FC<CreateUnitFormProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] text-slate-300 mb-1">Second Unit</label>
+              <label className="block text-xs text-slate-300 mb-1">Second Unit</label>
               <select
                 value={secondUnitId}
                 onChange={(e) => handleSecondUnitChange(e.target.value)}

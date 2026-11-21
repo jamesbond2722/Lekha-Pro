@@ -113,6 +113,30 @@ export const RIBBON_SHORTCUTS: ShortcutDef[] = [
     allowInInputs: true
   },
   {
+    id: 'alt_f5_debit_note',
+    action: 'open_debit_note',
+    keyCombo: 'Alt+F5',
+    label: 'Debit Note',
+    description: 'Purchase return or debit note to supplier',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F5',
+    altKey: true,
+    allowInInputs: true
+  },
+  {
+    id: 'alt_f6_credit_note',
+    action: 'open_credit_note',
+    keyCombo: 'Alt+F6',
+    label: 'Credit Note',
+    description: 'Sales return or credit note to customer',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F6',
+    altKey: true,
+    allowInInputs: true
+  },
+  {
     id: 'f11_features',
     action: 'open_features',
     keyCombo: 'F11',

@@ -92,7 +92,7 @@ export const CreateStockGroupForm: React.FC<CreateStockGroupFormProps> = ({
             </option>
           ))}
         </select>
-        <p className="text-[11px] text-slate-400 mt-1">
+        <p className="text-xs text-slate-400 mt-1">
           Supports unlimited nesting (e.g. Electronics → Mobiles → Smartphones).
         </p>
       </div>

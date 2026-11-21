@@ -63,14 +63,14 @@ export const DashboardLowStock: React.FC<DashboardLowStockProps> = ({
                     <div className="text-white font-medium truncate max-w-[190px]">
                       {item.name}
                     </div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-xs text-slate-400">
                       HSN: {item.hsnCode} • Min: {minLevel} {item.unitSymbol}
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold ${
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold ${
                         isCritical
                           ? 'bg-rose-950 text-rose-300 border border-rose-800'
                           : 'bg-amber-950 text-amber-300 border border-amber-800'
@@ -87,7 +87,7 @@ export const DashboardLowStock: React.FC<DashboardLowStockProps> = ({
         </div>
       </div>
 
-      <div className="mt-4 pt-2.5 border-t border-[#183454] text-[11px] text-amber-400 font-mono flex items-center justify-between">
+      <div className="mt-4 pt-2.5 border-t border-[#183454] text-xs text-amber-400 font-mono flex items-center justify-between">
         <span>View Inventory Summary</span>
         <span>↵ Enter</span>
       </div>

@@ -88,7 +88,7 @@ export const VoucherStockGrid: React.FC<VoucherStockGridProps> = ({ form }) => {
             <button
               type="button"
               onClick={() => openMasterModal('ledger', (newId) => setPartyLedgerId(newId))}
-              className="text-[11px] text-[#F7B500] hover:underline flex items-center space-x-1"
+              className="text-xs text-[#F7B500] hover:underline flex items-center space-x-1"
             >
               <Plus className="w-3 h-3" />
               <span>Alt+C New Party</span>
@@ -129,7 +129,7 @@ export const VoucherStockGrid: React.FC<VoucherStockGridProps> = ({ form }) => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#23456C] bg-[#0F2236] text-[10px] font-mono text-slate-400 uppercase">
+              <tr className="border-b border-[#23456C] bg-[#0F2236] text-xs font-mono text-slate-400 uppercase">
                 <th className="py-2 px-3">Item Description</th>
                 <th className="py-2 px-2">HSN</th>
                 <th className="py-2 px-2 text-right">Qty</th>
@@ -254,7 +254,7 @@ export const VoucherStockGrid: React.FC<VoucherStockGridProps> = ({ form }) => {
             <Plus className="w-3.5 h-3.5" />
             <span>+ Add Line (or press Enter on last line)</span>
           </button>
-          <span className="text-[11px] text-slate-400 font-mono">
+          <span className="text-xs text-slate-400 font-mono">
             Save: <kbd className="text-amber-400 font-bold">Ctrl+A</kbd> • Delete Line: <kbd className="text-amber-400 font-bold">Alt+D</kbd>
           </span>
         </div>

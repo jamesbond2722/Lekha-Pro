@@ -19,7 +19,7 @@ export const MastersUnitsTable: React.FC<UnitsTableProps> = ({
   <div className="overflow-x-auto">
     <table className="w-full text-left border-collapse text-xs">
       <thead>
-        <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
+        <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
           <th className="py-2.5 px-3">Symbol</th>
           <th className="py-2.5 px-3">Formal Name</th>
           <th className="py-2.5 px-3">Type</th>
@@ -51,7 +51,7 @@ export const MastersUnitsTable: React.FC<UnitsTableProps> = ({
             <td className="py-2 px-3 font-semibold text-white">{u.formalName || u.name}</td>
             <td className="py-2 px-3">
               <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+                className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold uppercase ${
                   u.isCompound ? 'bg-purple-950 text-purple-300 border border-purple-800' : 'bg-slate-800 text-slate-300'
                 }`}
               >
@@ -121,7 +121,7 @@ export const MastersCategoriesTable: React.FC<CategoriesTableProps> = ({
   <div className="overflow-x-auto">
     <table className="w-full text-left border-collapse text-xs">
       <thead>
-        <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
+        <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
           <th className="py-2.5 px-3">Category Name</th>
           <th className="py-2.5 px-3">Created Date</th>
           <th className="py-2.5 px-2 text-right">Actions</th>
@@ -147,7 +147,7 @@ export const MastersCategoriesTable: React.FC<CategoriesTableProps> = ({
               {isSelected && <span className="text-[#F7B500]">▶</span>}
               <span>{c.name}</span>
             </td>
-            <td className="py-2 px-3 font-mono text-slate-400 text-[11px]">
+            <td className="py-2 px-3 font-mono text-slate-400 text-xs">
               {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '-'}
             </td>
             <td className="py-2 px-2 text-right">
@@ -203,7 +203,7 @@ export const MastersGodownsTable: React.FC<GodownsTableProps> = ({
   <div className="overflow-x-auto">
     <table className="w-full text-left border-collapse text-xs">
       <thead>
-        <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
+        <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
           <th className="py-2.5 px-3">Godown / Warehouse Name</th>
           <th className="py-2.5 px-3">Physical Location / Address</th>
           <th className="py-2.5 px-3 text-center">Status</th>
@@ -230,14 +230,14 @@ export const MastersGodownsTable: React.FC<GodownsTableProps> = ({
               {isSelected && <span className="text-[#F7B500]">▶</span>}
               <span>{g.name}</span>
             </td>
-            <td className="py-2 px-3 text-slate-300 font-mono text-[11px]">{g.location || '-'}</td>
+            <td className="py-2 px-3 text-slate-300 font-mono text-xs">{g.location || '-'}</td>
             <td className="py-2 px-3 text-center">
               {g.isDefault ? (
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-700">
+                <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-amber-950 text-amber-300 border border-amber-700">
                   Default (Primary)
                 </span>
               ) : (
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono text-slate-400 bg-slate-800">
+                <span className="px-2 py-0.5 rounded text-xs font-mono text-slate-400 bg-slate-800">
                   Secondary
                 </span>
               )}

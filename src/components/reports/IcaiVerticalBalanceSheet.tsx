@@ -27,7 +27,7 @@ export const IcaiVerticalBalanceSheet: React.FC<Props> = ({
 
       <div className="overflow-x-auto">
         <table className="w-full text-xs text-left">
-          <thead className="bg-[#0B1A2C] text-slate-300 font-mono uppercase text-[11px] border-b border-[#23456C]">
+          <thead className="bg-[#0B1A2C] text-slate-300 font-mono uppercase text-xs border-b border-[#23456C]">
             <tr>
               <th className="py-2.5 px-4 w-3/5">Particulars</th>
               <th className="py-2.5 px-3 w-16 text-center">Note No.</th>
@@ -80,12 +80,12 @@ export const IcaiVerticalBalanceSheet: React.FC<Props> = ({
                     <tr
                       key={lIdx}
                       onClick={() => onDrillDown && onDrillDown(l.name)}
-                      className="bg-[#0B1A2C]/80 hover:bg-[#16365C] cursor-pointer text-[11px] text-slate-300"
+                      className="bg-[#0B1A2C]/80 hover:bg-[#16365C] cursor-pointer text-xs text-slate-300"
                     >
                       <td className="py-1.5 px-4 pl-14 flex items-center justify-between text-slate-400">
                         <span>• {l.name}</span>
                         {l.isOppositeBalance && (
-                          <span className="text-[10px] text-amber-400 font-mono bg-amber-950/50 px-1 rounded">
+                          <span className="text-xs text-amber-400 font-mono bg-amber-950/50 px-1 rounded">
                             Opposite Balance
                           </span>
                         )}

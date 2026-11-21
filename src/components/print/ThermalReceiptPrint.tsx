@@ -45,18 +45,18 @@ export const ThermalReceiptPrint: React.FC = () => {
         <div className="p-6 bg-slate-800 overflow-y-auto flex justify-center">
           <div 
             id="print-area" 
-            className={`bg-white text-black p-4 font-mono text-[11px] leading-tight shadow-md select-text ${is80mm ? 'w-[300px]' : 'w-[230px]'}`}
+            className={`bg-white text-black p-4 font-mono text-xs leading-tight shadow-md select-text ${is80mm ? 'w-[300px]' : 'w-[230px]'}`}
           >
             {/* Header */}
             <div className="text-center space-y-1 pb-2 border-b border-dashed border-black">
               <h2 className="font-extrabold text-sm uppercase">{activeCompany?.name}</h2>
-              <p className="text-[10px] text-gray-700">{activeCompany?.address}</p>
-              <p className="text-[10px]">GSTIN: {activeCompany?.gstin}</p>
-              <p className="text-[10px]">Tel: {activeCompany?.phone}</p>
+              <p className="text-xs text-gray-700">{activeCompany?.address}</p>
+              <p className="text-xs">GSTIN: {activeCompany?.gstin}</p>
+              <p className="text-xs">Tel: {activeCompany?.phone}</p>
             </div>
 
             {/* Receipt Meta */}
-            <div className="py-2 border-b border-dashed border-black space-y-0.5 text-[10px]">
+            <div className="py-2 border-b border-dashed border-black space-y-0.5 text-xs">
               <div className="flex justify-between">
                 <span>Receipt:</span>
                 <strong>{vch.voucherNumber}</strong>
@@ -73,7 +73,7 @@ export const ThermalReceiptPrint: React.FC = () => {
 
             {/* Line Items */}
             <div className="py-2 border-b border-dashed border-black">
-              <div className="flex justify-between font-bold pb-1 text-[10px]">
+              <div className="flex justify-between font-bold pb-1 text-xs">
                 <span>Item</span>
                 <span>Qty x Rate</span>
                 <span>Amt (₹)</span>
@@ -82,7 +82,7 @@ export const ThermalReceiptPrint: React.FC = () => {
               <div className="space-y-1">
                 {vch.stockEntries && vch.stockEntries.length > 0 ? (
                   vch.stockEntries.map((se, i) => (
-                    <div key={i} className="text-[10px]">
+                    <div key={i} className="text-xs">
                       <div className="font-semibold truncate">{se.itemName}</div>
                       <div className="flex justify-between text-gray-700">
                         <span>{se.qty} {se.unitSymbol} x {formatPaise(se.ratePaise, false)}</span>
@@ -92,7 +92,7 @@ export const ThermalReceiptPrint: React.FC = () => {
                   ))
                 ) : (
                   vch.entries.filter(e => e.type === 'Cr').map((ent, i) => (
-                    <div key={i} className="flex justify-between text-[10px]">
+                    <div key={i} className="flex justify-between text-xs">
                       <span className="truncate max-w-[120px]">{ent.ledgerName}</span>
                       <span>{formatPaise(ent.amountPaise, false)}</span>
                     </div>
@@ -102,7 +102,7 @@ export const ThermalReceiptPrint: React.FC = () => {
             </div>
 
             {/* Totals */}
-            <div className="py-2 border-b border-dashed border-black space-y-1 text-[10px]">
+            <div className="py-2 border-b border-dashed border-black space-y-1 text-xs">
               <div className="flex justify-between">
                 <span>Subtotal:</span>
                 <span>{formatPaise(vch.subtotalPaise)}</span>
@@ -132,7 +132,7 @@ export const ThermalReceiptPrint: React.FC = () => {
             </div>
 
             {/* Footer */}
-            <div className="text-center pt-3 space-y-1 text-[10px]">
+            <div className="text-center pt-3 space-y-1 text-xs">
               <p className="font-bold">*** THANK YOU! VISIT AGAIN ***</p>
               <p className="text-[9px] text-gray-500">Powered by LekhaPro 100% Offline</p>
             </div>

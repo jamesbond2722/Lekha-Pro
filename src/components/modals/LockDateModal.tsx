@@ -105,7 +105,7 @@ export const LockDateModal: React.FC<LockDateModalProps> = ({ isOpen, onClose })
               <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
               <div>
                 <h3 className="text-xs font-bold text-white uppercase tracking-wider">Books Locked Till Date</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-400 mt-0.5">
                   Vouchers dated on or before this cutoff date cannot be created, edited, or cancelled in the database.
                 </p>
               </div>
@@ -135,7 +135,7 @@ export const LockDateModal: React.FC<LockDateModalProps> = ({ isOpen, onClose })
                 onChange={(e) => setOverridePassword(e.target.value)}
                 className="w-full bg-[#10243C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-2 text-xs text-white focus:outline-none"
               />
-              <p className="text-[10px] text-slate-400 mt-1">
+              <p className="text-xs text-slate-400 mt-1">
                 If configured, altering or posting a locked voucher requires this password. All overrides are audited.
               </p>
             </div>
@@ -148,7 +148,7 @@ export const LockDateModal: React.FC<LockDateModalProps> = ({ isOpen, onClose })
                 <History className="w-3.5 h-3.5 text-[#F7B500]" />
                 <span>Recent Lock Overrides ({logs.length})</span>
               </div>
-              <div className="max-h-32 overflow-y-auto border border-[#1C3E60] rounded bg-[#0A1828] text-[11px]">
+              <div className="max-h-32 overflow-y-auto border border-[#1C3E60] rounded bg-[#0A1828] text-xs">
                 <table className="w-full text-left">
                   <thead className="bg-[#10243C] text-slate-400 sticky top-0">
                     <tr>

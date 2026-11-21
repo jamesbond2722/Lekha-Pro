@@ -123,7 +123,7 @@ export const TrialBalanceView: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
+              <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
                 <th className="py-2.5 px-3">Particulars (Ledger)</th>
                 <th className="py-2.5 px-2">Group</th>
                 <th className="py-2.5 px-2 text-right">Debit Movement</th>
@@ -153,7 +153,7 @@ export const TrialBalanceView: React.FC = () => {
                     {isSelected && <span className="text-[#F7B500] font-bold">▶</span>}
                     <span>{item.ledgerName}</span>
                   </td>
-                  <td className="py-2 px-2 text-slate-400 text-[11px]">
+                  <td className="py-2 px-2 text-slate-400 text-xs">
                     {item.groupName}
                   </td>
                   <td className="py-2 px-2 text-right font-mono text-slate-300">

@@ -89,7 +89,7 @@ export const StepEntity: React.FC<StepProps> = ({ data, updateData }) => {
             <div className="flex items-center justify-between mb-1">
               <span className="font-bold text-xs">{e.label}</span>
             </div>
-            <p className="text-[10px] leading-tight text-slate-400">{e.desc}</p>
+            <p className="text-xs leading-tight text-slate-400">{e.desc}</p>
           </button>
         ))}
       </div>
@@ -121,7 +121,7 @@ export const StepBusiness: React.FC<StepProps> = ({ data, updateData }) => {
             }`}
           >
             <div className="font-bold text-sm mb-1">{b.label}</div>
-            <p className="text-[11px] leading-tight text-slate-400">{b.desc}</p>
+            <p className="text-xs leading-tight text-slate-400">{b.desc}</p>
           </button>
         ))}
       </div>

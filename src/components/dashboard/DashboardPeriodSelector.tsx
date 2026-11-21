@@ -26,7 +26,7 @@ export const DashboardPeriodSelector: React.FC<DashboardPeriodSelectorProps> = (
     >
       <div className="flex items-center space-x-1 pl-2 pr-1 text-slate-400">
         <Calendar className="w-3.5 h-3.5 text-amber-400" />
-        <span className="text-[11px] uppercase tracking-wider font-semibold">Period:</span>
+        <span className="text-xs uppercase tracking-wider font-semibold">Period:</span>
       </div>
       <div className="flex space-x-1">
         {options.map((opt) => (

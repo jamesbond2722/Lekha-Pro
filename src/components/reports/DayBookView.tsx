@@ -146,7 +146,7 @@ export const DayBookView: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase">
+              <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
                 <th className="py-2.5 px-3">Date</th>
                 <th className="py-2.5 px-2">Type</th>
                 <th className="py-2.5 px-2">Voucher #</th>
@@ -179,7 +179,7 @@ export const DayBookView: React.FC = () => {
                     {formatDateToDisplay(vch.date)}
                   </td>
                   <td className="py-2 px-2 whitespace-nowrap">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${getTypeBadge(vch.voucherType)}`}>
+                    <span className={`px-2 py-0.5 rounded text-xs font-bold uppercase font-mono ${getTypeBadge(vch.voucherType)}`}>
                       {vch.voucherType}
                     </span>
                   </td>
@@ -189,7 +189,7 @@ export const DayBookView: React.FC = () => {
                   <td className="py-2 px-3 text-white font-semibold truncate max-w-[220px]">
                     {vch.partyName || vch.entries[0]?.ledgerName}
                   </td>
-                  <td className="py-2 px-2 text-slate-400 text-[11px] truncate max-w-[200px]">
+                  <td className="py-2 px-2 text-slate-400 text-xs truncate max-w-[200px]">
                     {vch.narration || '-'}
                   </td>
                   <td className="py-2 px-3 text-right font-mono font-bold text-white whitespace-nowrap">

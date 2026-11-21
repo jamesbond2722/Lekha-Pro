@@ -48,7 +48,7 @@ export const DashboardGstWidget: React.FC<DashboardGstWidgetProps> = ({
               <span className="text-xs font-bold uppercase tracking-wider text-slate-200 font-mono">
                 GST Liability
               </span>
-              <span className="text-[10px] text-slate-400 font-mono ml-2">({periodLabel})</span>
+              <span className="text-xs text-slate-400 font-mono ml-2">({periodLabel})</span>
             </div>
           </div>
           <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-purple-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
@@ -56,7 +56,7 @@ export const DashboardGstWidget: React.FC<DashboardGstWidgetProps> = ({
 
         {/* Big Net Figure */}
         <div className="mt-3">
-          <span className="text-[10px] text-slate-400 font-mono uppercase tracking-wider">
+          <span className="text-xs text-slate-400 font-mono uppercase tracking-wider">
             {isLiability ? 'Net Tax Payable (GSTR-3B)' : 'Input Tax Credit (ITC Carry Fwd)'}
           </span>
           <div className={`text-2xl font-black font-mono tracking-tight mt-0.5 ${
@@ -69,17 +69,17 @@ export const DashboardGstWidget: React.FC<DashboardGstWidgetProps> = ({
         {/* Output vs Input Breakdown */}
         <div className="grid grid-cols-2 gap-2 mt-3 pt-2 border-t border-[#18314F] text-xs font-mono">
           <div className="bg-[#081726] p-2 rounded-lg border border-[#152E4A]">
-            <span className="text-slate-400 text-[10px] uppercase">Output Tax (Sales)</span>
+            <span className="text-slate-400 text-xs uppercase">Output Tax (Sales)</span>
             <div className="text-white font-semibold mt-0.5">{formatPaise(gstOutputPaise)}</div>
           </div>
           <div className="bg-[#081726] p-2 rounded-lg border border-[#152E4A]">
-            <span className="text-slate-400 text-[10px] uppercase">Input Tax (Purchases)</span>
+            <span className="text-slate-400 text-xs uppercase">Input Tax (Purchases)</span>
             <div className="text-white font-semibold mt-0.5">{formatPaise(gstInputPaise)}</div>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 pt-2.5 border-t border-[#183454] text-[11px] text-purple-400 font-mono flex items-center justify-between">
+      <div className="mt-4 pt-2.5 border-t border-[#183454] text-xs text-purple-400 font-mono flex items-center justify-between">
         <span className="flex items-center gap-1">
           {isLiability ? (
             <AlertCircle className="w-3.5 h-3.5 text-amber-400" />

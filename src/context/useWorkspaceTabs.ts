@@ -18,7 +18,15 @@ export const VIEW_TITLE_MAP: Record<AppView, string> = {
   vouchers: 'Vouchers',
   editLog: 'Audit Trail',
   yearEndClosing: 'Year-End Closing',
-  universalReport: 'Report'
+  universalReport: 'Report',
+  systemCheck: 'System Check',
+  banking: 'Banking & BRS',
+  gstHub: 'GST Hub',
+  taxCenter: 'TDS & Tax',
+  backupRestore: 'Backup & Restore',
+  compliance: 'Compliance Calendar',
+  inventoryHub: 'Advanced Inventory',
+  institution: 'School / Trust Hub'
 };
 
 const INITIAL_TABS: WorkspaceTab[] = [

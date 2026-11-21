@@ -87,7 +87,7 @@ export const GoToModal: React.FC = () => {
             className="w-full bg-transparent text-white placeholder-slate-400 text-sm focus:outline-none font-mono"
           />
           <div className="flex items-center space-x-2 shrink-0 ml-2">
-            <span className="text-[10px] bg-[#0F2236] text-amber-300 px-2 py-0.5 rounded font-mono border border-[#2C4F76]">
+            <span className="text-xs bg-[#0F2236] text-amber-300 px-2 py-0.5 rounded font-mono border border-[#2C4F76]">
               Alt + G
             </span>
             <button
@@ -133,11 +133,11 @@ export const GoToModal: React.FC = () => {
                     <div>
                       <div className="flex items-center space-x-2">
                         <span className="text-xs font-bold text-white">{opt.title}</span>
-                        <span className="text-[10px] font-mono text-slate-400 px-1.5 py-0.2 rounded bg-[#0A1828]">
+                        <span className="text-xs font-mono text-slate-400 px-1.5 py-0.2 rounded bg-[#0A1828]">
                           {opt.category}
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-300 mt-0.5 line-clamp-1">{opt.subtitle}</div>
+                      <div className="text-xs text-slate-300 mt-0.5 line-clamp-1">{opt.subtitle}</div>
                     </div>
                   </div>
 
@@ -153,7 +153,7 @@ export const GoToModal: React.FC = () => {
         </div>
 
         {/* Footer shortcuts hint */}
-        <div className="bg-[#0B1A2C] px-4 py-2 border-t border-[#1F3D5E] flex items-center justify-between text-[11px] font-mono text-slate-400">
+        <div className="bg-[#0B1A2C] px-4 py-2 border-t border-[#1F3D5E] flex items-center justify-between text-xs font-mono text-slate-400">
           <span>Navigate: ↑ ↓ • Select: Enter • Exit: Esc</span>
           <span className="text-amber-400">{filtered.length} Results</span>
         </div>

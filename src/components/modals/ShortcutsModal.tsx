@@ -75,7 +75,7 @@ export const ShortcutsModal: React.FC = () => {
                 {screenTitle}
               </span>
             </div>
-            <span className="text-slate-400 text-[11px]">Scope: <code className="text-sky-300">{currentScope}</code></span>
+            <span className="text-slate-400 text-xs">Scope: <code className="text-sky-300">{currentScope}</code></span>
           </div>
 
           {/* Screen-Specific Shortcuts if any exist */}

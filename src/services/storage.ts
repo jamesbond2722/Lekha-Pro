@@ -9,14 +9,42 @@ import {
   Unit,
   Voucher 
 } from '../types';
-import { getInitialBackupData } from './seedData';
 import { DEFAULT_COMPANY, DEFAULT_GROUPS, DEFAULT_UNITS, DEFAULT_PLUGIN_SETTINGS } from './seedMasters';
 import { seedSqliteDatabaseIfEmpty } from './sqliteSeeder';
+import { getInitialBackupData } from './seedData';
 
 export { seedSqliteDatabaseIfEmpty };
 
 // In-memory memory-only cache (Strictly NO localStorage as per Rule 8)
 let inMemoryData: FullBackupData | null = null;
+
+export function getEmptyBackupData(): FullBackupData {
+  return {
+    version: '1.0.0',
+    exportedAt: new Date().toISOString(),
+    companies: [],
+    groups: [],
+    stockGroups: [],
+    categories: [],
+    godowns: [],
+    ledgers: [],
+    units: [],
+    stockItems: [],
+    vouchers: [],
+    pluginSettings: {
+      thermalReceipt: true,
+      thermalPaperWidth: '80mm',
+      whatsappShare: true,
+      customWeightDimensions: true,
+      eWayBillFields: true,
+      multiCurrency: false,
+      auditTrail: true,
+      defaultVisualMode: true,
+      theme: 'tally'
+    },
+    auditLogs: []
+  };
+}
 
 export function getLekhaDb(): any {
   if (typeof window !== 'undefined' && (window as any).lekhaDb) {
@@ -28,7 +56,7 @@ export function getLekhaDb(): any {
 // Synchronous initial loader for React state initialization
 export function loadDataSync(): FullBackupData {
   if (inMemoryData) return inMemoryData;
-  inMemoryData = getInitialBackupData();
+  inMemoryData = getEmptyBackupData();
   return inMemoryData;
 }
 
@@ -42,6 +70,9 @@ export function saveDataSync(data: FullBackupData): void {
 export async function loadApplicationData(): Promise<FullBackupData> {
   const db = getLekhaDb();
   if (!db) {
+    if (typeof window !== 'undefined' && (window as any).electronAPI?.isElectron) {
+      throw new Error('Database IPC bridge is not connected in Electron.');
+    }
     // Memory-only fallback for browser testing
     return loadDataSync();
   }
@@ -49,15 +80,17 @@ export async function loadApplicationData(): Promise<FullBackupData> {
   try {
     // Ensure company file is open
     const defaultPathRes = await db.getDefaultCompanyPath();
-    if (defaultPathRes?.success && defaultPathRes.filePath) {
-      await db.openCompany(defaultPathRes.filePath);
+    if (!defaultPathRes?.success || !defaultPathRes?.filePath) {
+      return getEmptyBackupData();
     }
 
-    // Seed on first run if database is empty
-    await seedSqliteDatabaseIfEmpty(db);
+    await db.openCompany(defaultPathRes.filePath);
 
     // Fetch live tables from SQLite
     const settings = await db.query('company:getSettings');
+    if (!settings) {
+      return getEmptyBackupData();
+    }
     const groupsRaw = await db.query('group:getAll');
     const stockGroupsRaw = await db.query('stockGroup:getAll');
     const categoriesRaw = await db.query('category:getAll');
@@ -225,45 +258,17 @@ export async function loadApplicationData(): Promise<FullBackupData> {
   }
 }
 
+import { exportBackupFile, importBackupFile as parseBackupFile } from './backupFileHelper';
+export { exportBackupFile };
+
 export async function saveApplicationData(data: FullBackupData): Promise<void> {
   inMemoryData = data;
 }
 
-export function exportBackupFile(data: FullBackupData): void {
-  const activeCompany = data.companies[0]?.name || 'Company';
-  const safeName = activeCompany.replace(/[^a-zA-Z0-9_-]/g, '_');
-  const dateStr = new Date().toISOString().split('T')[0];
-  const filename = `LekhaPro_Backup_${safeName}_${dateStr}.json`;
-
-  const jsonString = JSON.stringify(data, null, 2);
-  const blob = new Blob([jsonString], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
 export async function importBackupFile(file: File): Promise<FullBackupData> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      try {
-        const text = e.target?.result as string;
-        const parsed = JSON.parse(text) as FullBackupData;
-        inMemoryData = parsed;
-        resolve(parsed);
-      } catch (err: any) {
-        reject(new Error(err.message || 'Failed to parse backup JSON file'));
-      }
-    };
-    reader.onerror = () => reject(new Error('Failed to read file from disk'));
-    reader.readAsText(file);
-  });
+  const parsed = await parseBackupFile(file);
+  inMemoryData = parsed;
+  return parsed;
 }
 
 export async function resetDatabaseToDemo(): Promise<FullBackupData> {

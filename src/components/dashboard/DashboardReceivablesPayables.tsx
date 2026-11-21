@@ -53,38 +53,38 @@ export const DashboardReceivablesPayables: React.FC<DashboardReceivablesPayables
         {/* 2-column numbers: Debtors vs Creditors */}
         <div className="grid grid-cols-2 gap-3 mt-3">
           <div className="bg-[#081726] p-2.5 rounded-xl border border-[#152E4A]">
-            <div className="flex items-center space-x-1 text-emerald-400 text-[10px] font-mono uppercase font-bold">
+            <div className="flex items-center space-x-1 text-emerald-400 text-xs font-mono uppercase font-bold">
               <ArrowDownRight className="w-3 h-3" />
               <span>Receivables (To Receive)</span>
             </div>
             <div className="text-lg font-black text-emerald-300 font-mono tracking-tight mt-1">
               {formatPaise(receivablesPaise)}
             </div>
-            <div className="text-[10px] text-slate-400 font-mono mt-0.5">From Customers</div>
+            <div className="text-xs text-slate-400 font-mono mt-0.5">From Customers</div>
           </div>
 
           <div className="bg-[#081726] p-2.5 rounded-xl border border-[#152E4A]">
-            <div className="flex items-center space-x-1 text-rose-400 text-[10px] font-mono uppercase font-bold">
+            <div className="flex items-center space-x-1 text-rose-400 text-xs font-mono uppercase font-bold">
               <ArrowUpRight className="w-3 h-3" />
               <span>Payables (To Pay)</span>
             </div>
             <div className="text-lg font-black text-rose-300 font-mono tracking-tight mt-1">
               {formatPaise(payablesPaise)}
             </div>
-            <div className="text-[10px] text-slate-400 font-mono mt-0.5">To Suppliers</div>
+            <div className="text-xs text-slate-400 font-mono mt-0.5">To Suppliers</div>
           </div>
         </div>
 
         {/* Oldest Overdue Hint */}
         <div className="mt-3 flex items-center space-x-1.5 px-2.5 py-1.5 bg-[#091A2E] rounded-lg border border-[#1A385C] text-xs font-mono text-slate-300">
           <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-          <span className="truncate text-[11px] text-amber-200/90 font-medium">
+          <span className="truncate text-xs text-amber-200/90 font-medium">
             {oldestOverdueHint}
           </span>
         </div>
       </div>
 
-      <div className="mt-4 pt-2.5 border-t border-[#183454] text-[11px] font-mono flex items-center justify-between">
+      <div className="mt-4 pt-2.5 border-t border-[#183454] text-xs font-mono flex items-center justify-between">
         <span className={isNetPositive ? 'text-emerald-400' : 'text-rose-400'}>
           Net: {isNetPositive ? '+' : ''}{formatPaise(netPositionPaise)}
         </span>

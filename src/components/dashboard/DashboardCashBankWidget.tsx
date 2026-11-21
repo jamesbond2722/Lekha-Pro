@@ -47,7 +47,7 @@ export const DashboardCashBankWidget: React.FC<DashboardCashBankWidgetProps> = (
         </div>
 
         <div className="mt-3">
-          <span className="text-[10px] text-slate-400 font-mono uppercase tracking-wider">
+          <span className="text-xs text-slate-400 font-mono uppercase tracking-wider">
             Total Liquid Funds
           </span>
           <div className="text-2xl font-black text-sky-300 font-mono tracking-tight mt-0.5">
@@ -64,14 +64,14 @@ export const DashboardCashBankWidget: React.FC<DashboardCashBankWidgetProps> = (
             </div>
           ))}
           {bankAndCashLedgers.length > 3 && (
-            <div className="text-[11px] text-sky-400/80 font-mono italic">
+            <div className="text-xs text-sky-400/80 font-mono italic">
               +{bankAndCashLedgers.length - 3} more accounts...
             </div>
           )}
         </div>
       </div>
 
-      <div className="mt-4 pt-2.5 border-t border-[#183454] text-[11px] text-sky-400 font-mono flex items-center justify-between">
+      <div className="mt-4 pt-2.5 border-t border-[#183454] text-xs text-sky-400 font-mono flex items-center justify-between">
         <span>View Balance Sheet / TB</span>
         <span>↵ Enter</span>
       </div>

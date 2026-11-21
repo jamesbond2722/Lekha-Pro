@@ -191,7 +191,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
           className="absolute z-50 left-0 right-0 top-full mt-1 max-h-56 overflow-y-auto bg-[#10243C] border border-[#F7B500] rounded shadow-2xl divide-y divide-[#1B3654] text-xs"
         >
           {filteredOptions.length === 0 ? (
-            <div className="p-2 text-slate-400 italic text-[11px] flex justify-between items-center">
+            <div className="p-2 text-slate-400 italic text-xs flex justify-between items-center">
               <span>No matches for &quot;{query}&quot;</span>
               <button
                 type="button"
@@ -199,7 +199,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                   e.preventDefault();
                   onAltC?.();
                 }}
-                className="text-amber-400 underline font-mono text-[10px]"
+                className="text-amber-400 underline font-mono text-xs"
               >
                 + Alt+C Create
               </button>
@@ -224,13 +224,13 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                   <div className="flex items-center space-x-2 truncate">
                     <span className="truncate">{opt.label}</span>
                     {opt.subLabel && (
-                      <span className={`text-[10px] font-mono ${isHighlighted ? 'text-amber-300' : 'text-slate-400'}`}>
+                      <span className={`text-xs font-mono ${isHighlighted ? 'text-amber-300' : 'text-slate-400'}`}>
                         ({opt.subLabel})
                       </span>
                     )}
                   </div>
                   {opt.badge && (
-                    <span className="text-[10px] bg-[#0F2236] px-1.5 py-0.5 rounded border border-[#23456C] font-mono text-sky-300 ml-2 shrink-0">
+                    <span className="text-xs bg-[#0F2236] px-1.5 py-0.5 rounded border border-[#23456C] font-mono text-sky-300 ml-2 shrink-0">
                       {opt.badge}
                     </span>
                   )}

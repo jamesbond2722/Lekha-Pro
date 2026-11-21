@@ -139,7 +139,7 @@ export const CompanyModal: React.FC = () => {
                       </div>
 
                       {comp.id === activeCompany?.id ? (
-                        <span className="text-[11px] font-mono font-bold bg-emerald-950 text-emerald-300 px-2 py-0.5 rounded border border-emerald-800">
+                        <span className="text-xs font-mono font-bold bg-emerald-950 text-emerald-300 px-2 py-0.5 rounded border border-emerald-800">
                           Active
                         </span>
                       ) : (

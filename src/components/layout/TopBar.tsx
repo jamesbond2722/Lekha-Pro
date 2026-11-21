@@ -1,5 +1,8 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { getFinancialYearCode } from '../../utils/voucherNumberHelper';
+import { LoginModal } from '../auth/LoginModal';
+import { UserRole } from '../../../electron/engine/auth/authEngine';
 import { 
   Building2, 
   Search, 
@@ -10,7 +13,8 @@ import {
   RotateCcw, 
   HelpCircle, 
   Calendar,
-  Layers
+  Layers,
+  Shield
 } from 'lucide-react';
 
 export const TopBar: React.FC = () => {
@@ -30,6 +34,8 @@ export const TopBar: React.FC = () => {
     currentDate
   } = useApp();
 
+  const [currentUserRole, setCurrentUserRole] = useState<UserRole>('Owner');
+  const [showLoginModal, setShowLoginModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const onRestoreClick = () => {
@@ -73,7 +79,7 @@ export const TopBar: React.FC = () => {
       <div className="flex items-center space-x-3">
         <div className="flex items-center space-x-2 bg-[#0F2744] px-2.5 py-1 rounded border border-[#2C4F76]">
           <span className="font-extrabold text-[#F7B500] tracking-wider text-base font-mono">LEKHA<span className="text-white">PRO</span></span>
-          <span className="text-[10px] bg-[#107C41] text-white px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
+          <span className="text-xs bg-[#107C41] text-white px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
             {isDesktopApp ? 'Windows App' : 'Offline'}
           </span>
         </div>
@@ -96,8 +102,8 @@ export const TopBar: React.FC = () => {
             title="Financial Year & Voucher Date (F2)"
           >
             <Calendar className="w-3.5 h-3.5 text-amber-400" />
-            <span>FY 24-25 ({currentDate})</span>
-            <span className="text-[10px] bg-[#1B3A5B] text-slate-300 px-1 rounded ml-1">F2</span>
+            <span>FY {getFinancialYearCode(currentDate)} ({currentDate})</span>
+            <span className="text-xs bg-[#1B3A5B] text-slate-300 px-1 rounded ml-1">F2</span>
           </button>
         </div>
       </div>
@@ -112,7 +118,7 @@ export const TopBar: React.FC = () => {
             <Search className="w-3.5 h-3.5 text-[#F7B500] group-hover:scale-110 transition-transform" />
             <span className="text-slate-300">Go To (Search Ledgers, Vouchers, Reports...)</span>
           </div>
-          <kbd className="bg-[#1B3A5B] border border-[#3A6088] text-[#F7B500] text-[11px] font-mono px-2 py-0.5 rounded font-bold shadow-sm">
+          <kbd className="bg-[#1B3A5B] border border-[#3A6088] text-[#F7B500] text-xs font-mono px-2 py-0.5 rounded font-bold shadow-sm">
             Alt + G
           </kbd>
         </button>
@@ -178,6 +184,16 @@ export const TopBar: React.FC = () => {
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
 
+        {/* Role Badge & User Switcher */}
+        <button
+          onClick={() => setShowLoginModal(true)}
+          className="flex items-center space-x-1.5 px-2.5 py-1 rounded bg-[#0F2744] hover:bg-[#16385F] border border-[#2C4F76] transition"
+          title="Switch User Role & Permissions (Owner/Accountant/Auditor/DataEntry)"
+        >
+          <Shield className="w-3.5 h-3.5 text-amber-400" />
+          <span className="text-xs font-bold text-amber-300 font-mono">{currentUserRole}</span>
+        </button>
+
         {/* Shortcuts modal button */}
         <button
           onClick={() => setIsShortcutsModalOpen(true)}
@@ -187,6 +203,13 @@ export const TopBar: React.FC = () => {
           <HelpCircle className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      <LoginModal
+        isOpen={showLoginModal}
+        currentRole={currentUserRole}
+        onClose={() => setShowLoginModal(false)}
+        onSwitchRole={(role) => setCurrentUserRole(role)}
+      />
     </header>
   );
 };

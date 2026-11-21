@@ -11,7 +11,7 @@ export const DashboardTrustCards: React.FC = () => {
         </div>
         <div>
           <div className="text-xs font-bold text-white">Books 100% Balanced</div>
-          <div className="text-[11px] text-slate-300 mt-0.5">
+          <div className="text-xs text-slate-300 mt-0.5">
             Strict double-entry ensures every debit has an equal credit.
           </div>
         </div>
@@ -24,7 +24,7 @@ export const DashboardTrustCards: React.FC = () => {
         </div>
         <div>
           <div className="text-xs font-bold text-white">100% Local & Private</div>
-          <div className="text-[11px] text-slate-300 mt-0.5">
+          <div className="text-xs text-slate-300 mt-0.5">
             All company data stays securely on your PC with 1-click backup.
           </div>
         </div>
@@ -37,7 +37,7 @@ export const DashboardTrustCards: React.FC = () => {
         </div>
         <div>
           <div className="text-xs font-bold text-white">GST Ready for India</div>
-          <div className="text-[11px] text-slate-300 mt-0.5">
+          <div className="text-xs text-slate-300 mt-0.5">
             Auto CGST/SGST/IGST tax splits and TallyPrime XML export.
           </div>
         </div>

@@ -102,19 +102,19 @@ export const ProfitAndLossView: React.FC = () => {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-[#10243C] p-3 rounded-lg border border-[#23456C]">
-          <div className="text-[11px] text-slate-400 font-mono uppercase">Revenue from Operations</div>
+          <div className="text-xs text-slate-400 font-mono uppercase">Revenue from Operations</div>
           <div className="text-xl font-bold font-mono text-white mt-1">
             {formatPaise(pnl.salesTotalPaise)}
           </div>
         </div>
         <div className="bg-[#10243C] p-3 rounded-lg border border-[#23456C]">
-          <div className="text-[11px] text-slate-400 font-mono uppercase">Gross Profit</div>
+          <div className="text-xs text-slate-400 font-mono uppercase">Gross Profit</div>
           <div className="text-xl font-bold font-mono text-sky-400 mt-1">
             {formatPaise(pnl.grossProfitPaise)}
           </div>
         </div>
         <div className="bg-[#10243C] p-3 rounded-lg border border-[#23456C]">
-          <div className="text-[11px] text-slate-400 font-mono uppercase flex items-center justify-between">
+          <div className="text-xs text-slate-400 font-mono uppercase flex items-center justify-between">
             <span>Net Profit / (Loss)</span>
             {netProfit >= 0 ? <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> : <TrendingDown className="w-3.5 h-3.5 text-rose-400" />}
           </div>
@@ -163,7 +163,7 @@ export const ProfitAndLossView: React.FC = () => {
                 </div>
               )}
               <div className="border-t border-[#1E3A5F] pt-2 space-y-1">
-                <div className="text-[11px] font-bold font-mono uppercase text-slate-400">Indirect Expenses</div>
+                <div className="text-xs font-bold font-mono uppercase text-slate-400">Indirect Expenses</div>
                 <div className="flex justify-between py-1 text-slate-300 pl-3">
                   <span>Administrative & Other Expenses</span>
                   <span className="font-mono text-white">{formatPaise(pnl.indirectExpensesPaise)}</span>
@@ -198,7 +198,7 @@ export const ProfitAndLossView: React.FC = () => {
                 </div>
               )}
               <div className="border-t border-[#1E3A5F] pt-2 space-y-1">
-                <div className="text-[11px] font-bold font-mono uppercase text-slate-400">Indirect Incomes</div>
+                <div className="text-xs font-bold font-mono uppercase text-slate-400">Indirect Incomes</div>
                 <div className="flex justify-between py-1 text-slate-300 pl-3">
                   <span>Other Indirect Incomes</span>
                   <span className="font-mono text-white">{formatPaise(pnl.indirectIncomesPaise)}</span>

@@ -124,7 +124,7 @@ export const EditLogView: React.FC = () => {
       {/* Filter Strip */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#10243C] p-2.5 rounded-lg border border-[#23456C]">
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-slate-400 font-mono text-[11px] mr-1">Entity:</span>
+          <span className="text-slate-400 font-mono text-xs mr-1">Entity:</span>
           {['ALL', 'voucher', 'ledger', 'stock_item', 'group'].map((ent) => (
             <button
               key={ent}
@@ -137,7 +137,7 @@ export const EditLogView: React.FC = () => {
             </button>
           ))}
 
-          <span className="text-slate-400 font-mono text-[11px] ml-3 mr-1">Action:</span>
+          <span className="text-slate-400 font-mono text-xs ml-3 mr-1">Action:</span>
           {['ALL', 'CREATE', 'ALTER', 'CANCEL', 'DELETE'].map((act) => (
             <button
               key={act}

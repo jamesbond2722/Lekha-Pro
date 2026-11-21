@@ -52,14 +52,14 @@ export const StepIndustry: React.FC<StepProps> = ({ data, updateData }) => {
           <div className="text-xs font-mono text-amber-300 font-bold uppercase">
             Step 2: Select Industry & Business Nature
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-slate-400">
             Picks the ideal Chart of Accounts pack, default vouchers, reports, and tax calendar.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowAll(!showAll)}
-          className="text-[11px] font-mono text-[#F7B500] hover:underline"
+          className="text-xs font-mono text-[#F7B500] hover:underline"
         >
           {showAll ? 'Show Recommended Only' : 'Browse All Industries'}
         </button>
@@ -86,7 +86,7 @@ export const StepIndustry: React.FC<StepProps> = ({ data, updateData }) => {
                 </span>
                 {isSelected && <Check className="w-3.5 h-3.5 text-[#F7B500]" />}
               </div>
-              <div className="text-[10px] text-slate-400 line-clamp-1">
+              <div className="text-xs text-slate-400 line-clamp-1">
                 Pack: {m.coaPack.replace('coa/', '')} • Default: {m.defaults.accounting_basis}
               </div>
               <div className="text-[9px] font-mono text-amber-400/80 mt-1">

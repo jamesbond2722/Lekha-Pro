@@ -17,14 +17,17 @@ import { syncCompanyToDb } from './dbSync';
 export function useDataContext(uiState: UIStateReturn) {
   const [data, setData] = useState<FullBackupData>(() => loadDataSync());
   const [loading, setLoading] = useState<boolean>(false);
+  const [backendError, setBackendError] = useState<string | null>(null);
 
   const refreshData = async () => {
     try {
       setLoading(true);
+      setBackendError(null);
       const appData = await loadApplicationData();
       setData(appData);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load fresh SQLite data:', err);
+      setBackendError(err.message || String(err));
     } finally {
       setLoading(false);
     }
@@ -159,6 +162,7 @@ export function useDataContext(uiState: UIStateReturn) {
     handleBackup,
     handleRestore,
     handleResetDemo,
-    refreshData
+    refreshData,
+    backendError
   };
 }

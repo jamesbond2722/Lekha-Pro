@@ -107,7 +107,7 @@ export const GroupSummaryView: React.FC<GroupSummaryViewProps> = ({
           </td>
 
           <td className="py-2 px-2">
-            <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+            <span className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold uppercase ${
               node.nature === 'Asset' ? 'bg-sky-950 text-sky-300' :
               node.nature === 'Liability' ? 'bg-amber-950 text-amber-300' :
               node.nature === 'Income' ? 'bg-emerald-950 text-emerald-300' :
@@ -117,7 +117,7 @@ export const GroupSummaryView: React.FC<GroupSummaryViewProps> = ({
             </span>
           </td>
 
-          <td className="py-2 px-2 font-mono text-[11px] text-slate-400">
+          <td className="py-2 px-2 font-mono text-xs text-slate-400">
             {node.fsLineCode || '—'}
           </td>
 
@@ -128,7 +128,7 @@ export const GroupSummaryView: React.FC<GroupSummaryViewProps> = ({
           <td className="py-2 px-3 text-right font-mono font-bold text-white">
             {node.netBalancePaise > 0 ? (
               <span>
-                {formatPaise(node.netBalancePaise)} <span className="text-amber-300 text-[10px]">{node.balanceType}</span>
+                {formatPaise(node.netBalancePaise)} <span className="text-amber-300 text-xs">{node.balanceType}</span>
               </span>
             ) : (
               <span className="text-slate-500">-</span>
@@ -196,7 +196,7 @@ export const GroupSummaryView: React.FC<GroupSummaryViewProps> = ({
 
       <div className="overflow-x-auto flex-1">
         <table className="w-full text-left border-collapse">
-          <thead className="bg-[#183556] border-b border-[#23456C] text-[10px] font-mono text-slate-300 uppercase sticky top-0 z-10">
+          <thead className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase sticky top-0 z-10">
             <tr>
               <th className="py-2.5 px-3">Account Group Hierarchy</th>
               <th className="py-2.5 px-2">Nature</th>
@@ -226,7 +226,7 @@ export const GroupSummaryView: React.FC<GroupSummaryViewProps> = ({
         </table>
       </div>
 
-      <div className="p-2.5 bg-[#0B1A2C] border-t border-[#1C3E60] flex items-center justify-between text-[11px] text-slate-400 font-mono">
+      <div className="p-2.5 bg-[#0B1A2C] border-t border-[#1C3E60] flex items-center justify-between text-xs text-slate-400 font-mono">
         <div>
           <span>Tip: Click arrow to expand/collapse groups. System groups cannot be deleted or renamed.</span>
         </div>

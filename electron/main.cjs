@@ -2,21 +2,9 @@ const { app, BrowserWindow, ipcMain, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
-// Enable seamless TypeScript module loading in main process
-try {
-  const esbuild = require('esbuild');
-  require.extensions['.ts'] = function(module, filename) {
-    const content = fs.readFileSync(filename, 'utf8');
-    const { code } = esbuild.transformSync(content, { loader: 'ts', format: 'cjs', target: 'node20' });
-    module._compile(code, filename);
-  };
-} catch (e) {
-  console.warn('esbuild loader setup note:', e.message);
-}
-
 // Register SQLite Database IPC handlers
 try {
-  const { registerDbIpcHandlers } = require('./db/ipcHandlers.ts');
+  const { registerDbIpcHandlers } = require('./db/ipcHandlers');
   registerDbIpcHandlers();
 } catch (dbErr) {
   console.error('Failed to register DB IPC handlers:', dbErr);
@@ -42,21 +30,26 @@ function createWindow() {
     }
   });
 
-  // Remove default menu to look like high-performance TallyPrime desktop software
+  // Remove default menu to look like high-performance Tally desktop software
   Menu.setApplicationMenu(null);
 
   // Check if dist/index.html exists, or if dev server is running
   const devUrl = process.env.DEV_URL || 'http://localhost:3000';
-  const distPath = path.join(__dirname, '../dist/index.html');
+  const candidateDistPaths = [
+    path.join(__dirname, '../dist/index.html'),
+    path.join(__dirname, 'dist/index.html'),
+    path.join(app.getAppPath(), 'dist/index.html')
+  ];
+  const finalDistPath = candidateDistPaths.find(p => fs.existsSync(p)) || candidateDistPaths[0];
 
-  if (process.env.NODE_ENV === 'development' || !fs.existsSync(distPath)) {
+  if (process.env.NODE_ENV === 'development' || !fs.existsSync(finalDistPath)) {
     mainWindow.loadURL(devUrl).catch(() => {
-      if (fs.existsSync(distPath)) {
-        mainWindow.loadFile(distPath);
+      if (fs.existsSync(finalDistPath)) {
+        mainWindow.loadFile(finalDistPath);
       }
     });
   } else {
-    mainWindow.loadFile(distPath);
+    mainWindow.loadFile(finalDistPath);
   }
 
   mainWindow.once('ready-to-show', () => {
