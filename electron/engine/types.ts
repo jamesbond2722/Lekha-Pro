@@ -42,6 +42,26 @@ export interface PostVoucherInput {
   totalPaise?: number;
   entries: PostVoucherEntryInput[];
   stockMovements?: PostVoucherStockMovementInput[];
+  isOptional?: boolean;
+  charges?: Array<{
+    ledgerId: string;
+    amountPaise: number;
+    gstRateBp?: number;
+    taxableFlag?: boolean;
+  }>;
+  billReferences?: Array<{
+    ledgerId?: string;
+    refType: 'NewRef' | 'AgstRef' | 'Advance' | 'OnAccount';
+    refName: string;
+    amountPaise: number;
+    type: 'Dr' | 'Cr';
+    dueDate?: string;
+  }>;
+  costCentres?: Array<{
+    entryIndex?: number;
+    costCentreId: string;
+    amountPaise: number;
+  }>;
   performedBy?: string;
   overridePassword?: string;
   overrideReason?: string;

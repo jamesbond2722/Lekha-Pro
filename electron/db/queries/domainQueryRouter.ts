@@ -58,6 +58,7 @@ import {
   deleteReportScheduleQuery,
   updateScheduleLastRunQuery
 } from './reportFrameworkQueries';
+import { executeVoucherDomainQuery } from './voucherDomainRouter';
 
 export function executeDomainQuery(db: SqliteDatabase, queryName: string, params?: any): any {
   switch (queryName) {
@@ -167,7 +168,10 @@ export function executeDomainQuery(db: SqliteDatabase, queryName: string, params
     case 'reportSchedule:updateLastRun':
       return updateScheduleLastRunQuery(db, params?.id, params?.lastRunAt);
 
-    default:
+    default: {
+      const vchResult = executeVoucherDomainQuery(db, queryName, params);
+      if (vchResult !== undefined) return vchResult;
       return undefined;
+    }
   }
 }

@@ -171,7 +171,13 @@ export interface StockItem {
   minStockLevelMilli?: number;
 }
 
-export type VoucherType = 'Contra' | 'Payment' | 'Receipt' | 'Journal' | 'Sales' | 'Purchase';
+export type VoucherType =
+  | 'Contra' | 'Payment' | 'Receipt' | 'Journal' | 'Sales' | 'Purchase'
+  | 'Debit Note' | 'Credit Note' | 'Memorandum' | 'Reversing Journal' | 'Optional'
+  | 'Sales Return' | 'Purchase Return' | 'Stock Journal' | 'Physical Stock'
+  | 'Delivery Note' | 'Receipt Note' | 'Rejections In' | 'Rejections Out'
+  | 'Sales Order' | 'Purchase Order' | 'Proforma Invoice' | 'Quotation'
+  | 'Delivery Challan' | 'Material In' | 'Material Out';
 
 export interface VoucherEntry {
   id: string;
