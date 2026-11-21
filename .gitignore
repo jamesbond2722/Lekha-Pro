@@ -11,6 +11,9 @@ build/
 # Local databases & backup archives
 *.lekha
 *.lekhabak
+*.bak_*
+tests/*.bak_*
+tests/*.db*
 LekhaPro-Source.zip
 temp_test_db/
 temp_test_reports_db/

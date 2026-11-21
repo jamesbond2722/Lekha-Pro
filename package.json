@@ -37,16 +37,19 @@
   "build": {
     "appId": "com.lekhapro.app",
     "productName": "LekhaPro",
+    "npmRebuild": false,
     "directories": {
       "output": "release"
     },
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "node_modules/better-sqlite3/**/*",
       "package.json"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": false,
