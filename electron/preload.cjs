@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 // Narrow, typed SQLite Database API (No raw SQL strings)
 contextBridge.exposeInMainWorld('lekhaDb', {
   listCompanies: () => ipcRenderer.invoke('db:listCompanies'),
+  browseCompanyFile: () => ipcRenderer.invoke('db:browseCompanyFile'),
   getDefaultCompanyPath: () => ipcRenderer.invoke('db:getDefaultCompanyPath'),
   openCompany: (filePath) => ipcRenderer.invoke('db:openCompany', filePath),
   createCompany: (options) => ipcRenderer.invoke('db:createCompany', options),

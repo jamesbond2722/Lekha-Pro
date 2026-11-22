@@ -113,11 +113,12 @@ export async function loadApplicationData(): Promise<FullBackupData> {
           address: settings.address || '',
           phone: settings.phone || '',
           email: settings.email || '',
-          financialYearStart: settings.financial_year_start || '2024-04-01',
-          financialYearEnd: settings.financial_year_end || '2025-03-31',
-          booksBeginningFrom: settings.books_beginning_from || '2024-04-01',
+          financialYearStart: settings.financial_year_start || '2026-04-01',
+          financialYearEnd: settings.financial_year_end || '2027-03-31',
+          booksBeginningFrom: settings.books_beginning_from || '2026-04-01',
           baseCurrencySymbol: settings.base_currency_symbol || '₹',
-          panNumber: settings.pan_number || ''
+          panNumber: settings.pan_number || '',
+          filePath: defaultPathRes.filePath
         }
       : DEFAULT_COMPANY;
 
@@ -226,10 +227,27 @@ export async function loadApplicationData(): Promise<FullBackupData> {
       entries: []
     }));
 
+    let allCompanies: Company[] = [company];
+    try {
+      const listRes = await db.listCompanies();
+      if (listRes?.success && Array.isArray(listRes.companies)) {
+        const others = listRes.companies
+          .filter((c: any) => c.filePath !== defaultPathRes.filePath)
+          .map((c: any) => ({
+            ...company,
+            id: c.id,
+            name: c.name,
+            filePath: c.filePath,
+            fileName: c.fileName
+          }));
+        allCompanies = [company, ...others];
+      }
+    } catch {}
+
     const result: FullBackupData = {
       version: '1.0.0',
       exportedAt: new Date().toISOString(),
-      companies: [company],
+      companies: allCompanies,
       ledgers,
       groups: groupsRaw || DEFAULT_GROUPS,
       stockGroups,

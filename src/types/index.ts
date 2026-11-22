@@ -60,6 +60,14 @@ export interface Company {
   bankAccountNumber?: string;
   bankIfsc?: string;
   bankBranch?: string;
+  filePath?: string;
+  fileName?: string;
+  entityType?: string;
+  businessType?: string;
+  icaiLevel?: string;
+  gstScheme?: string;
+  pinCode?: string;
+  currencySymbol?: string;
 }
 
 export interface AccountGroup {

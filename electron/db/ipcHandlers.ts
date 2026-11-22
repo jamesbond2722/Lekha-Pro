@@ -5,7 +5,8 @@ import {
   openCompanyDatabase, 
   closeCompanyDatabase, 
   getCompanyDb, 
-  runInCompanyTransaction 
+  runInCompanyTransaction,
+  getActiveCompanyPath
 } from './dbManager';
 import { executeNamedQuery } from './queries';
 import { seedCompanyDatabase, CreateCompanyOptions } from './queries/companySeeder';
@@ -40,10 +41,21 @@ export function registerDbIpcHandlers(): void {
     }
   });
 
-  // 0b. Get default company (first available or null for clean welcome)
+  // 0b. Get default company (active, last-used, or first available)
   ipcMain.handle('db:getDefaultCompanyPath', async () => {
     try {
+      const active = getActiveCompanyPath();
+      if (active && fs.existsSync(active)) {
+        return { success: true, filePath: active };
+      }
       const userData = app ? app.getPath('userData') : process.cwd();
+      const lastActiveFile = path.join(userData, 'last_company.txt');
+      if (fs.existsSync(lastActiveFile)) {
+        const lastPath = fs.readFileSync(lastActiveFile, 'utf8').trim();
+        if (lastPath && fs.existsSync(lastPath)) {
+          return { success: true, filePath: lastPath };
+        }
+      }
       const companiesDir = path.join(userData, 'companies');
       if (fs.existsSync(companiesDir)) {
         const files = fs.readdirSync(companiesDir).filter((f) => f.endsWith('.lekha'));
@@ -57,11 +69,35 @@ export function registerDbIpcHandlers(): void {
     }
   });
 
+  // 0c. Native open file dialog for .lekha company files
+  ipcMain.handle('db:browseCompanyFile', async () => {
+    try {
+      const { dialog } = require('electron');
+      const res = await dialog.showOpenDialog({
+        title: 'Open LekhaPro Company File (.lekha)',
+        filters: [{ name: 'LekhaPro Company File', extensions: ['lekha'] }],
+        properties: ['openFile']
+      });
+      if (!res.canceled && res.filePaths.length > 0) {
+        return { success: true, filePath: res.filePaths[0] };
+      }
+      return { success: false, canceled: true };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+
   // 1. Open company database file (.lekha)
   ipcMain.handle('db:openCompany', async (_event, filePath: string) => {
     try {
       const migrationsDir = getAssetPath('migrations');
       const res = openCompanyDatabase(filePath, migrationsDir);
+      if (res.success) {
+        try {
+          const userData = app ? app.getPath('userData') : process.cwd();
+          fs.writeFileSync(path.join(userData, 'last_company.txt'), filePath, 'utf8');
+        } catch {}
+      }
       return res;
     } catch (err: any) {
       return { success: false, filePath, version: 0, error: err?.message || String(err) };
@@ -85,6 +121,11 @@ export function registerDbIpcHandlers(): void {
       });
 
       const openRes = openCompanyDatabase(targetPath, migrationsDir);
+      if (openRes.success) {
+        try {
+          fs.writeFileSync(path.join(userData, 'last_company.txt'), targetPath, 'utf8');
+        } catch {}
+      }
       return { success: true, filePath: targetPath, openRes, seedRes };
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
@@ -93,7 +134,14 @@ export function registerDbIpcHandlers(): void {
 
   // 1c. Create 50-voucher realistic sample company
   ipcMain.handle('db:createSampleCompany', async (_event) => {
-    return buildSampleCompany();
+    const res = buildSampleCompany();
+    if (res.success && res.filePath) {
+      try {
+        const userData = app ? app.getPath('userData') : process.cwd();
+        fs.writeFileSync(path.join(userData, 'last_company.txt'), res.filePath, 'utf8');
+      } catch {}
+    }
+    return res;
   });
 
   // 1d. Get available entity registry

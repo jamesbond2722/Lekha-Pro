@@ -39,10 +39,21 @@ export const WelcomeScreen: React.FC = () => {
 
   const triggerAction = async (index: number) => {
     if (index === 0) {
-      // Create Company
+      // Create Company - Opens creation wizard
       setIsCompanyModalOpen(true);
     } else if (index === 1) {
-      // Open Existing
+      // Open Existing - Native browse dialog or modal list
+      try {
+        const db = getLekhaDb();
+        if (db && db.browseCompanyFile) {
+          const res = await db.browseCompanyFile();
+          if (res?.success && res.filePath) {
+            await db.openCompany(res.filePath);
+            await refreshData();
+            return;
+          }
+        }
+      } catch {}
       setIsCompanyModalOpen(true);
     } else if (index === 2) {
       // Load 50-voucher sample company

@@ -28,7 +28,7 @@ export async function syncVoucherToDb(vch: Voucher): Promise<void> {
     totalPaise: se.totalPaise
   }));
 
-  await db.postVoucher({
+  const res = await db.postVoucher({
     id: vch.id,
     voucherTypeId: `vtype_${vch.voucherType.toLowerCase()}`,
     voucherType: vch.voucherType,
@@ -55,12 +55,19 @@ export async function syncVoucherToDb(vch: Voucher): Promise<void> {
     stockMovements,
     performedBy: 'User'
   });
+
+  if (res && res.success === false) {
+    throw new Error(res.error || 'Failed to post voucher to database.');
+  }
 }
 
 export async function syncCancelVoucherToDb(voucherId: string, reason: string): Promise<void> {
   const db = getLekhaDb();
   if (!db) return;
-  await db.cancelVoucher(voucherId, reason, 'User');
+  const res = await db.cancelVoucher(voucherId, reason, 'User');
+  if (res && res.success === false) {
+    throw new Error(res.error || 'Failed to cancel voucher in database.');
+  }
 }
 
 export async function syncLedgerToDb(ledger: Ledger): Promise<void> {

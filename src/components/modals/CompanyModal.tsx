@@ -3,7 +3,8 @@ import { useApp } from '../../context/AppContext';
 import { Company } from '../../types';
 import { CompanyForm } from './CompanyForm';
 import { NewCompanyWizard } from './NewCompanyWizard';
-import { Building2, Plus, X, Edit2 } from 'lucide-react';
+import { Building2, Plus, X, Edit2, FolderOpen } from 'lucide-react';
+import { getLekhaDb } from '../../services/storage';
 
 export const CompanyModal: React.FC = () => {
   const { 
@@ -17,7 +18,20 @@ export const CompanyModal: React.FC = () => {
   } = useApp();
 
   const [isEditing, setIsEditing] = useState(false);
-  const [isCreatingNew, setIsCreatingNew] = useState(false);
+  const [isCreatingNew, setIsCreatingNew] = useState(!activeCompany);
+
+  const handleBrowseFile = async () => {
+    try {
+      const db = getLekhaDb();
+      if (!db || !db.browseCompanyFile) return;
+      const res = await db.browseCompanyFile();
+      if (res?.success && res.filePath) {
+        await switchCompany(res.filePath);
+      }
+    } catch (err) {
+      console.error('Failed to browse company file:', err);
+    }
+  };
 
   if (!isCompanyModalOpen) return null;
 
@@ -111,14 +125,24 @@ export const CompanyModal: React.FC = () => {
                   <span className="text-xs font-bold uppercase text-slate-300 font-mono">
                     All Companies ({data?.companies.length || 0})
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsCreatingNew(true)}
-                    className="text-xs text-[#F7B500] hover:underline flex items-center space-x-1 font-mono font-bold"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>+ Create New Company</span>
-                  </button>
+                  <div className="flex items-center space-x-3">
+                    <button
+                      type="button"
+                      onClick={handleBrowseFile}
+                      className="text-xs text-sky-400 hover:underline flex items-center space-x-1 font-mono font-bold"
+                    >
+                      <FolderOpen className="w-3.5 h-3.5" />
+                      <span>Browse .lekha</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsCreatingNew(true)}
+                      className="text-xs text-[#F7B500] hover:underline flex items-center space-x-1 font-mono font-bold"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>+ Create New</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -134,7 +158,7 @@ export const CompanyModal: React.FC = () => {
                       <div>
                         <div className="text-sm font-bold text-white">{comp.name}</div>
                         <div className="text-xs text-slate-400 font-mono">
-                          {comp.gstin} • {comp.state}
+                          {comp.gstin || 'No GSTIN'} • {comp.state || comp.fileName || 'Local File'}
                         </div>
                       </div>
 
@@ -145,7 +169,7 @@ export const CompanyModal: React.FC = () => {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => switchCompany(comp.id)}
+                          onClick={() => switchCompany(comp.filePath || comp.id)}
                           className="text-xs px-3 py-1 rounded bg-[#1B3A5B] hover:bg-[#254F7C] text-slate-200 border border-[#2C4F76]"
                         >
                           Select

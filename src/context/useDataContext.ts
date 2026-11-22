@@ -6,7 +6,8 @@ import {
 } from '../types';
 import { 
   loadApplicationData, 
-  loadDataSync 
+  loadDataSync,
+  getLekhaDb
 } from '../services/storage';
 import { UIStateReturn } from './useUIState';
 import { useBackupActions } from './useBackupActions';
@@ -111,8 +112,25 @@ export function useDataContext(uiState: UIStateReturn) {
     uiState.setIsCompanyModalOpen(false);
   };
 
-  const switchCompany = (_companyId: string) => {
-    // In SQLite architecture, company switching is handled via db:openCompany
+  const switchCompany = async (companyIdOrPath: string) => {
+    try {
+      const db = getLekhaDb();
+      if (!db || !db.openCompany) return;
+      let targetPath = companyIdOrPath;
+      if (!targetPath.includes('/') && !targetPath.includes('\\')) {
+        const found = data?.companies.find(c => c.id === companyIdOrPath || c.fileName === companyIdOrPath);
+        if (found?.filePath) {
+          targetPath = found.filePath;
+        }
+      }
+      const res = await db.openCompany(targetPath);
+      if (res && res.success) {
+        await refreshData();
+        uiState.setIsCompanyModalOpen(false);
+      }
+    } catch (err) {
+      console.error('Failed to switch company:', err);
+    }
   };
 
   const updatePluginSettings = async (settings: Partial<PluginSettings>) => {
