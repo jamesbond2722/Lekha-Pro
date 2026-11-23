@@ -44,6 +44,8 @@ import { TaxInvoicePrint } from '../print/TaxInvoicePrint';
 import { ThermalReceiptPrint } from '../print/ThermalReceiptPrint';
 import { WelcomeScreen } from '../onboarding/WelcomeScreen';
 import { BackendError } from '../common/BackendError';
+import { OutOfScopeView } from './OutOfScopeView';
+import { isViewEnabled } from '../../config/releaseScope';
 
 export const GatewayLayout: React.FC = () => {
   const { 
@@ -86,6 +88,12 @@ export const GatewayLayout: React.FC = () => {
   }
 
   const renderActiveView = () => {
+    // Release gate: a view disabled in src/config/releaseScope.ts is never
+    // rendered, even if a restored tab or shortcut points at it.
+    if (!isViewEnabled(activeView)) {
+      return <OutOfScopeView view={activeView} />;
+    }
+
     switch (activeView) {
       case 'dashboard':
         return isVisualMode ? (

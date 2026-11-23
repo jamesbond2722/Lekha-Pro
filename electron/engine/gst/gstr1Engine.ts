@@ -45,7 +45,7 @@ export function generateGstr1Summary(
 
   let minVchNo = '';
   let maxVchNo = '';
-  let totalDocs = vouchers.length;
+  const totalDocs = vouchers.length;
 
   for (const v of vouchers) {
     if (!minVchNo) minVchNo = v.voucher_number;

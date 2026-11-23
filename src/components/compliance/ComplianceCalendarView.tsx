@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calendar, CheckCircle2, Clock, AlertTriangle, ShieldCheck, Filter } from 'lucide-react';
+import { Calendar, Filter } from 'lucide-react';
 
 export interface DueDateItem {
   id: string;
@@ -13,23 +13,8 @@ export interface DueDateItem {
   ackNumber?: string;
 }
 
-const INITIAL_DUE_DATES: DueDateItem[] = [
-  { id: 'c1', category: 'TDS', title: 'TDS Deposit (Challan 281)', period: 'April 2026', dueDate: '2026-05-07', description: 'Monthly deposit of tax deducted at source for April', status: 'FILED', filedOn: '2026-05-06', ackNumber: 'CIN05103212026' },
-  { id: 'c2', category: 'GST', title: 'GSTR-1 (Outward Supplies)', period: 'April 2026', dueDate: '2026-05-11', description: 'Monthly statement of outward supplies for April', status: 'FILED', filedOn: '2026-05-10', ackNumber: 'ARN27052600123' },
-  { id: 'c3', category: 'GST', title: 'GSTR-3B (Monthly Summary)', period: 'April 2026', dueDate: '2026-05-20', description: 'Monthly return and tax payment for April', status: 'FILED', filedOn: '2026-05-19', ackNumber: 'ARN27052600456' },
-  { id: 'c4', category: 'TDS', title: 'TDS Deposit (Challan 281)', period: 'May 2026', dueDate: '2026-06-07', description: 'Monthly deposit of tax deducted at source for May', status: 'PENDING' },
-  { id: 'c5', category: 'GST', title: 'GSTR-1 (Outward Supplies)', period: 'May 2026', dueDate: '2026-06-11', description: 'Monthly statement of outward supplies for May', status: 'PENDING' },
-  { id: 'c6', category: 'INCOME_TAX', title: 'Advance Tax (1st Instalment)', period: 'Q1 FY 2026-27', dueDate: '2026-06-15', description: '15% of estimated income tax liability', status: 'PENDING' },
-  { id: 'c7', category: 'GST', title: 'GSTR-3B (Monthly Summary)', period: 'May 2026', dueDate: '2026-06-20', description: 'Monthly return and tax payment for May', status: 'PENDING' },
-  { id: 'c8', category: 'TDS', title: 'TDS Deposit (Challan 281)', period: 'June 2026', dueDate: '2026-07-07', description: 'Monthly deposit of tax deducted at source for June', status: 'PENDING' },
-  { id: 'c9', category: 'TDS', title: 'Form 26Q (Q1 TDS Return)', period: 'Q1 FY 2026-27', dueDate: '2026-07-31', description: 'Quarterly statement of tax deducted (non-salary)', status: 'PENDING' },
-  { id: 'c10', category: 'INCOME_TAX', title: 'Income Tax Return (ITR)', period: 'AY 2026-27', dueDate: '2026-07-31', description: 'Non-audit business & personal tax return filing', status: 'PENDING' },
-  { id: 'c11', category: 'INCOME_TAX', title: 'Advance Tax (2nd Instalment)', period: 'Q2 FY 2026-27', dueDate: '2026-09-15', description: '45% cumulative estimated tax payment', status: 'PENDING' },
-  { id: 'c12', category: 'TRUST', title: 'Form 10B / 10BB Audit Report', period: 'AY 2026-27', dueDate: '2026-09-30', description: 'Statutory audit report for charitable trusts & institutions', status: 'PENDING' }
-];
-
 export const ComplianceCalendarView: React.FC = () => {
-  const [items, setItems] = useState<DueDateItem[]>(INITIAL_DUE_DATES);
+  const [items, setItems] = useState<DueDateItem[]>([]);
   const [filterCategory, setFilterCategory] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [selectedItem, setSelectedItem] = useState<DueDateItem | null>(null);
@@ -49,7 +34,7 @@ export const ComplianceCalendarView: React.FC = () => {
     setItems((prev) =>
       prev.map((i) =>
         i.id === selectedItem.id
-          ? { ...i, status: 'FILED', filedOn: filingDate, ackNumber: ackNo || 'FILED_OFFLINE' }
+          ? { ...i, status: 'FILED', filedOn: filingDate, ackNumber: ackNo.trim() || undefined }
           : i
       )
     );
@@ -136,44 +121,58 @@ export const ComplianceCalendarView: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#1D4064] text-slate-200">
-            {filtered.map((item) => (
-              <tr key={item.id} className="hover:bg-[#16385B] transition">
-                <td className="p-2.5 border-r border-[#1D4064] font-mono font-bold text-amber-300">{item.dueDate}</td>
-                <td className="p-2.5 border-r border-[#1D4064] text-center font-mono">
-                  <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1C3E60] text-slate-200">
-                    {item.category}
-                  </span>
-                </td>
-                <td className="p-2.5 border-r border-[#1D4064]">
-                  <div className="font-semibold text-slate-100">{item.title}</div>
-                  <div className="text-[11px] text-slate-400">{item.description}</div>
-                </td>
-                <td className="p-2.5 border-r border-[#1D4064] font-mono text-slate-300">{item.period}</td>
-                <td className="p-2.5 border-r border-[#1D4064] text-center">
-                  <span className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase ${
-                    item.status === 'FILED' ? 'bg-emerald-950 text-emerald-400 border border-emerald-700' : 'bg-amber-950 text-amber-300 border border-amber-700'
-                  }`}>
-                    {item.status}
-                  </span>
-                </td>
-                <td className="p-2.5 text-center">
-                  {item.status === 'FILED' ? (
-                    <div className="text-[11px] font-mono text-emerald-400">
-                      Filed: {item.filedOn} <br />
-                      <span className="text-slate-400">{item.ackNumber}</span>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => { setSelectedItem(item); setAckNo(''); }}
-                      className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded text-xs transition"
-                    >
-                      Mark as Filed
-                    </button>
-                  )}
+            {items.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="p-6 text-center text-slate-400">
+                  No statutory due dates configured yet. Due dates will be listed here once the statutory calendar data is added.
                 </td>
               </tr>
-            ))}
+            ) : filtered.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="p-6 text-center text-slate-400">
+                  No due dates match the selected filters.
+                </td>
+              </tr>
+            ) : (
+              filtered.map((item) => (
+                <tr key={item.id} className="hover:bg-[#16385B] transition">
+                  <td className="p-2.5 border-r border-[#1D4064] font-mono font-bold text-amber-300">{item.dueDate}</td>
+                  <td className="p-2.5 border-r border-[#1D4064] text-center font-mono">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1C3E60] text-slate-200">
+                      {item.category}
+                    </span>
+                  </td>
+                  <td className="p-2.5 border-r border-[#1D4064]">
+                    <div className="font-semibold text-slate-100">{item.title}</div>
+                    <div className="text-[11px] text-slate-400">{item.description}</div>
+                  </td>
+                  <td className="p-2.5 border-r border-[#1D4064] font-mono text-slate-300">{item.period}</td>
+                  <td className="p-2.5 border-r border-[#1D4064] text-center">
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase ${
+                      item.status === 'FILED' ? 'bg-emerald-950 text-emerald-400 border border-emerald-700' : 'bg-amber-950 text-amber-300 border border-amber-700'
+                    }`}>
+                      {item.status}
+                    </span>
+                  </td>
+                  <td className="p-2.5 text-center">
+                    {item.status === 'FILED' ? (
+                      <div className="text-[11px] font-mono text-emerald-400">
+                        Filed: {item.filedOn} <br />
+                        <span className="text-slate-400">{item.ackNumber || 'Ack not recorded'}</span>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedItem(item); setAckNo(''); }}
+                        className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded text-xs transition"
+                      >
+                        Mark as Filed
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
@@ -197,11 +196,10 @@ export const ComplianceCalendarView: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-slate-300 mb-1">ARN / Challan CIN / Ack Number *</label>
+                <label className="block text-slate-300 mb-1">ARN / Challan CIN / Ack Number (optional)</label>
                 <input
                   type="text"
-                  required
-                  placeholder="e.g. ARN270626001234"
+                  placeholder="Enter the acknowledgement number you received"
                   value={ackNo}
                   onChange={(e) => setAckNo(e.target.value)}
                   className="w-full bg-[#0B1E32] border border-[#2A5580] p-2 rounded text-white font-mono"

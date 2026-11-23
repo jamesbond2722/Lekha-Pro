@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { formatPaise } from '../../utils/formatters';
 import { DcbStudentTable, StudentDcbRecord } from './DcbStudentTable';
-import { School, GraduationCap, HeartHandshake, Plus, Users } from 'lucide-react';
+import { School } from 'lucide-react';
 
 interface ClassDcbSummary {
   className: string;
@@ -11,22 +11,9 @@ interface ClassDcbSummary {
   totalBalancePaise: number;
 }
 
-const INITIAL_CLASSES: ClassDcbSummary[] = [
-  { className: 'Grade 1 - Section A', studentCount: 30, totalDemandPaise: 75000000, totalCollectedPaise: 65000000, totalBalancePaise: 10000000 },
-  { className: 'Grade 2 - Section A', studentCount: 28, totalDemandPaise: 70000000, totalCollectedPaise: 62000000, totalBalancePaise: 8000000 },
-  { className: 'Grade 10 - Science', studentCount: 35, totalDemandPaise: 122500000, totalCollectedPaise: 110000000, totalBalancePaise: 12500000 }
-];
-
-const INITIAL_STUDENTS: Record<string, StudentDcbRecord[]> = {
-  'Grade 1 - Section A': [
-    { id: 'st1', admissionNo: 'ADM-2026-001', name: 'Aarav Sharma', className: 'Grade 1 - Section A', demandPaise: 2500000, concessionPaise: 0, collectedPaise: 2500000, balancePaise: 0 },
-    { id: 'st2', admissionNo: 'ADM-2026-002', name: 'Ananya Patel', className: 'Grade 1 - Section A', demandPaise: 2500000, concessionPaise: 500000, collectedPaise: 1500000, balancePaise: 500000 },
-    { id: 'st3', admissionNo: 'ADM-2026-003', name: 'Vivaan Mehta', className: 'Grade 1 - Section A', demandPaise: 2500000, concessionPaise: 0, collectedPaise: 2000000, balancePaise: 500000 }
-  ]
-};
-
 export const TrustSchoolView: React.FC = () => {
-  const [classes, setClasses] = useState<ClassDcbSummary[]>(INITIAL_CLASSES);
+  const [classes, setClasses] = useState<ClassDcbSummary[]>([]);
+  const [studentsByClass, setStudentsByClass] = useState<Record<string, StudentDcbRecord[]>>({});
   const [selectedClass, setSelectedClass] = useState<string | null>(null);
   const [collectingStudent, setCollectingStudent] = useState<StudentDcbRecord | null>(null);
   const [receiptAmount, setReceiptAmount] = useState<string>('');
@@ -42,15 +29,19 @@ export const TrustSchoolView: React.FC = () => {
     const paise = Math.round(parseFloat(receiptAmount || '0') * 100);
     if (paise <= 0) return;
 
-    // Update student balance
     const updatedClass = collectingStudent.className;
-    if (INITIAL_STUDENTS[updatedClass]) {
-      INITIAL_STUDENTS[updatedClass] = INITIAL_STUDENTS[updatedClass].map((s) =>
-        s.id === collectingStudent.id
-          ? { ...s, collectedPaise: s.collectedPaise + paise, balancePaise: Math.max(0, s.balancePaise - paise) }
-          : s
-      );
-    }
+    setStudentsByClass((prev) => {
+      const classStudents = prev[updatedClass];
+      if (!classStudents) return prev;
+      return {
+        ...prev,
+        [updatedClass]: classStudents.map((s) =>
+          s.id === collectingStudent.id
+            ? { ...s, collectedPaise: s.collectedPaise + paise, balancePaise: Math.max(0, s.balancePaise - paise) }
+            : s
+        )
+      };
+    });
     setClasses((prev) =>
       prev.map((c) =>
         c.className === updatedClass
@@ -119,7 +110,7 @@ export const TrustSchoolView: React.FC = () => {
 
           {selectedClass ? (
             <DcbStudentTable
-              students={INITIAL_STUDENTS[selectedClass] || []}
+              students={studentsByClass[selectedClass] || []}
               selectedClass={selectedClass}
               onBack={() => setSelectedClass(null)}
               onCollectFee={(s) => {
@@ -146,22 +137,30 @@ export const TrustSchoolView: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#1D4064] text-slate-200">
-                  {classes.map((c) => (
-                    <tr
-                      key={c.className}
-                      onClick={() => setSelectedClass(c.className)}
-                      className="hover:bg-[#16385B] cursor-pointer transition"
-                    >
-                      <td className="p-2.5 border-r border-[#1D4064] font-semibold text-slate-100">{c.className}</td>
-                      <td className="p-2.5 border-r border-[#1D4064] text-center font-mono">{c.studentCount}</td>
-                      <td className="p-2.5 border-r border-[#1D4064] text-right font-num">{formatPaise(c.totalDemandPaise)}</td>
-                      <td className="p-2.5 border-r border-[#1D4064] text-right font-num font-bold text-emerald-400">{formatPaise(c.totalCollectedPaise)}</td>
-                      <td className="p-2.5 border-r border-[#1D4064] text-right font-num font-bold text-rose-400">{formatPaise(c.totalBalancePaise)}</td>
-                      <td className="p-2.5 text-center">
-                        <span className="text-amber-400 hover:underline font-bold font-mono">View Students →</span>
+                  {classes.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-6 text-center text-slate-400">
+                        No classes or students recorded yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    classes.map((c) => (
+                      <tr
+                        key={c.className}
+                        onClick={() => setSelectedClass(c.className)}
+                        className="hover:bg-[#16385B] cursor-pointer transition"
+                      >
+                        <td className="p-2.5 border-r border-[#1D4064] font-semibold text-slate-100">{c.className}</td>
+                        <td className="p-2.5 border-r border-[#1D4064] text-center font-mono">{c.studentCount}</td>
+                        <td className="p-2.5 border-r border-[#1D4064] text-right font-num">{formatPaise(c.totalDemandPaise)}</td>
+                        <td className="p-2.5 border-r border-[#1D4064] text-right font-num font-bold text-emerald-400">{formatPaise(c.totalCollectedPaise)}</td>
+                        <td className="p-2.5 border-r border-[#1D4064] text-right font-num font-bold text-rose-400">{formatPaise(c.totalBalancePaise)}</td>
+                        <td className="p-2.5 text-center">
+                          <span className="text-amber-400 hover:underline font-bold font-mono">View Students →</span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

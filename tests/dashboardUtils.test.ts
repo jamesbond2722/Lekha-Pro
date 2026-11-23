@@ -4,9 +4,9 @@ import {
   filterVouchersByPeriod, 
   calculateDashboardMetrics 
 } from '../src/components/dashboard/dashboardUtils';
-import { DEFAULT_LEDGERS } from '../src/services/seedLedgers';
-import { DEFAULT_VOUCHERS } from '../src/services/seedVouchers';
-import { DEFAULT_STOCK_ITEMS } from '../src/services/seedMasters';
+import { DEFAULT_LEDGERS } from './fixtures/seed/seedLedgers';
+import { DEFAULT_VOUCHERS } from './fixtures/seed/seedVouchers';
+import { DEFAULT_STOCK_ITEMS } from './fixtures/seed/seedMasters';
 
 describe('Dashboard Utils', () => {
   it('calculates period date ranges correctly for Indian accounting', () => {

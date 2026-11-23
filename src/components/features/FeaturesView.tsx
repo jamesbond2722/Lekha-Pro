@@ -12,6 +12,7 @@ import {
 import { insertEditLogEntry } from '../../services/editLogService';
 import { useApp } from '../../context/AppContext';
 import { Sliders, RotateCcw, Search, Check, AlertCircle, ArrowLeft, ShieldCheck } from 'lucide-react';
+import { isFeatureImplemented } from '../../config/releaseScope';
 
 export const FeaturesView: React.FC = () => {
   const { setActiveView } = useApp();
@@ -82,9 +83,11 @@ export const FeaturesView: React.FC = () => {
   };
 
   const filteredDefs = useMemo(() => {
+    // Only features that are actually implemented are listed (KILO_MASTER_PROMPT A6).
+    const released = definitions.filter((d) => isFeatureImplemented(d.key));
     const q = search.trim().toLowerCase();
-    if (!q) return definitions;
-    return definitions.filter(
+    if (!q) return released;
+    return released.filter(
       (d) =>
         d.label.toLowerCase().includes(q) ||
         d.key.toLowerCase().includes(q) ||

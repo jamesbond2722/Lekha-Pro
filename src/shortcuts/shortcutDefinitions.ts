@@ -1,10 +1,14 @@
 import { ShortcutDef } from './shortcutTypes';
 import { GATEWAY_SHORTCUTS } from './gatewayShortcuts';
 import { RIBBON_SHORTCUTS } from './ribbonShortcuts';
+import { ONBOARDING_SHORTCUTS } from './onboardingShortcuts';
+import { DIALOG_SHORTCUTS } from './dialogShortcuts';
 
 export * from './shortcutTypes';
 export * from './gatewayShortcuts';
 export * from './ribbonShortcuts';
+export * from './onboardingShortcuts';
+export * from './dialogShortcuts';
 
 export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
   // Workspace Tab Navigation (Global)
@@ -196,6 +200,27 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     allowInInputs: false
   },
 
+  // Report shortcuts
+  {
+    id: 'report_search_focus',
+    action: 'focus_report_search',
+    keyCombo: 'Ctrl+F',
+    label: 'Search Report',
+    description: 'Focus the search box of the open report',
+    category: 'Report',
+    scope: 'report',
+    key: 'f',
+    ctrlKey: true,
+    allowInInputs: true,
+    allowInModalOpen: true
+  },
+
   // Gateway Letter Hotkeys
-  ...GATEWAY_SHORTCUTS
+  ...GATEWAY_SHORTCUTS,
+
+  // Welcome screen (only mounted when no company is open)
+  ...ONBOARDING_SHORTCUTS,
+
+  // Dialog-owned keys (Esc, Ctrl+Enter, F12 detail toggle)
+  ...DIALOG_SHORTCUTS
 ];

@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { Voucher, VoucherType, VoucherEntry, StockEntry } from '../types';
 import { generateId } from '../utils/formatters';
 
-import { generateStandardVoucherNumber } from '../utils/voucherNumberHelper';
-
 export interface VoucherDraft {
   activeType: VoucherType;
   voucherDate: string;
@@ -24,12 +22,14 @@ export interface VoucherDraft {
 export function createDefaultDraft(
   type: VoucherType = 'Sales', 
   defaultDate: string = new Date().toISOString().split('T')[0],
-  sequence: number = 1
+  _sequence: number = 1
 ): VoucherDraft {
   return {
     activeType: type,
     voucherDate: defaultDate,
-    voucherNumber: generateStandardVoucherNumber(type, sequence, defaultDate),
+    // Filled in from the engine's series preview (series:getNext). The engine
+    // assigns the final number when the voucher is posted.
+    voucherNumber: '',
     referenceNo: '',
     narration: '',
     partyLedgerId: '',

@@ -84,10 +84,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
       }
     };
     document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleClickOutsideClick(handleOutsideClick));
-    function handleClickOutsideClick(fn: (e: MouseEvent) => void) {
-      return fn;
-    }
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
   const selectOption = (opt: SearchableOption) => {

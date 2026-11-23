@@ -5,7 +5,9 @@ import { runMigrations } from '../electron/db/migrationRunner';
 import {
   allocateNextVoucherNumber,
   getAllVoucherSeries,
-  saveVoucherSeries
+  saveVoucherSeries,
+  peekNextVoucherNumber,
+  detectVoucherNumberGaps
 } from '../electron/engine/voucherSeries';
 import { postVoucher } from '../electron/engine/postVoucher';
 import { cancelVoucher } from '../electron/engine/cancelVoucher';
@@ -50,19 +52,19 @@ describe('Task 6.7: Voucher Numbering Series Engine', () => {
     const salesSeries = series.find((s) => s.voucher_type === 'Sales' && s.is_default === 1);
     expect(salesSeries).toBeDefined();
     expect(salesSeries?.prefix).toBe('INV/');
-    expect(salesSeries?.width).toBe(3);
+    expect(salesSeries?.width).toBe(4);
     expect(salesSeries?.method).toBe('auto');
   });
 
   it('allocates gapless sequential auto numbers with padding', () => {
     const alloc1 = allocateNextVoucherNumber(db, { voucherType: 'Sales' });
-    expect(alloc1.voucherNumber).toBe('INV/001');
+    expect(alloc1.voucherNumber).toBe('INV/0001');
 
     const alloc2 = allocateNextVoucherNumber(db, { voucherType: 'Sales' });
-    expect(alloc2.voucherNumber).toBe('INV/002');
+    expect(alloc2.voucherNumber).toBe('INV/0002');
 
     const alloc3 = allocateNextVoucherNumber(db, { voucherType: 'Sales' });
-    expect(alloc3.voucherNumber).toBe('INV/003');
+    expect(alloc3.voucherNumber).toBe('INV/0003');
   });
 
   it('allocates numbers sequentially during voucher posting', () => {
@@ -77,7 +79,7 @@ describe('Task 6.7: Voucher Numbering Series Engine', () => {
     });
 
     expect(res1.success).toBe(true);
-    expect(res1.voucherNumber).toBe('INV/001');
+    expect(res1.voucherNumber).toBe('INV/24-25/0001');
 
     const res2 = postVoucher(db, {
       voucherTypeId: 'vt_sales',
@@ -90,7 +92,7 @@ describe('Task 6.7: Voucher Numbering Series Engine', () => {
     });
 
     expect(res2.success).toBe(true);
-    expect(res2.voucherNumber).toBe('INV/002');
+    expect(res2.voucherNumber).toBe('INV/24-25/0002');
   });
 
   it('supports custom voucher series with prefix, suffix, and width', () => {
@@ -163,7 +165,7 @@ describe('Task 6.7: Voucher Numbering Series Engine', () => {
         { ledgerId: 'led_sales', type: 'Cr', amountPaise: 10000 }
       ]
     });
-    expect(res1.voucherNumber).toBe('INV/001');
+    expect(res1.voucherNumber).toBe('INV/24-25/0001');
 
     // 2. Post voucher 2 -> INV/002
     const res2 = postVoucher(db, {
@@ -175,7 +177,7 @@ describe('Task 6.7: Voucher Numbering Series Engine', () => {
         { ledgerId: 'led_sales', type: 'Cr', amountPaise: 15000 }
       ]
     });
-    expect(res2.voucherNumber).toBe('INV/002');
+    expect(res2.voucherNumber).toBe('INV/24-25/0002');
 
     // 3. Cancel voucher 1
     const cancelRes = cancelVoucher(db, res1.voucherId!, 'Entered in wrong party');
@@ -183,7 +185,7 @@ describe('Task 6.7: Voucher Numbering Series Engine', () => {
 
     // Check voucher 1 still has number INV/001 (retained!)
     const vch1 = db.prepare('SELECT voucher_number, is_cancelled FROM vouchers WHERE id = ?').get(res1.voucherId!) as any;
-    expect(vch1.voucher_number).toBe('INV/001');
+    expect(vch1.voucher_number).toBe('INV/24-25/0001');
     expect(vch1.is_cancelled).toBe(1);
 
     // 4. Post voucher 3 -> gets next sequential number INV/003 (INV/001 is NOT re-used)
@@ -196,6 +198,49 @@ describe('Task 6.7: Voucher Numbering Series Engine', () => {
         { ledgerId: 'led_sales', type: 'Cr', amountPaise: 20000 }
       ]
     });
-    expect(res3.voucherNumber).toBe('INV/003');
+    expect(res3.voucherNumber).toBe('INV/24-25/0003');
+  });
+
+  it('gives the screen the next number without consuming it', () => {
+    const preview1 = peekNextVoucherNumber(db, { voucherType: 'Sales', voucherDate: '2024-04-05' });
+    expect(preview1.voucherNumber).toBe('INV/24-25/0001');
+
+    // Peeking twice must not move the counter
+    const preview2 = peekNextVoucherNumber(db, { voucherType: 'Sales', voucherDate: '2024-04-05' });
+    expect(preview2.voucherNumber).toBe('INV/24-25/0001');
+
+    const allocated = allocateNextVoucherNumber(db, { voucherType: 'Sales', voucherDate: '2024-04-05' });
+    expect(allocated.voucherNumber).toBe('INV/24-25/0001');
+
+    const preview3 = peekNextVoucherNumber(db, { voucherType: 'Sales', voucherDate: '2024-04-05' });
+    expect(preview3.voucherNumber).toBe('INV/24-25/0002');
+  });
+
+  it('restarts the counter when the financial year changes', () => {
+    const fy26 = allocateNextVoucherNumber(db, { voucherType: 'Sales', voucherDate: '2026-04-01' });
+    expect(fy26.voucherNumber).toBe('INV/26-27/0001');
+
+    const fy26b = allocateNextVoucherNumber(db, { voucherType: 'Sales', voucherDate: '2026-05-01' });
+    expect(fy26b.voucherNumber).toBe('INV/26-27/0002');
+
+    // New financial year: numbering starts again at 0001
+    const fy27 = allocateNextVoucherNumber(db, { voucherType: 'Sales', voucherDate: '2027-04-01' });
+    expect(fy27.voucherNumber).toBe('INV/27-28/0001');
+  });
+
+  it('flags missing numbers in a series instead of reusing them', () => {
+    const series = getAllVoucherSeries(db).find((s) => s.voucher_type === 'Sales' && s.is_default === 1)!;
+
+    // Simulate numbers 1 and 3 having been used, 2 never issued
+    const insert = db.prepare(`
+      INSERT INTO vouchers (id, voucher_type_id, series_id, voucher_type, voucher_number, date, total_paise)
+      VALUES (?, 'vt_sales', ?, 'Sales', ?, '2024-04-05', 10000)
+    `);
+    insert.run('gap_1', series.id, 'INV/24-25/0001');
+    insert.run('gap_3', series.id, 'INV/24-25/0003');
+
+    const gaps = detectVoucherNumberGaps(db, series.id);
+    expect(gaps.missingNumbers).toEqual(['INV/24-25/0002']);
+    expect(gaps.highestNumber).toBe(3);
   });
 });

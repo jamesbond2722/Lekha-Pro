@@ -78,7 +78,7 @@ describe('Posting Engine (electron/engine/postVoucher)', () => {
 
     expect(res.success).toBe(true);
     expect(res.voucherId).toBeDefined();
-    expect(res.voucherNumber).toBe('INV/001');
+    expect(res.voucherNumber).toBe('INV/24-25/0001');
 
     // Verify voucher row
     const vch = db.prepare('SELECT * FROM vouchers WHERE id = ?').get(res.voucherId) as any;
@@ -150,8 +150,8 @@ describe('Posting Engine (electron/engine/postVoucher)', () => {
       ]
     });
 
-    expect(res2.voucherNumber).toBe('INV/002');
-    expect(res3.voucherNumber).toBe('INV/003');
+    expect(res2.voucherNumber).toBe('INV/24-25/0002');
+    expect(res3.voucherNumber).toBe('INV/24-25/0003');
   });
 
   it('posts inventory vouchers and records stock movements in integer thousandths', () => {

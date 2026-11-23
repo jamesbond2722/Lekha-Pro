@@ -38,7 +38,7 @@ const VoucherModalInner: React.FC<{
   const isStockVoucher = activeType === 'Sales' || activeType === 'Purchase';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4">
+    <div data-modal-root="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4">
       <div className="bg-[#0E2034] border-2 border-[#F7B500] rounded-xl shadow-2xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden text-slate-100">
         <VoucherHeader form={form} />
 

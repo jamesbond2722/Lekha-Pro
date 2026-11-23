@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { WizardData } from './WizardSteps';
 import { fetchFeatureDefinitions, FeatureDefinition } from '../../../services/featureService';
 import { Check, AlertCircle, Info } from 'lucide-react';
+import { isFeatureImplemented } from '../../../config/releaseScope';
 
 interface StepProps {
   data: WizardData;
@@ -12,7 +13,8 @@ export const StepFeatures: React.FC<StepProps> = ({ data, updateData }) => {
   const [definitions, setDefinitions] = useState<FeatureDefinition[]>([]);
 
   useEffect(() => {
-    fetchFeatureDefinitions().then(setDefinitions);
+    // Only implemented modules are offered in this release.
+    fetchFeatureDefinitions().then((defs) => setDefinitions(defs.filter((d) => isFeatureImplemented(d.key))));
   }, []);
 
   const handleToggle = (def: FeatureDefinition) => {

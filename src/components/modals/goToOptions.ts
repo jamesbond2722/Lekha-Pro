@@ -5,6 +5,42 @@ import {
   SlidersHorizontal, Database, FileText, History, Calendar, Lock 
 } from 'lucide-react';
 import { buildVoucherOptions, buildEntityOptions, buildHubOptions } from './goToEntityOptions';
+import { isViewEnabled } from '../../config/releaseScope';
+
+/** Which screen each Go-To entry opens. Entries whose screen is outside the
+ * current release are removed, so Alt+G can never reach a mock screen. */
+const OPTION_VIEW: Record<string, AppView> = {
+  rep_daybook: 'daybook',
+  rep_trial_balance: 'trialBalance',
+  rep_pnl: 'pnl',
+  rep_balance_sheet: 'balanceSheet',
+  rep_stock_summary: 'stockSummary',
+  rep_gst_summary: 'gstSummary',
+  rep_edit_log: 'editLog',
+  rep_cash_book: 'universalReport',
+  rep_bank_book: 'universalReport',
+  rep_receivables: 'universalReport',
+  rep_payables: 'universalReport',
+  rep_partners_capital: 'capitalNote',
+  util_xml: 'xmlMigration',
+  util_plugins: 'plugins',
+  util_yearend: 'yearEndClosing',
+  util_syscheck: 'systemCheck',
+  hub_banking: 'banking',
+  hub_gst: 'gstHub',
+  hub_tax: 'taxCenter',
+  hub_compliance: 'compliance',
+  hub_inventory: 'inventoryHub',
+  hub_institution: 'institution',
+  hub_backup: 'backupRestore'
+};
+
+function filterByReleaseScope(options: SearchOption[]): SearchOption[] {
+  return options.filter((opt) => {
+    const view = OPTION_VIEW[opt.id];
+    return !view || isViewEnabled(view);
+  });
+}
 
 export interface SearchOption {
   id: string;
@@ -243,8 +279,12 @@ export function buildGoToOptions({
   const hubOptions = buildHubOptions(openTab, setActiveView, closeModal);
   const entityOptions = buildEntityOptions(ledgers, stockItems, setActiveView, closeModal);
 
+  const released = filterByReleaseScope([...reportAndUtilityOptions, ...hubOptions]);
+  const voucherOptionsReleased = filterByReleaseScope(voucherOptions);
+  const entityOptionsReleased = filterByReleaseScope(entityOptions);
+
   return {
-    baseOptions: [...reportAndUtilityOptions, ...hubOptions, ...voucherOptions],
-    allOptions: [...reportAndUtilityOptions, ...hubOptions, ...voucherOptions, ...entityOptions]
+    baseOptions: [...released, ...voucherOptionsReleased],
+    allOptions: [...released, ...voucherOptionsReleased, ...entityOptionsReleased]
   };
 }

@@ -1,4 +1,4 @@
-import { Voucher } from '../types';
+import { Voucher } from '../../../src/types';
 
 export const DEFAULT_VOUCHERS: Voucher[] = [
   // 1. F8 Sales: Tax Invoice to Sunrise Electronics (Intra-State: CGST 9% + SGST 9%)

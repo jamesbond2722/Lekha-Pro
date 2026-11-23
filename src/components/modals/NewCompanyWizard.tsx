@@ -13,6 +13,7 @@ import { StepIndustry } from './wizardSteps/WizardStepIndustry';
 import { StepFeatures } from './wizardSteps/WizardStepFeatures';
 import { Building2, X, ChevronRight, ChevronLeft, CheckCircle2 } from 'lucide-react';
 import { getLekhaDb } from '../../services/storage';
+import { useShortcut } from '../../shortcuts/useShortcut';
 
 interface NewCompanyWizardProps {
   isOpen: boolean;
@@ -31,7 +32,7 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
     entityType: 'PROPRIETORSHIP',
     industryKey: 'proprietor_generic',
     accountingBasis: 'accrual',
-    selectedFeatures: ['gst', 'inventory', 'bank_reconciliation', 'tds_tcs'],
+    selectedFeatures: ['gst', 'inventory'],
     businessType: 'TRADING',
     gstScheme: 'REGULAR',
     gstin: '',
@@ -166,23 +167,31 @@ export const NewCompanyWizard: React.FC<NewCompanyWizardProps> = ({ isOpen, onCl
 
   useEffect(() => {
     if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        handleBack();
-      } else if (e.ctrlKey && e.key === 'Enter') {
-        e.preventDefault();
-        handleCreateCompany();
+    setStep(1);
+    setErrorMessage(null);
+  }, [isOpen]);
+
+  // Dialog keys are registered centrally: Esc steps back, Ctrl+Enter creates.
+  useShortcut({
+    scope: 'dialog',
+    includeGlobal: false,
+    enabled: isOpen,
+    handlers: {
+      dialog_dismiss: () => handleBack(),
+      dialog_confirm: () => {
+        if (step === 7) {
+          handleCreateCompany();
+        } else {
+          handleNext();
+        }
       }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, step, formData]);
+    }
+  });
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" data-modal-root="true">
       <div className="bg-[#10243C] border-2 border-[#F7B500] rounded-xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col text-slate-100">
         {/* Header */}
         <div className="bg-[#1B3A5B] px-5 py-3 border-b border-[#2C4F76] flex items-center justify-between">

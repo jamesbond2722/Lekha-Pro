@@ -95,10 +95,8 @@ export const KeyboardManager: React.FC = () => {
         setIsDateModalOpen(false);
         return;
       }
-      if (isCompanyModalOpen) {
-        setIsCompanyModalOpen(false);
-        return;
-      }
+      // The company dialog and the new-company wizard own their own Esc
+      // (scope 'dialog') so that Esc inside the wizard means "step back".
       if (isShortcutsModalOpen) {
         setIsShortcutsModalOpen(false);
         return;
@@ -114,7 +112,7 @@ export const KeyboardManager: React.FC = () => {
     gw_pnl: () => { if (!anyModalOpen) setActiveView('pnl'); },
     gw_trial_balance: () => { if (!anyModalOpen) setActiveView('trialBalance'); },
     gw_stock_summary: () => { if (!anyModalOpen) setActiveView('stockSummary'); },
-    gw_gst_summary: () => { if (!anyModalOpen) setActiveView('gstSummary'); },
+    gw_gst_summary: () => { if (!anyModalOpen) setActiveView('gstHub'); },
     gw_utilities: () => { if (!anyModalOpen) setActiveView('xmlMigration'); },
   }), [
     nextTab,

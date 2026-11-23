@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { AppView } from '../../types';
 import { buildGatewayReportAndUtilityItems } from './gatewayReportItems';
+import { isViewEnabled } from '../../config/releaseScope';
 
 export interface GatewayMenuItem {
   keyChar: string;
@@ -21,6 +22,8 @@ export interface GatewayMenuItem {
   action: () => void;
   active?: boolean;
   featureFlag?: string;
+  /** Screen opened by this item; hidden when the release scope disables it. */
+  view?: AppView;
 }
 
 export function buildGatewayMenuItems(
@@ -50,7 +53,8 @@ export function buildGatewayMenuItems(
       section: 'Masters',
       icon: Edit3,
       action: () => setActiveView('masters'),
-      active: activeView === 'masters'
+      active: activeView === 'masters',
+      view: 'masters'
     },
     {
       keyChar: 'P',
@@ -61,7 +65,8 @@ export function buildGatewayMenuItems(
       section: 'Masters',
       icon: Users,
       action: () => setActiveView('partners'),
-      active: activeView === 'partners'
+      active: activeView === 'partners',
+      view: 'partners'
     },
 
     // Transactions
@@ -74,7 +79,8 @@ export function buildGatewayMenuItems(
       section: 'Transactions',
       icon: Receipt,
       action: () => openVoucherModal('Payment'),
-      active: activeView === 'vouchers'
+      active: activeView === 'vouchers',
+      view: 'vouchers'
     },
     {
       keyChar: 'D',
@@ -85,7 +91,8 @@ export function buildGatewayMenuItems(
       section: 'Transactions',
       icon: BookOpen,
       action: () => setActiveView('daybook'),
-      active: activeView === 'daybook'
+      active: activeView === 'daybook',
+      view: 'daybook'
     },
     {
       keyChar: 'K',
@@ -96,10 +103,13 @@ export function buildGatewayMenuItems(
       section: 'Transactions',
       icon: Database,
       action: () => setActiveView('banking'),
-      active: activeView === 'banking'
+      active: activeView === 'banking',
+      view: 'banking'
     }
   ];
 
   const reportItems = buildGatewayReportAndUtilityItems(activeView, setActiveView);
-  return [...masterAndTransactionItems, ...reportItems];
+  return [...masterAndTransactionItems, ...reportItems].filter(
+    (item) => !item.view || isViewEnabled(item.view)
+  );
 }

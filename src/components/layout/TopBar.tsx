@@ -27,7 +27,6 @@ export const TopBar: React.FC = () => {
     setIsVisualMode, 
     handleBackup, 
     handleRestore, 
-    handleResetDemo,
     setIsShortcutsModalOpen,
     setIsDateModalOpen,
     setIsCompanyModalOpen,
@@ -92,7 +91,7 @@ export const TopBar: React.FC = () => {
             title="Click to view/switch company details"
           >
             <Building2 className="w-3.5 h-3.5 text-[#F7B500]" />
-            <span className="max-w-[200px] truncate">{activeCompany?.name || 'Demo Company'}</span>
+            <span className="max-w-[200px] truncate">{activeCompany?.name || 'No Company'}</span>
           </button>
 
           {/* Financial Year Badge */}
@@ -175,20 +174,11 @@ export const TopBar: React.FC = () => {
           <span className="hidden md:inline">Restore</span>
         </button>
 
-        {/* Reset to Demo Data */}
-        <button
-          onClick={handleResetDemo}
-          className="p-1.5 rounded bg-[#122A46] hover:bg-[#852222] text-slate-300 hover:text-red-200 border border-[#2C4F76] transition"
-          title="Reset database to default demo data"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-        </button>
-
         {/* Role Badge & User Switcher */}
         <button
           onClick={() => setShowLoginModal(true)}
           className="flex items-center space-x-1.5 px-2.5 py-1 rounded bg-[#0F2744] hover:bg-[#16385F] border border-[#2C4F76] transition"
-          title="Switch User Role & Permissions (Owner/Accountant/Auditor/DataEntry)"
+          title="User account (login is not configured yet - single Owner session)"
         >
           <Shield className="w-3.5 h-3.5 text-amber-400" />
           <span className="text-xs font-bold text-amber-300 font-mono">{currentUserRole}</span>

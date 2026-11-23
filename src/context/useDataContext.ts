@@ -6,14 +6,15 @@ import {
 } from '../types';
 import { 
   loadApplicationData, 
-  loadDataSync,
-  getLekhaDb
+  loadDataSync
 } from '../services/storage';
 import { UIStateReturn } from './useUIState';
 import { useBackupActions } from './useBackupActions';
 import { useVoucherActions } from './useVoucherActions';
 import { useMasterActions } from './useMasterActions';
 import { syncCompanyToDb } from './dbSync';
+import { DEFAULT_PLUGIN_SETTINGS } from '../config/defaults';
+import { requireDbBridge } from '../services/dbBridge';
 
 export function useDataContext(uiState: UIStateReturn) {
   const [data, setData] = useState<FullBackupData>(() => loadDataSync());
@@ -47,17 +48,7 @@ export function useDataContext(uiState: UIStateReturn) {
   const units = data?.units || [];
   const stockItems = data?.stockItems || [];
   const vouchers = data?.vouchers || [];
-  const pluginSettings = data?.pluginSettings || {
-    thermalReceipt: true,
-    thermalPaperWidth: '80mm',
-    whatsappShare: true,
-    customWeightDimensions: true,
-    eWayBillFields: true,
-    multiCurrency: false,
-    auditTrail: true,
-    defaultVisualMode: true,
-    theme: 'tally'
-  };
+  const pluginSettings = data?.pluginSettings || { ...DEFAULT_PLUGIN_SETTINGS };
   const auditLogs = data?.auditLogs || [];
 
   const { saveVoucher, deleteVoucher } = useVoucherActions(
@@ -114,8 +105,7 @@ export function useDataContext(uiState: UIStateReturn) {
 
   const switchCompany = async (companyIdOrPath: string) => {
     try {
-      const db = getLekhaDb();
-      if (!db || !db.openCompany) return;
+      const db = requireDbBridge();
       let targetPath = companyIdOrPath;
       if (!targetPath.includes('/') && !targetPath.includes('\\')) {
         const found = data?.companies.find(c => c.id === companyIdOrPath || c.fileName === companyIdOrPath);
@@ -124,12 +114,14 @@ export function useDataContext(uiState: UIStateReturn) {
         }
       }
       const res = await db.openCompany(targetPath);
-      if (res && res.success) {
-        await refreshData();
-        uiState.setIsCompanyModalOpen(false);
+      if (!res?.success) {
+        throw new Error(res?.error || `Could not open the company file at ${targetPath}.`);
       }
-    } catch (err) {
+      await refreshData();
+      uiState.setIsCompanyModalOpen(false);
+    } catch (err: any) {
       console.error('Failed to switch company:', err);
+      setBackendError(err?.message || String(err));
     }
   };
 
@@ -141,7 +133,7 @@ export function useDataContext(uiState: UIStateReturn) {
     });
   };
 
-  const { handleBackup, handleRestore, handleResetDemo } = useBackupActions(data, setData);
+  const { handleBackup, handleRestore } = useBackupActions(data, setData);
 
   return {
     data,
@@ -179,7 +171,6 @@ export function useDataContext(uiState: UIStateReturn) {
     updatePluginSettings,
     handleBackup,
     handleRestore,
-    handleResetDemo,
     refreshData,
     backendError
   };

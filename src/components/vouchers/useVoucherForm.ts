@@ -1,10 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Voucher, VoucherType, VoucherEntry, StockEntry } from '../../types';
 import { rupeesToPaise, generateId, formatPaise } from '../../utils/formatters';
 import { validateDoubleEntry, calculateGst } from '../../services/accounting';
 import { recalculateStockVoucherEntries } from './voucherTaxRecalculator';
-import { generateStandardVoucherNumber } from '../../utils/voucherNumberHelper';
 
 export function useVoucherForm(
   _initialType?: VoucherType, 
@@ -40,6 +39,35 @@ export function useVoucherForm(
     receivingLedgerId,
     visualAmountRupees
   } = draft;
+
+  // The voucher number shown here is only a PREVIEW. The posting engine assigns
+  // the real, sequential number inside the save transaction (series:getNext
+  // peeks at what it will be, so the screen never invents a number).
+  const autoNumberRef = useRef<string>('');
+
+  useEffect(() => {
+    if (draft.editingVoucherId) return;
+
+    const db = (window as any).lekhaDb;
+    if (!db?.query) return;
+
+    let cancelled = false;
+    db.query('series:getNext', { voucherType: activeType, voucherDate })
+      .then((res: any) => {
+        if (cancelled || !res?.voucherNumber) return;
+        // Never overwrite a number the user typed by hand.
+        if (voucherNumber && voucherNumber !== autoNumberRef.current) return;
+        autoNumberRef.current = res.voucherNumber;
+        voucherDraft.setDraft((prev) => ({ ...prev, voucherNumber: res.voucherNumber }));
+      })
+      .catch((err: any) => {
+        console.error('Could not read the next voucher number from the engine:', err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeType, voucherDate, draft.editingVoucherId]);
 
   // Inter-state detection based on selected party
   useEffect(() => {
@@ -201,11 +229,11 @@ export function useVoucherForm(
   };
 
   const changeVoucherType = (vt: VoucherType) => {
-    const countOfType = (vouchers || []).filter((v) => v.voucherType === vt).length + 1;
-    const nextNum = generateStandardVoucherNumber(vt, countOfType, draft.voucherDate);
+    // Clear the preview; the engine-driven effect fetches the next number for
+    // the new voucher type and the current date.
     updateDraft({
       activeType: vt,
-      voucherNumber: nextNum
+      voucherNumber: ''
     });
   };
 

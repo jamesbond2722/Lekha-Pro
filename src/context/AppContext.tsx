@@ -117,7 +117,6 @@ export interface AppContextType {
   updatePluginSettings: (settings: Partial<PluginSettings>) => Promise<void>;
   handleBackup: () => void;
   handleRestore: (file: File) => Promise<void>;
-  handleResetDemo: () => Promise<void>;
   refreshData: () => Promise<void>;
 }
 
@@ -218,7 +217,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updatePluginSettings: data.updatePluginSettings,
     handleBackup: data.handleBackup,
     handleRestore: data.handleRestore,
-    handleResetDemo: data.handleResetDemo,
     refreshData: data.refreshData,
     backendError: data.backendError
   };

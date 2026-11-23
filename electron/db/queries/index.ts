@@ -32,7 +32,8 @@ import {
   getGroupByIdQuery,
   insertGroupQuery,
   updateGroupQuery,
-  deleteGroupQuery
+  deleteGroupQuery,
+  getGroupSummaryTreeQuery
 } from './groupQueries';
 
 import {
@@ -59,6 +60,13 @@ import {
   saveItemGodownOpeningBalancesQuery
 } from './godownQueries';
 import { executeDomainQuery } from './domainQueryRouter';
+import {
+  getAllVoucherSeriesQuery,
+  getVoucherSeriesByIdQuery,
+  saveVoucherSeriesQuery,
+  getNextVoucherNumberQuery,
+  getVoucherNumberGapsQuery
+} from './seriesQueries';
 
 export * from './companyQueries';
 export * from './ledgerQueries';
@@ -209,6 +217,18 @@ export function executeNamedQuery(
     // Audit Log Queries
     case 'audit:getAll':
       return db.prepare('SELECT * FROM audit_log ORDER BY created_at DESC LIMIT 100').all();
+
+    // Voucher series (numbering is owned by the engine)
+    case 'series:getAll':
+      return getAllVoucherSeriesQuery(db);
+    case 'series:getById':
+      return getVoucherSeriesByIdQuery(db, params?.id);
+    case 'series:save':
+      return saveVoucherSeriesQuery(db, params);
+    case 'series:getNext':
+      return getNextVoucherNumberQuery(db, params);
+    case 'series:getGaps':
+      return getVoucherNumberGapsQuery(db, params?.seriesId);
 
     default: {
       const domainResult = executeDomainQuery(db, queryName, params);

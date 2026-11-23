@@ -1,5 +1,24 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+/**
+ * Narrow database bridge.
+ *
+ * `query` deliberately unwraps the main-process reply:
+ *   - on success it resolves to the data (array / object / number)
+ *   - on failure it throws an Error carrying the real SQLite message, so no
+ *     screen can silently show empty data after a backend failure (rule 3).
+ *
+ * Methods that manage files (open/create/list) keep their `{ success, ... }`
+ * envelope because the caller needs to distinguish "cancelled" from "failed".
+ */
+async function invokeQuery(queryName, params) {
+  const res = await ipcRenderer.invoke('db:query', { queryName, params });
+  if (res && res.success === false) {
+    throw new Error(res.error || `Database query "${queryName}" failed.`);
+  }
+  return res ? res.data : null;
+}
+
 // Native Window Controls
 contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
@@ -16,11 +35,10 @@ contextBridge.exposeInMainWorld('lekhaDb', {
   getDefaultCompanyPath: () => ipcRenderer.invoke('db:getDefaultCompanyPath'),
   openCompany: (filePath) => ipcRenderer.invoke('db:openCompany', filePath),
   createCompany: (options) => ipcRenderer.invoke('db:createCompany', options),
-  createSampleCompany: () => ipcRenderer.invoke('db:createSampleCompany'),
   getEntityRegistry: () => ipcRenderer.invoke('db:getEntityRegistry'),
   closeCompany: () => ipcRenderer.invoke('db:closeCompany'),
   diagnostics: () => ipcRenderer.invoke('diagnostics:get'),
-  query: (queryName, params) => ipcRenderer.invoke('db:query', { queryName, params }),
+  query: invokeQuery,
   runInTransaction: (operations) => ipcRenderer.invoke('db:runInTransaction', operations),
   postVoucher: (voucherInput) => ipcRenderer.invoke('engine:postVoucher', voucherInput),
   cancelVoucher: (voucherId, reason, performedBy) => ipcRenderer.invoke('engine:cancelVoucher', { voucherId, reason, performedBy }),

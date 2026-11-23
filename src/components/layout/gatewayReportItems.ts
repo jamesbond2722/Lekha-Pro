@@ -13,12 +13,13 @@ import {
 } from 'lucide-react';
 import { AppView } from '../../types';
 import { GatewayMenuItem } from './gatewayMenuItems';
+import { isViewEnabled } from '../../config/releaseScope';
 
 export function buildGatewayReportAndUtilityItems(
   activeView: AppView,
   setActiveView: (view: AppView) => void
 ): GatewayMenuItem[] {
-  return [
+  const items: GatewayMenuItem[] = [
     {
       keyChar: 'B',
       char: 'B',
@@ -28,7 +29,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Reports',
       icon: Scale,
       action: () => setActiveView('balanceSheet'),
-      active: activeView === 'balanceSheet'
+      active: activeView === 'balanceSheet',
+      view: 'balanceSheet'
     },
     {
       keyChar: 'I',
@@ -39,7 +41,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Reports',
       icon: BarChart3,
       action: () => setActiveView('pnl'),
-      active: activeView === 'pnl'
+      active: activeView === 'pnl',
+      view: 'pnl'
     },
     {
       keyChar: 'T',
@@ -50,7 +53,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Reports',
       icon: FileSpreadsheet,
       action: () => setActiveView('trialBalance'),
-      active: activeView === 'trialBalance'
+      active: activeView === 'trialBalance',
+      view: 'trialBalance'
     },
     {
       keyChar: 'S',
@@ -62,6 +66,7 @@ export function buildGatewayReportAndUtilityItems(
       icon: Package,
       action: () => setActiveView('stockSummary'),
       active: activeView === 'stockSummary',
+      view: 'stockSummary',
       featureFlag: 'inventory'
     },
     {
@@ -73,7 +78,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Reports',
       icon: FileCheck,
       action: () => setActiveView('gstHub'),
-      active: activeView === 'gstHub'
+      active: activeView === 'gstHub',
+      view: 'gstHub'
     },
     {
       keyChar: 'X',
@@ -84,7 +90,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Reports',
       icon: FileSpreadsheet,
       action: () => setActiveView('taxCenter'),
-      active: activeView === 'taxCenter'
+      active: activeView === 'taxCenter',
+      view: 'taxCenter'
     },
     {
       keyChar: 'M',
@@ -95,7 +102,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Reports',
       icon: Calendar,
       action: () => setActiveView('compliance'),
-      active: activeView === 'compliance'
+      active: activeView === 'compliance',
+      view: 'compliance'
     },
     {
       keyChar: 'W',
@@ -106,7 +114,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Reports',
       icon: Package,
       action: () => setActiveView('inventoryHub'),
-      active: activeView === 'inventoryHub'
+      active: activeView === 'inventoryHub',
+      view: 'inventoryHub'
     },
     {
       keyChar: 'E',
@@ -117,7 +126,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Reports',
       icon: Users,
       action: () => setActiveView('institution'),
-      active: activeView === 'institution'
+      active: activeView === 'institution',
+      view: 'institution'
     },
     {
       keyChar: 'N',
@@ -128,7 +138,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Reports',
       icon: PieChart,
       action: () => setActiveView('capitalNote'),
-      active: activeView === 'capitalNote'
+      active: activeView === 'capitalNote',
+      view: 'capitalNote'
     },
     {
       keyChar: 'L',
@@ -139,7 +150,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Reports',
       icon: History,
       action: () => setActiveView('editLog'),
-      active: activeView === 'editLog'
+      active: activeView === 'editLog',
+      view: 'editLog'
     },
     {
       keyChar: 'F',
@@ -150,7 +162,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Utilities & Plugins',
       icon: SlidersHorizontal,
       action: () => setActiveView('features'),
-      active: activeView === 'features'
+      active: activeView === 'features',
+      view: 'features'
     },
     {
       keyChar: 'R',
@@ -161,7 +174,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Utilities & Plugins',
       icon: Database,
       action: () => setActiveView('backupRestore'),
-      active: activeView === 'backupRestore'
+      active: activeView === 'backupRestore',
+      view: 'backupRestore'
     },
     {
       keyChar: 'U',
@@ -172,7 +186,8 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Utilities & Plugins',
       icon: Database,
       action: () => setActiveView('xmlMigration'),
-      active: activeView === 'xmlMigration'
+      active: activeView === 'xmlMigration',
+      view: 'xmlMigration'
     },
     {
       keyChar: 'Y',
@@ -183,7 +198,10 @@ export function buildGatewayReportAndUtilityItems(
       section: 'Utilities & Plugins',
       icon: Calendar,
       action: () => setActiveView('yearEndClosing'),
-      active: activeView === 'yearEndClosing'
+      active: activeView === 'yearEndClosing',
+      view: 'yearEndClosing'
     }
   ];
+
+  return items.filter((item) => !item.view || isViewEnabled(item.view));
 }

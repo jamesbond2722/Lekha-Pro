@@ -1,4 +1,4 @@
-import { Company, AccountGroup, Unit, StockItem, PluginSettings } from '../types';
+import { Company, AccountGroup, Unit, StockItem, PluginSettings } from '../../../src/types';
 
 export const DEFAULT_COMPANY: Company = {
   id: 'comp_apex_demo',

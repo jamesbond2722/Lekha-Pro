@@ -89,7 +89,7 @@ export function recordPhysicalStockCount(
         const movType = varianceQtyMilli > 0 ? 'IN' : 'OUT';
 
         // Check if Physical Stock voucher type exists
-        let vType = db.prepare("SELECT id FROM voucher_types WHERE name = 'Physical Stock'").get() as { id: string } | undefined;
+        const vType = db.prepare("SELECT id FROM voucher_types WHERE name = 'Physical Stock'").get() as { id: string } | undefined;
         const vTypeId = vType ? vType.id : 'vtype_physical_stock';
 
         db.prepare(`

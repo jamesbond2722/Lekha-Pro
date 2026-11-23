@@ -24,7 +24,7 @@ export const TaxCenterView: React.FC = () => {
             voucherNo: v.voucherNumber,
             date: v.date,
             partyName: v.partyName || otherEntry?.ledgerName || 'Contractor / Professional',
-            pan: (ledger?.gstin && ledger.gstin.length >= 12 ? ledger.gstin.slice(2, 12) : 'AAACR1234F'),
+            pan: ledger?.gstin && ledger.gstin.length >= 12 ? ledger.gstin.slice(2, 12) : '',
             section: nameLower.includes('194j') ? '194J' : nameLower.includes('194i') ? '194I' : '194C',
             grossAmountPaise: v.subtotalPaise || (entry.amountPaise * 10),
             ratePercent: nameLower.includes('194j') ? 10 : 2,
@@ -34,22 +34,6 @@ export const TaxCenterView: React.FC = () => {
         }
       });
     });
-
-    // If empty in simple test, provide default demo sample entry
-    if (list.length === 0) {
-      list.push({
-        id: 'tds_sample_1',
-        voucherNo: 'PUR/26-27/0002',
-        date: '2026-05-10',
-        partyName: 'Apex Tech Support LLP',
-        pan: 'AAXFA9876K',
-        section: '194J (Professional)',
-        grossAmountPaise: 5000000,
-        ratePercent: 10,
-        tdsDeductedPaise: 500000,
-        isPaid: false
-      });
-    }
 
     return list;
   }, [vouchers, ledgers]);
@@ -62,7 +46,8 @@ export const TaxCenterView: React.FC = () => {
       if (v.voucherType === 'Sales') salesTotal += (v.subtotalPaise || 0);
       if (v.voucherType === 'Purchase' || v.voucherType === 'Payment') expenseTotal += (v.subtotalPaise || 0);
     });
-    return Math.max(120000000, salesTotal - expenseTotal); // Minimum ₹12 Lakhs estimated PBT for calculations
+    // Estimated PBT from real posted vouchers only; no minimum floor is applied.
+    return salesTotal - expenseTotal;
   }, [vouchers]);
 
   const handleRecordChallan = async (data: { challanNo: string; bsrCode: string; date: string; amountPaise: number }) => {

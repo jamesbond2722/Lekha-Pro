@@ -2,9 +2,9 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import { openCompanyDatabase, closeCompanyDatabase, getCompanyDb } from '../electron/db/dbManager';
-import { DEFAULT_GROUPS, DEFAULT_UNITS, DEFAULT_STOCK_ITEMS, DEFAULT_COMPANY } from '../src/services/seedMasters';
-import { DEFAULT_LEDGERS } from '../src/services/seedLedgers';
-import { DEFAULT_VOUCHERS } from '../src/services/seedVouchers';
+import { DEFAULT_GROUPS, DEFAULT_UNITS, DEFAULT_STOCK_ITEMS, DEFAULT_COMPANY } from './fixtures/seed/seedMasters';
+import { DEFAULT_LEDGERS } from './fixtures/seed/seedLedgers';
+import { DEFAULT_VOUCHERS } from './fixtures/seed/seedVouchers';
 import { postVoucher } from '../electron/engine/postVoucher';
 import {
   generateDayBookReport,

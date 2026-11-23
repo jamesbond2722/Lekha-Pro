@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useKeyboardListNav } from '../../shortcuts/useKeyboardListNav';
 
 export interface KeyboardListProps<T> {
   items: T[];
@@ -65,124 +66,124 @@ export function KeyboardList<T>({
     }
   }, [currentIndex, items.length]);
 
-  // Keyboard navigation handler
-  useEffect(() => {
-    if (!active || items.length === 0) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept when user is typing in form controls
-      const activeEl = document.activeElement;
-      const isInput = activeEl && (
-        activeEl.tagName === 'INPUT' || 
-        activeEl.tagName === 'TEXTAREA' || 
-        activeEl.tagName === 'SELECT'
-      );
-      if (isInput) return;
-
-      // Escape -> Go Back
-      if (e.key === 'Escape') {
-        if (onEsc) {
-          e.preventDefault();
-          e.stopPropagation();
-          onEsc();
-        }
-        return;
-      }
-
-      // Enter -> Drill-down / Open
-      if (e.key === 'Enter') {
-        if (items[currentIndex]) {
-          e.preventDefault();
-          e.stopPropagation();
-          onEnter?.(items[currentIndex], currentIndex);
-        }
-        return;
-      }
-
-      // Up / Down
-      if (e.key === 'ArrowDown') {
+  // Keyboard navigation handler (registered through the shared list-nav hook so
+  // no component registers its own window listener)
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    // Escape -> Go Back
+    if (e.key === 'Escape') {
+      if (onEsc) {
         e.preventDefault();
-        updateIndex(currentIndex + 1);
-        return;
+        e.stopPropagation();
+        onEsc();
       }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        updateIndex(currentIndex - 1);
-        return;
-      }
+      return;
+    }
 
-      // PageUp / PageDown
-      if (e.key === 'PageDown') {
+    // Enter -> Drill-down / Open
+    if (e.key === 'Enter') {
+      if (items[currentIndex]) {
         e.preventDefault();
-        updateIndex(currentIndex + pageSize);
-        return;
+        e.stopPropagation();
+        onEnter?.(items[currentIndex], currentIndex);
       }
-      if (e.key === 'PageUp') {
-        e.preventDefault();
-        updateIndex(currentIndex - pageSize);
-        return;
+      return;
+    }
+
+    // Up / Down
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      updateIndex(currentIndex + 1);
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      updateIndex(currentIndex - 1);
+      return;
+    }
+
+    // PageUp / PageDown
+    if (e.key === 'PageDown') {
+      e.preventDefault();
+      updateIndex(currentIndex + pageSize);
+      return;
+    }
+    if (e.key === 'PageUp') {
+      e.preventDefault();
+      updateIndex(currentIndex - pageSize);
+      return;
+    }
+
+    // Home / End
+    if (e.key === 'Home') {
+      e.preventDefault();
+      updateIndex(0);
+      return;
+    }
+    if (e.key === 'End') {
+      e.preventDefault();
+      updateIndex(items.length - 1);
+      return;
+    }
+
+    // Typeahead letter matching (single key or rapid typing)
+    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      if (typeaheadTimer.current) {
+        clearTimeout(typeaheadTimer.current);
       }
+      typeaheadBuffer.current += e.key.toLowerCase();
+      const searchStr = typeaheadBuffer.current;
 
-      // Home / End
-      if (e.key === 'Home') {
-        e.preventDefault();
-        updateIndex(0);
-        return;
-      }
-      if (e.key === 'End') {
-        e.preventDefault();
-        updateIndex(items.length - 1);
-        return;
-      }
+      typeaheadTimer.current = setTimeout(() => {
+        typeaheadBuffer.current = '';
+      }, 600);
 
-      // Typeahead letter matching (single key or rapid typing)
-      if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        if (typeaheadTimer.current) {
-          clearTimeout(typeaheadTimer.current);
-        }
-        typeaheadBuffer.current += e.key.toLowerCase();
-        const searchStr = typeaheadBuffer.current;
+      if (getText) {
+        // Look for item starting with searchStr first, then containing it
+        let matchIdx = items.findIndex((item, idx) => {
+          if (idx <= currentIndex && searchStr.length === 1) return false;
+          const text = getText(item).toLowerCase();
+          return text.startsWith(searchStr);
+        });
 
-        typeaheadTimer.current = setTimeout(() => {
-          typeaheadBuffer.current = '';
-        }, 600);
-
-        if (getText) {
-          // Look for item starting with searchStr first, then containing it
-          let matchIdx = items.findIndex((item, idx) => {
-            if (idx <= currentIndex && searchStr.length === 1) return false;
+        if (matchIdx === -1) {
+          matchIdx = items.findIndex(item => {
             const text = getText(item).toLowerCase();
             return text.startsWith(searchStr);
           });
+        }
 
-          if (matchIdx === -1) {
-            matchIdx = items.findIndex(item => {
-              const text = getText(item).toLowerCase();
-              return text.startsWith(searchStr);
-            });
-          }
+        if (matchIdx === -1) {
+          matchIdx = items.findIndex(item => {
+            const text = getText(item).toLowerCase();
+            return text.includes(searchStr);
+          });
+        }
 
-          if (matchIdx === -1) {
-            matchIdx = items.findIndex(item => {
-              const text = getText(item).toLowerCase();
-              return text.includes(searchStr);
-            });
-          }
-
-          if (matchIdx !== -1) {
-            e.preventDefault();
-            updateIndex(matchIdx);
-          }
+        if (matchIdx !== -1) {
+          e.preventDefault();
+          updateIndex(matchIdx);
         }
       }
-    };
+    }
+  }, [
+    items,
+    currentIndex,
+    pageSize,
+    onEnter,
+    onEsc,
+    updateIndex,
+    getText
+  ]);
 
-    window.addEventListener('keydown', handleKeyDown);
+  const listActive = active && items.length > 0;
+  useKeyboardListNav(handleKeyDown, { enabled: listActive });
+
+  // Clear any pending type-ahead timer when the list unmounts
+  useEffect(() => {
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
       if (typeaheadTimer.current) clearTimeout(typeaheadTimer.current);
     };
-  }, [active, items, currentIndex, pageSize, onEnter, onEsc, updateIndex, getText]);
+  }, []);
 
   if (items.length === 0) {
     if (as === 'tbody') {

@@ -1,4 +1,4 @@
-import { FullBackupData } from '../types';
+import { FullBackupData } from '../../../src/types';
 import { 
   DEFAULT_COMPANY, 
   DEFAULT_GROUPS, 

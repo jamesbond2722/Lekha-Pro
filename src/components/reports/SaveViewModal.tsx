@@ -12,7 +12,7 @@ export const SaveViewModal: React.FC<SaveViewModalProps> = ({ isOpen, onClose, o
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div data-modal-root="true" className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
       <div className="bg-[#0F2744] border border-[#1E3A5F] p-4 rounded-lg w-80 space-y-3 shadow-2xl">
         <h3 className="text-sm font-semibold text-slate-100">Save Current View</h3>
         <input

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { AuditEditLogEntry } from '../../services/editLogService';
 import { X, ShieldCheck, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { useShortcut } from '../../shortcuts/useShortcut';
 
 interface EditLogDiffModalProps {
   entry: AuditEditLogEntry | null;
@@ -10,18 +11,15 @@ interface EditLogDiffModalProps {
 export const EditLogDiffModal: React.FC<EditLogDiffModalProps> = ({ entry, onClose }) => {
   const [alteredOnly, setAlteredOnly] = useState(true);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      } else if (e.key === 'F12') {
-        e.preventDefault();
-        setAlteredOnly((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  useShortcut({
+    scope: 'dialog',
+    includeGlobal: false,
+    enabled: !!entry,
+    handlers: {
+      dialog_dismiss: () => onClose(),
+      dialog_toggle_detail: () => setAlteredOnly((prev) => !prev)
+    }
+  });
 
   if (!entry) return null;
 
@@ -37,7 +35,7 @@ export const EditLogDiffModal: React.FC<EditLogDiffModalProps> = ({ entry, onClo
   const displayedKeys = alteredOnly ? Object.keys(changedFields) : allKeys;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" data-modal-root="true">
       <div className="bg-[#10243C] border-2 border-amber-500 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col font-sans animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="bg-[#1B3A5B] px-5 py-3 border-b border-[#2C4F76] flex items-center justify-between">

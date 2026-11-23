@@ -99,7 +99,7 @@ export const PartnerModal: React.FC<PartnerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div data-modal-root="true" className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
       <div className="bg-[#0B1E3B] border-2 border-[#1E3A8A] rounded-lg shadow-2xl w-full max-w-lg overflow-hidden flex flex-col font-sans">
         {/* Header */}
         <div className="bg-[#1E3A8A] px-4 py-2.5 flex items-center justify-between text-white font-bold text-sm tracking-wide">

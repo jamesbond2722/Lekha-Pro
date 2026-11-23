@@ -91,7 +91,7 @@ export function computeIncomeTaxDepreciation(
     const depFull = Math.round((netFullBase * rateBp) / 10000);
 
     // Step 2: Base for half rate (additions < 180 days minus any excess deletions)
-    let halfBase = Math.max(0, blk.additions_less_than_180_days_paise - excessDeletions);
+    const halfBase = Math.max(0, blk.additions_less_than_180_days_paise - excessDeletions);
     const depHalf = Math.round((halfBase * Math.floor(rateBp / 2)) / 10000);
 
     const allowableDep = depFull + depHalf;
@@ -229,7 +229,7 @@ export function estimateAdvanceTaxSchedule(
     { dueDate: '15-Mar', percentage: 100 }
   ];
 
-  let cumulativePaid = paidTillDatePaise;
+  const cumulativePaid = paidTillDatePaise;
 
   const instalments = milestones.map((m) => {
     const cumulativeDue = Math.round((totalEstimatedTaxPaise * m.percentage) / 100);

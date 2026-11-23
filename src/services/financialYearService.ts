@@ -3,6 +3,8 @@
  * Rule: Strictly < 300 lines.
  */
 
+import { getDbBridge } from './dbBridge';
+
 export interface FinancialYear {
   id: string;
   label: string;
@@ -39,10 +41,10 @@ export interface CloseYearParams {
 }
 
 export async function fetchFinancialYears(): Promise<FinancialYear[]> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      const res = await win.db.query('fy:getAll');
+      const res = await db.query('fy:getAll');
       return res || [];
     } catch (err) {
       console.error('Failed to fetch financial years:', err);
@@ -53,10 +55,10 @@ export async function fetchFinancialYears(): Promise<FinancialYear[]> {
 }
 
 export async function fetchActiveFinancialYear(): Promise<FinancialYear | null> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return await win.db.query('fy:getActive');
+      return await db.query('fy:getActive');
     } catch (err) {
       console.error('Failed to fetch active financial year:', err);
       return null;
@@ -66,25 +68,25 @@ export async function fetchActiveFinancialYear(): Promise<FinancialYear | null> 
 }
 
 export async function preCheckYearEnd(fyId: string): Promise<YearEndCheckResult> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
-    return await win.db.query('fy:preCheck', { fyId });
+  const db = getDbBridge();
+  if (db) {
+    return await db.query('fy:preCheck', { fyId });
   }
   return { canClose: true, checks: [] };
 }
 
 export async function executeYearEnd(params: CloseYearParams): Promise<{ success: boolean; nextFyId: string }> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
-    return await win.db.query('fy:close', params);
+  const db = getDbBridge();
+  if (db) {
+    return await db.query('fy:close', params);
   }
   return { success: false, nextFyId: '' };
 }
 
 export async function reopenYear(params: { fyId: string; reason: string; userId?: string }): Promise<boolean> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
-    return await win.db.query('fy:reopen', params);
+  const db = getDbBridge();
+  if (db) {
+    return await db.query('fy:reopen', params);
   }
   return false;
 }

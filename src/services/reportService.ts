@@ -4,12 +4,13 @@
  */
 
 import { ReportDef, ReportFilterParams, ReportResult } from '../types/reportTypes';
+import { getDbBridge } from './dbBridge';
 
 export async function fetchReportDefinitions(): Promise<ReportDef[]> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      const res = await win.db.query('report:getDefs');
+      const res = await db.query('report:getDefs');
       return res || [];
     } catch (err) {
       console.error('Failed to fetch report definitions:', err);
@@ -19,10 +20,10 @@ export async function fetchReportDefinitions(): Promise<ReportDef[]> {
 }
 
 export async function fetchReportDefinition(id: string): Promise<ReportDef | null> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      const res = await win.db.query('report:getDef', { id });
+      const res = await db.query('report:getDef', { id });
       return res || null;
     } catch (err) {
       console.error(`Failed to fetch report definition "${id}":`, err);
@@ -35,10 +36,10 @@ export async function executeReportQuery(
   reportId: string,
   params: ReportFilterParams = {}
 ): Promise<ReportResult> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      const res = await win.db.query('report:execute', { reportId, params });
+      const res = await db.query('report:execute', { reportId, params });
       if (res) return res;
     } catch (err) {
       console.error(`Failed to execute report "${reportId}":`, err);
@@ -49,10 +50,10 @@ export async function executeReportQuery(
 }
 
 export async function fetchReportViews(reportId: string): Promise<any[]> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return await win.db.query('reportView:get', { reportId }) || [];
+      return await db.query('reportView:get', { reportId }) || [];
     } catch (err) {
       console.error(`Failed to fetch report views for "${reportId}":`, err);
     }
@@ -68,10 +69,10 @@ export async function saveReportView(view: {
   columnsJson?: string;
   isDefault?: boolean;
 }): Promise<any> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return await win.db.query('reportView:save', view);
+      return await db.query('reportView:save', view);
     } catch (err) {
       console.error('Failed to save report view:', err);
     }
@@ -80,10 +81,10 @@ export async function saveReportView(view: {
 }
 
 export async function deleteReportView(viewId: string): Promise<boolean> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return await win.db.query('reportView:delete', { viewId });
+      return await db.query('reportView:delete', { viewId });
     } catch (err) {
       console.error(`Failed to delete report view "${viewId}":`, err);
     }
@@ -92,10 +93,10 @@ export async function deleteReportView(viewId: string): Promise<boolean> {
 }
 
 export async function fetchPrintTemplates(docType: string): Promise<any[]> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return await win.db.query('printTemplate:get', { docType }) || [];
+      return await db.query('printTemplate:get', { docType }) || [];
     } catch (err) {
       console.error(`Failed to fetch print templates for "${docType}":`, err);
     }
@@ -110,10 +111,10 @@ export async function savePrintTemplate(tpl: {
   jsonLayout: string;
   isDefault?: boolean;
 }): Promise<any> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return await win.db.query('printTemplate:save', tpl);
+      return await db.query('printTemplate:save', tpl);
     } catch (err) {
       console.error('Failed to save print template:', err);
     }
@@ -122,10 +123,10 @@ export async function savePrintTemplate(tpl: {
 }
 
 export async function fetchReportSchedules(): Promise<any[]> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return await win.db.query('reportSchedule:getAll') || [];
+      return await db.query('reportSchedule:getAll') || [];
     } catch (err) {
       console.error('Failed to fetch report schedules:', err);
     }
@@ -142,10 +143,10 @@ export async function saveReportSchedule(schedule: {
   cronRule?: string;
   isActive?: boolean;
 }): Promise<any> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return await win.db.query('reportSchedule:save', schedule);
+      return await db.query('reportSchedule:save', schedule);
     } catch (err) {
       console.error('Failed to save report schedule:', err);
     }
@@ -154,10 +155,10 @@ export async function saveReportSchedule(schedule: {
 }
 
 export async function deleteReportSchedule(id: string): Promise<boolean> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return await win.db.query('reportSchedule:delete', { id });
+      return await db.query('reportSchedule:delete', { id });
     } catch (err) {
       console.error(`Failed to delete report schedule "${id}":`, err);
     }

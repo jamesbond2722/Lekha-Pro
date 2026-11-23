@@ -5,6 +5,7 @@ import { CompanyForm } from './CompanyForm';
 import { NewCompanyWizard } from './NewCompanyWizard';
 import { Building2, Plus, X, Edit2, FolderOpen } from 'lucide-react';
 import { getLekhaDb } from '../../services/storage';
+import { useShortcut } from '../../shortcuts/useShortcut';
 
 export const CompanyModal: React.FC = () => {
   const { 
@@ -19,6 +20,16 @@ export const CompanyModal: React.FC = () => {
 
   const [isEditing, setIsEditing] = useState(false);
   const [isCreatingNew, setIsCreatingNew] = useState(!activeCompany);
+
+  // The company panel owns Esc while it is open (the wizard owns its own Esc).
+  useShortcut({
+    scope: 'dialog',
+    includeGlobal: false,
+    enabled: isCompanyModalOpen && !isCreatingNew,
+    handlers: {
+      dialog_dismiss: () => setIsCompanyModalOpen(false)
+    }
+  });
 
   const handleBrowseFile = async () => {
     try {
@@ -56,7 +67,7 @@ export const CompanyModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" data-modal-root="true">
       <div className="bg-[#10243C] border-2 border-[#F7B500] rounded-xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-hidden flex flex-col text-slate-100">
         <div className="bg-[#1B3A5B] px-4 py-3 border-b border-[#2C4F76] flex items-center justify-between">
           <div className="flex items-center space-x-2">

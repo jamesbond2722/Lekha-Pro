@@ -1,5 +1,5 @@
 import { FullBackupData } from '../types';
-import { exportBackupFile, importBackupFile, resetDatabaseToDemo } from '../services/storage';
+import { exportBackupFile, importBackupFile } from '../services/storage';
 
 export function useBackupActions(
   data: FullBackupData | null,
@@ -14,14 +14,8 @@ export function useBackupActions(
     setData(restored);
   };
 
-  const handleResetDemo = async () => {
-    const initial = await resetDatabaseToDemo();
-    setData(initial);
-  };
-
   return {
     handleBackup,
-    handleRestore,
-    handleResetDemo
+    handleRestore
   };
 }

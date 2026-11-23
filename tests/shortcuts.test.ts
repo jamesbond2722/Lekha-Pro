@@ -19,7 +19,7 @@ describe('Central Shortcut Registry', () => {
       expect(s.keyCombo).toBeTruthy();
       expect(s.label).toBeTruthy();
       expect(s.key).toBeTruthy();
-      expect(['global', 'list', 'voucher', 'report']).toContain(s.scope);
+      expect(['global', 'list', 'voucher', 'report', 'welcome', 'dialog']).toContain(s.scope);
 
       expect(ids.has(s.id)).toBe(false);
       ids.add(s.id);

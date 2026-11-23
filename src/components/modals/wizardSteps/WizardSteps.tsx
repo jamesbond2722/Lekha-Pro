@@ -1,5 +1,6 @@
 import React from 'react';
 import { INDIAN_STATES } from '../../../types';
+import { isEntityTypeEnabled } from '../../../config/releaseScope';
 
 export interface WizardPartner {
   name: string;
@@ -55,20 +56,12 @@ interface StepProps {
 }
 
 export const StepEntity: React.FC<StepProps> = ({ data, updateData }) => {
+  // Only entity types whose chart of accounts and ICAI format are proven end to
+  // end are offered (release scope, KILO_MASTER_PROMPT A6 / C5).
   const entities = [
     { type: 'PROPRIETORSHIP', label: 'Proprietorship', available: true, desc: 'Single owner business with ICAI reporting' },
-    { type: 'PARTNERSHIP', label: 'Partnership Firm', available: true, desc: 'Two or more partners with capital note & profit sharing' },
-    { type: 'LLP', label: 'LLP (Limited Liability Partnership)', available: true, desc: 'Partners contribution & ICAI LLP formats' },
-    { type: 'HUF', label: 'Hindu Undivided Family (HUF)', available: true, desc: 'Karta capital & Coparceners drawings accounts' },
-    { type: 'INDIVIDUAL_PROFESSIONAL', label: 'Individual Professional', available: true, desc: 'Doctors, Lawyers, CAs, Consultants' },
-    { type: 'CHARITABLE_TRUST', label: 'Charitable Trust / NGO', available: true, desc: 'Corpus fund, 80G donations & I&E accounts' },
-    { type: 'EDU_TRUST', label: 'Educational Trust / School', available: true, desc: 'Student fees, DCB & Institutional funds' },
-    { type: 'SECTION_8', label: 'Section 8 Company', available: true, desc: 'Non-profit corporate entity & project grants' },
-    { type: 'COOP_SOCIETY', label: 'Co-operative Society', available: true, desc: 'Members capital, reserve fund & statutory audits' },
-    { type: 'HOUSING_SOCIETY', label: 'Housing Society / RWA', available: true, desc: 'Maintenance billing, sinking fund & member dues' },
-    { type: 'PVT_LTD', label: 'Private Limited Company', available: true, desc: 'Share capital, directors & Schedule III accounts' },
-    { type: 'AOP_BOI', label: 'AOP / BOI', available: true, desc: 'Association of Persons / Body of Individuals' }
-  ];
+    { type: 'PARTNERSHIP', label: 'Partnership Firm', available: true, desc: 'Two or more partners with capital note & profit sharing' }
+  ].filter((e) => isEntityTypeEnabled(e.type));
 
   return (
     <div className="space-y-3">

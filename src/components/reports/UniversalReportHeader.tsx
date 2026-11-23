@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { SaveViewModal } from './SaveViewModal';
+import { useShortcut } from '../../shortcuts/useShortcut';
 import { 
   Search, 
   Calendar, 
@@ -51,18 +52,20 @@ export const UniversalReportHeader: React.FC<UniversalReportHeaderProps> = ({
   const [showViewPrompt, setShowViewPrompt] = useState(false);
   const [viewNameInput, setViewNameInput] = useState('');
 
-  // Global Ctrl+F listener
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F')) {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
+  // Ctrl+F focuses this report's search box (registered centrally, allowed while typing)
+  useShortcut({
+    scope: 'report',
+    includeGlobal: false,
+    enabled: true,
+    handlers: {
+      focus_report_search: () => {
+        const input = searchInputRef.current;
+        if (!input || !input.isConnected) return;
+        input.focus();
+        input.select();
       }
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, []);
+    }
+  });
 
   const handlePeriodQuickPick = (pick: 'today' | 'this_month' | 'this_quarter' | 'this_fy' | 'last_fy') => {
     if (!onDateChange) return;

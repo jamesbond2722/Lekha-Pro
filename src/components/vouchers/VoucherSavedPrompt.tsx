@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { CheckCircle2, Plus, X } from 'lucide-react';
 import { VoucherType } from '../../types';
+import { useShortcut } from '../../shortcuts/useShortcut';
 
 interface VoucherSavedPromptProps {
   isOpen: boolean;
@@ -17,27 +18,20 @@ export const VoucherSavedPrompt: React.FC<VoucherSavedPromptProps> = ({
   onNewVoucher,
   onClose
 }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        onNewVoucher();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onNewVoucher, onClose]);
+  useShortcut({
+    scope: 'dialog',
+    includeGlobal: false,
+    enabled: isOpen,
+    handlers: {
+      dialog_confirm: () => onNewVoucher(),
+      dialog_dismiss: () => onClose()
+    }
+  });
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" data-modal-root="true">
       <div className="bg-[#10243C] border-2 border-emerald-500 rounded-xl shadow-2xl w-full max-w-md p-6 text-slate-100 animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-center space-x-3 text-emerald-400 mb-2">
           <CheckCircle2 className="w-6 h-6 shrink-0" />
@@ -66,7 +60,7 @@ export const VoucherSavedPrompt: React.FC<VoucherSavedPromptProps> = ({
             className="px-5 py-2 rounded bg-[#107C41] hover:bg-[#149950] text-white text-xs font-bold flex items-center space-x-1.5 shadow-md ring-2 ring-emerald-500/50"
           >
             <Plus className="w-4 h-4" />
-            <span>New {voucherType} (Enter)</span>
+            <span>New {voucherType} (Ctrl+Enter)</span>
           </button>
         </div>
       </div>

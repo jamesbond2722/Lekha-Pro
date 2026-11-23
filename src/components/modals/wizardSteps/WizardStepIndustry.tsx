@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { WizardData } from './WizardSteps';
 import { fetchIndustryManifests, IndustryManifest } from '../../../services/featureService';
 import { Briefcase, Check } from 'lucide-react';
+import { isIndustryEnabled } from '../../../config/releaseScope';
 
 interface StepProps {
   data: WizardData;
@@ -10,17 +11,19 @@ interface StepProps {
 
 export const StepIndustry: React.FC<StepProps> = ({ data, updateData }) => {
   const [manifests, setManifests] = useState<Record<string, IndustryManifest>>({});
-  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     fetchIndustryManifests().then((m) => {
-      setManifests(m);
-      // If industryKey not set or invalid for entity, default to first matching manifest
-      const list = Object.values(m);
+      // Only the industry packs released for v1.0 are offered.
+      const released = Object.fromEntries(
+        Object.entries(m).filter(([key]) => isIndustryEnabled(key))
+      );
+      setManifests(released);
+      const list = Object.values(released);
       const matching = list.filter((item) => item.entity.includes(data.entityType as any));
-      const currentExists = data.industryKey && m[data.industryKey];
+      const currentExists = data.industryKey && released[data.industryKey];
       if (!currentExists) {
-        const defaultManifest = matching[0] || list.find(x => x.key === 'proprietor_generic') || list[0];
+        const defaultManifest = matching[0] || list[0];
         if (defaultManifest) {
           updateData({
             industryKey: defaultManifest.key,
@@ -33,9 +36,9 @@ export const StepIndustry: React.FC<StepProps> = ({ data, updateData }) => {
   }, [data.entityType]);
 
   const allList = Object.values(manifests);
-  const filteredList = showAll
-    ? allList
-    : allList.filter((m) => m.entity.includes(data.entityType as any) || m.key === 'custom');
+  const filteredList = allList.filter(
+    (m) => m.entity.includes(data.entityType as any) || m.key === data.industryKey
+  );
 
   const handleSelectIndustry = (m: IndustryManifest) => {
     updateData({
@@ -56,13 +59,9 @@ export const StepIndustry: React.FC<StepProps> = ({ data, updateData }) => {
             Picks the ideal Chart of Accounts pack, default vouchers, reports, and tax calendar.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowAll(!showAll)}
-          className="text-xs font-mono text-[#F7B500] hover:underline"
-        >
-          {showAll ? 'Show Recommended Only' : 'Browse All Industries'}
-        </button>
+        <div className="text-xs font-mono text-slate-400">
+          Industry packs available in this release: {allList.length}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 max-h-56 overflow-y-auto pr-1">

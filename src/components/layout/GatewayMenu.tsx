@@ -4,6 +4,7 @@ import { KeyboardList } from '../common/KeyboardList';
 import { ChevronRight } from 'lucide-react';
 import { buildGatewayMenuItems } from './gatewayMenuItems';
 import { useFeature } from '../../hooks/useFeature';
+import { isViewEnabled } from '../../config/releaseScope';
 
 export const GatewayMenu: React.FC = () => {
   const { 
@@ -23,8 +24,9 @@ export const GatewayMenu: React.FC = () => {
     openMasterModal
   );
 
-  // Filter items by feature flag gating (Task 7.7)
+  // Filter items by feature flag gating and by the v1.0 release scope
   const allMenuItems = rawMenuItems.filter((item) => {
+    if (item.view && !isViewEnabled(item.view)) return false;
     if (item.featureFlag === 'inventory' && !isInventoryEnabled) return false;
     if (item.featureFlag === 'gst' && !isGstEnabled) return false;
     return true;

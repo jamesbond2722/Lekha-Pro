@@ -82,11 +82,11 @@ export function exportToXlsxXml(opts: ExportOptions): void {
   logExportEvent(opts.reportId, 'xlsx');
   const safeTitle = (opts.title || 'Report').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   
-  let headerCells = opts.columns.map(c => `
+  const headerCells = opts.columns.map(c => `
     <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">${c.label.replace(/&/g, '&amp;')}</Data></Cell>
   `).join('');
 
-  let rowXml = opts.rows.map(row => {
+  const rowXml = opts.rows.map(row => {
     const cells = opts.columns.map(col => {
       const val = row[col.key];
       if (val === undefined || val === null) {

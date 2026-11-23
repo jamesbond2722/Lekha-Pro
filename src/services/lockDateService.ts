@@ -3,6 +3,8 @@
  * Rule: Strictly < 300 lines.
  */
 
+import { getDbBridge } from './dbBridge';
+
 export interface LockSettings {
   books_locked_till: string | null;
   hasPassword: boolean;
@@ -20,10 +22,10 @@ export interface LockOverrideLog {
 }
 
 export async function fetchLockSettings(): Promise<LockSettings> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      const res = await win.db.query('lock:getSettings');
+      const res = await db.query('lock:getSettings');
       return res || { books_locked_till: null, hasPassword: false, voucherTypeLocks: [] };
     } catch (err) {
       console.error('Failed to fetch lock settings:', err);
@@ -37,9 +39,9 @@ export async function saveBooksLockDate(params: {
   overridePassword?: string;
   userId?: string;
 }): Promise<boolean> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
-    return await win.db.query('lock:setBooksLock', params);
+  const db = getDbBridge();
+  if (db) {
+    return await db.query('lock:setBooksLock', params);
   }
   return false;
 }
@@ -49,17 +51,17 @@ export async function saveVoucherTypeLock(params: {
   lockedTill: string | null;
   userId?: string;
 }): Promise<boolean> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
-    return await win.db.query('lock:setVoucherTypeLock', params);
+  const db = getDbBridge();
+  if (db) {
+    return await db.query('lock:setVoucherTypeLock', params);
   }
   return false;
 }
 
 export async function fetchLockOverrideLogs(): Promise<LockOverrideLog[]> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
-    return await win.db.query('lock:getOverrideLogs');
+  const db = getDbBridge();
+  if (db) {
+    return await db.query('lock:getOverrideLogs');
   }
   return [];
 }

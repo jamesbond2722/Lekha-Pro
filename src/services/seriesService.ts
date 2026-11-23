@@ -3,6 +3,8 @@
  * Rule: Strictly < 300 lines.
  */
 
+import { getDbBridge } from './dbBridge';
+
 export interface VoucherSeries {
   id: string;
   voucher_type: string;
@@ -21,10 +23,10 @@ export interface VoucherSeries {
 }
 
 export async function fetchAllVoucherSeries(): Promise<VoucherSeries[]> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      const res = await win.db.query('series:getAll');
+      const res = await db.query('series:getAll');
       return res || [];
     } catch (err) {
       console.error('Failed to fetch voucher series:', err);
@@ -34,17 +36,17 @@ export async function fetchAllVoucherSeries(): Promise<VoucherSeries[]> {
 }
 
 export async function fetchVoucherSeriesById(id: string): Promise<VoucherSeries | null> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
-    return await win.db.query('series:getById', { id });
+  const db = getDbBridge();
+  if (db) {
+    return await db.query('series:getById', { id });
   }
   return null;
 }
 
 export async function saveVoucherSeries(series: Partial<VoucherSeries>): Promise<VoucherSeries | null> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
-    return await win.db.query('series:save', series);
+  const db = getDbBridge();
+  if (db) {
+    return await db.query('series:save', series);
   }
   return null;
 }

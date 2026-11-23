@@ -14,7 +14,6 @@ import { postVoucher, cancelVoucher } from '../engine/postVoucher';
 import { calculatePartnerAllocations, postProfitAllocationVouchers } from '../engine/profitAllocation';
 import { getAssetPath } from './assetPaths';
 import { registerReportIpcHandlers } from './reportHandlers';
-import { buildSampleCompany } from '../engine/sample/sampleCompanyBuilder';
 
 export function registerDbIpcHandlers(): void {
   // 0. List all existing company files
@@ -130,18 +129,6 @@ export function registerDbIpcHandlers(): void {
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }
-  });
-
-  // 1c. Create 50-voucher realistic sample company
-  ipcMain.handle('db:createSampleCompany', async (_event) => {
-    const res = buildSampleCompany();
-    if (res.success && res.filePath) {
-      try {
-        const userData = app ? app.getPath('userData') : process.cwd();
-        fs.writeFileSync(path.join(userData, 'last_company.txt'), res.filePath, 'utf8');
-      } catch {}
-    }
-    return res;
   });
 
   // 1d. Get available entity registry

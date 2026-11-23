@@ -68,9 +68,9 @@ export function insertUnitQuery(
   }
 
   const isCompound = params.is_compound ? 1 : 0;
-  let firstUnitId = params.first_unit_id || null;
-  let secondUnitId = params.second_unit_id || null;
-  let conversionFactor = params.conversion_factor || 1;
+  const firstUnitId = params.first_unit_id || null;
+  const secondUnitId = params.second_unit_id || null;
+  const conversionFactor = params.conversion_factor || 1;
 
   if (isCompound) {
     if (!firstUnitId || !secondUnitId) {

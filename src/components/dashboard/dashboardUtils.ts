@@ -42,7 +42,7 @@ export function getPeriodDateRange(period: DashboardPeriod, refDate: string): Da
     // Indian FY Quarters: Q1 (Apr-Jun), Q2 (Jul-Sep), Q3 (Oct-Dec), Q4 (Jan-Mar)
     let qStartMonth = 4;
     let qEndMonth = 6;
-    let qYear = year;
+    const qYear = year;
 
     if (month >= 4 && month <= 6) {
       qStartMonth = 4;

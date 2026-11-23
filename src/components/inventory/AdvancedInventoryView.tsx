@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatPaise } from '../../utils/formatters';
-import { Package, ArrowRightLeft, AlertTriangle, Layers, ShieldCheck, Plus } from 'lucide-react';
+import { Layers } from 'lucide-react';
 
 interface BatchItem {
   id: string;
@@ -14,16 +13,10 @@ interface BatchItem {
   godown: string;
 }
 
-const SAMPLE_BATCHES: BatchItem[] = [
-  { id: 'b1', itemName: 'Industrial Adhesive Grade-A', batchNo: 'BATCH-2026-04A', mfgDate: '2026-04-01', expiryDate: '2027-03-31', qtyMilli: 500000, unitSymbol: 'Kg', godown: 'Main Warehouse' },
-  { id: 'b2', itemName: 'Chemical Solvent C-9', batchNo: 'BATCH-2026-04B', mfgDate: '2026-04-15', expiryDate: '2026-08-31', qtyMilli: 250000, unitSymbol: 'Ltr', godown: 'Chemical Shed' },
-  { id: 'b3', itemName: 'Printed Corrugated Boxes', batchNo: 'LOT-9921', mfgDate: '2026-03-10', expiryDate: '2028-12-31', qtyMilli: 1200000, unitSymbol: 'Nos', godown: 'Packing Store' }
-];
-
 export const AdvancedInventoryView: React.FC = () => {
   const { stockItems } = useApp();
   const [activeTab, setActiveTab] = useState<'batches' | 'transfers' | 'reorder'>('batches');
-  const [batches] = useState<BatchItem[]>(SAMPLE_BATCHES);
+  const [batches] = useState<BatchItem[]>([]);
 
   // Compute reorder items
   const reorderAlerts = stockItems.filter((i) => {
@@ -105,23 +98,31 @@ export const AdvancedInventoryView: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#1D4064] text-slate-200">
-              {batches.map((b) => (
-                <tr key={b.id} className="hover:bg-[#16385B] transition">
-                  <td className="p-2.5 border-r border-[#1D4064] font-semibold text-slate-100">{b.itemName}</td>
-                  <td className="p-2.5 border-r border-[#1D4064] font-mono text-amber-300 font-bold">{b.batchNo}</td>
-                  <td className="p-2.5 border-r border-[#1D4064] font-mono text-slate-300">{b.mfgDate}</td>
-                  <td className="p-2.5 border-r border-[#1D4064] font-mono text-amber-200">{b.expiryDate}</td>
-                  <td className="p-2.5 border-r border-[#1D4064]">{b.godown}</td>
-                  <td className="p-2.5 border-r border-[#1D4064] text-right font-num font-bold">
-                    {(b.qtyMilli / 1000).toFixed(2)} {b.unitSymbol}
-                  </td>
-                  <td className="p-2.5 text-center">
-                    <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-950 text-emerald-400 border border-emerald-700">
-                      ACTIVE
-                    </span>
+              {batches.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-6 text-center text-slate-400">
+                    No batches recorded yet.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                batches.map((b) => (
+                  <tr key={b.id} className="hover:bg-[#16385B] transition">
+                    <td className="p-2.5 border-r border-[#1D4064] font-semibold text-slate-100">{b.itemName}</td>
+                    <td className="p-2.5 border-r border-[#1D4064] font-mono text-amber-300 font-bold">{b.batchNo}</td>
+                    <td className="p-2.5 border-r border-[#1D4064] font-mono text-slate-300">{b.mfgDate}</td>
+                    <td className="p-2.5 border-r border-[#1D4064] font-mono text-amber-200">{b.expiryDate}</td>
+                    <td className="p-2.5 border-r border-[#1D4064]">{b.godown}</td>
+                    <td className="p-2.5 border-r border-[#1D4064] text-right font-num font-bold">
+                      {(b.qtyMilli / 1000).toFixed(2)} {b.unitSymbol}
+                    </td>
+                    <td className="p-2.5 text-center">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-950 text-emerald-400 border border-emerald-700">
+                        ACTIVE
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

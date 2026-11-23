@@ -27,9 +27,9 @@ CREATE INDEX IF NOT EXISTS idx_vouchers_series ON vouchers(series_id);
 -- Seed default series for each standard voucher type
 INSERT OR IGNORE INTO voucher_series (id, voucher_type, name, prefix, suffix, start_no, current_no, width, method, restart, is_default)
 VALUES 
-  ('ser_sales_default', 'Sales', 'General Sales', 'INV/', '', 1, 0, 3, 'auto', 'yearly', 1),
-  ('ser_pur_default', 'Purchase', 'General Purchase', 'PUR/', '', 1, 0, 3, 'auto', 'yearly', 1),
-  ('ser_pay_default', 'Payment', 'General Payment', 'PMT/', '', 1, 0, 3, 'auto', 'yearly', 1),
-  ('ser_rec_default', 'Receipt', 'General Receipt', 'REC/', '', 1, 0, 3, 'auto', 'yearly', 1),
-  ('ser_jou_default', 'Journal', 'General Journal', 'JRN/', '', 1, 0, 3, 'auto', 'yearly', 1),
-  ('ser_con_default', 'Contra', 'General Contra', 'CNT/', '', 1, 0, 3, 'auto', 'yearly', 1);
+  ('ser_sales_default', 'Sales', 'General Sales', 'INV/', '', 1, 0, 4, 'auto', 'yearly', 1),
+  ('ser_pur_default', 'Purchase', 'General Purchase', 'PUR/', '', 1, 0, 4, 'auto', 'yearly', 1),
+  ('ser_pay_default', 'Payment', 'General Payment', 'PMT/', '', 1, 0, 4, 'auto', 'yearly', 1),
+  ('ser_rec_default', 'Receipt', 'General Receipt', 'REC/', '', 1, 0, 4, 'auto', 'yearly', 1),
+  ('ser_jou_default', 'Journal', 'General Journal', 'JRN/', '', 1, 0, 4, 'auto', 'yearly', 1),
+  ('ser_con_default', 'Contra', 'General Contra', 'CNT/', '', 1, 0, 4, 'auto', 'yearly', 1);

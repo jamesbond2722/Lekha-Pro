@@ -1,4 +1,4 @@
-import { Ledger } from '../types';
+import { Ledger } from '../../../src/types';
 
 export const DEFAULT_LEDGERS: Ledger[] = [
   // Cash & Bank

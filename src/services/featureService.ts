@@ -3,6 +3,8 @@
  * Rule: Strictly < 300 lines.
  */
 
+import { getDbBridge } from './dbBridge';
+
 export interface FeatureFlagRecord {
   key: string;
   enabled: boolean;
@@ -55,10 +57,10 @@ export interface CompanyProfile {
 }
 
 export async function fetchFeatureFlags(): Promise<Record<string, FeatureFlagRecord>> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      const res = await win.db.query('feature:getAll');
+      const res = await db.query('feature:getAll');
       return res || {};
     } catch (err) {
       console.error('Failed to fetch feature flags:', err);
@@ -68,10 +70,10 @@ export async function fetchFeatureFlags(): Promise<Record<string, FeatureFlagRec
 }
 
 export async function checkFeatureEnabled(key: string): Promise<boolean> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return await win.db.query('feature:isEnabled', { key });
+      return await db.query('feature:isEnabled', { key });
     } catch (err) {
       console.error(`Failed to check feature flag "${key}":`, err);
     }
@@ -84,11 +86,11 @@ export async function updateFeatureFlag(
   enabled: boolean,
   source: 'industry' | 'user' | 'dependency' = 'user'
 ): Promise<boolean> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      const res = await win.db.query('feature:set', { key, enabled, source });
-      return res?.success === true;
+      await db.query('feature:set', { key, enabled, source });
+      return true;
     } catch (err) {
       console.error(`Failed to set feature flag "${key}":`, err);
     }
@@ -97,10 +99,10 @@ export async function updateFeatureFlag(
 }
 
 export async function fetchCompanyProfile(): Promise<CompanyProfile | null> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return await win.db.query('profile:get');
+      return await db.query('profile:get');
     } catch (err) {
       console.error('Failed to fetch company profile:', err);
     }
@@ -109,11 +111,11 @@ export async function fetchCompanyProfile(): Promise<CompanyProfile | null> {
 }
 
 export async function updateCompanyProfile(profile: Partial<CompanyProfile>): Promise<boolean> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      const res = await win.db.query('profile:set', profile);
-      return res?.success === true;
+      await db.query('profile:set', profile);
+      return true;
     } catch (err) {
       console.error('Failed to update company profile:', err);
     }
@@ -122,10 +124,10 @@ export async function updateCompanyProfile(profile: Partial<CompanyProfile>): Pr
 }
 
 export async function fetchFeatureDefinitions(): Promise<FeatureDefinition[]> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return (await win.db.query('feature:getDefinitions')) || [];
+      return (await db.query('feature:getDefinitions')) || [];
     } catch (err) {
       console.error('Failed to fetch feature definitions:', err);
     }
@@ -134,11 +136,11 @@ export async function fetchFeatureDefinitions(): Promise<FeatureDefinition[]> {
 }
 
 export async function resetFeaturesToIndustry(): Promise<boolean> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      const res = await win.db.query('feature:resetToIndustry');
-      return res?.success === true;
+      await db.query('feature:resetToIndustry');
+      return true;
     } catch (err) {
       console.error('Failed to reset features to industry defaults:', err);
     }
@@ -147,10 +149,10 @@ export async function resetFeaturesToIndustry(): Promise<boolean> {
 }
 
 export async function fetchIndustryManifests(): Promise<Record<string, IndustryManifest>> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      return (await win.db.query('industry:getAll')) || {};
+      return (await db.query('industry:getAll')) || {};
     } catch (err) {
       console.error('Failed to fetch industry manifests:', err);
     }

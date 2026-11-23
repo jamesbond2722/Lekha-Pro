@@ -3,6 +3,8 @@
  * Rule: Strictly < 300 lines.
  */
 
+import { getDbBridge } from './dbBridge';
+
 export interface SearchResultItem {
   kind: 'ledger' | 'stock_item' | 'voucher';
   ref_id: string;
@@ -11,10 +13,10 @@ export interface SearchResultItem {
 }
 
 export async function searchGlobal(query: string, kind?: string, limit: number = 20): Promise<SearchResultItem[]> {
-  const win = typeof window !== 'undefined' ? (window as any) : null;
-  if (win && win.db) {
+  const db = getDbBridge();
+  if (db) {
     try {
-      const res = await win.db.query('search:global', { query, kind, limit });
+      const res = await db.query('search:global', { query, kind, limit });
       return res || [];
     } catch (err) {
       console.error('Failed to run global search:', err);

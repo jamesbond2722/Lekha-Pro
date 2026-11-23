@@ -16,7 +16,7 @@ export const ThermalReceiptPrint: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 overflow-y-auto">
+    <div data-modal-root="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="bg-slate-900 text-white rounded-xl shadow-2xl flex flex-col overflow-hidden max-h-[92vh]">
         {/* Controls Bar */}
         <div className="bg-[#1B3A5B] px-4 py-2.5 flex items-center justify-between border-b border-[#2C4F76] print:hidden">

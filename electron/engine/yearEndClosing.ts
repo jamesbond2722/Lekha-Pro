@@ -30,7 +30,7 @@ export interface YearEndCheckResult {
 
 export function performYearEndPreCheck(db: SqliteDatabase, fyId: string): YearEndCheckResult {
   const checks: PreCheckItem[] = [];
-  let canClose = true;
+  const canClose = true;
 
   // 1. Check for negative stock
   const negStockRow = db

@@ -135,7 +135,7 @@ export function executeManufacturingJournal(
     loadBefore: () => null,
     operation: () => {
       // 1. Ensure voucher header exists
-      let vType = db.prepare("SELECT id FROM voucher_types WHERE name = 'Stock Journal'").get() as { id: string } | undefined;
+      const vType = db.prepare("SELECT id FROM voucher_types WHERE name = 'Stock Journal'").get() as { id: string } | undefined;
       const vTypeId = vType ? vType.id : 'vtype_stock_journal';
 
       db.prepare(`

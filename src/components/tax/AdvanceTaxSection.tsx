@@ -1,12 +1,24 @@
 import React, { useState } from 'react';
 import { formatPaise } from '../../utils/formatters';
-import { Calculator, Calendar, Percent } from 'lucide-react';
+import { Calculator, Percent } from 'lucide-react';
+
+export interface DepreciationBlockRow {
+  block: string;
+  rate: number;
+  openingPaise: number;
+  additionsPaise: number;
+  depPaise: number;
+}
 
 interface AdvanceTaxSectionProps {
   estimatedProfitPaise: number;
+  depreciationBlocks?: DepreciationBlockRow[];
 }
 
-export const AdvanceTaxSection: React.FC<AdvanceTaxSectionProps> = ({ estimatedProfitPaise }) => {
+export const AdvanceTaxSection: React.FC<AdvanceTaxSectionProps> = ({
+  estimatedProfitPaise,
+  depreciationBlocks = []
+}) => {
   const [taxRatePercent, setTaxRatePercent] = useState<number>(25); // default corporate/firm rate 25% or 30%
   const [cessPercent] = useState<number>(4); // Health & Education cess 4%
 
@@ -19,14 +31,6 @@ export const AdvanceTaxSection: React.FC<AdvanceTaxSectionProps> = ({ estimatedP
     { label: '2nd Instalment (45% cumulative)', dueDate: '15-Sep-2026', percent: 30, paise: Math.round((totalTaxLiabilityPaise * 30) / 100) },
     { label: '3rd Instalment (75% cumulative)', dueDate: '15-Dec-2026', percent: 30, paise: Math.round((totalTaxLiabilityPaise * 30) / 100) },
     { label: '4th Instalment (100% cumulative)', dueDate: '15-Mar-2027', percent: 25, paise: Math.round((totalTaxLiabilityPaise * 25) / 100) },
-  ];
-
-  const depreciationBlocks = [
-    { block: 'Buildings (Residential)', rate: 5, openingPaise: 0, additionsPaise: 0, depPaise: 0 },
-    { block: 'Buildings (Factory/Commercial)', rate: 10, openingPaise: 250000000, additionsPaise: 0, depPaise: 25000000 },
-    { block: 'Plant & Machinery (General)', rate: 15, openingPaise: 150000000, additionsPaise: 0, depPaise: 22500000 },
-    { block: 'Computers & Software', rate: 40, openingPaise: 50000000, additionsPaise: 0, depPaise: 20000000 },
-    { block: 'Furniture & Fixtures', rate: 10, openingPaise: 30000000, additionsPaise: 0, depPaise: 3000000 },
   ];
 
   return (
@@ -117,15 +121,23 @@ export const AdvanceTaxSection: React.FC<AdvanceTaxSectionProps> = ({ estimatedP
             </tr>
           </thead>
           <tbody className="divide-y divide-[#1D4064] text-slate-200">
-            {depreciationBlocks.map((b, i) => (
-              <tr key={i} className="hover:bg-[#16385B] transition">
-                <td className="p-2 border-r border-[#1D4064] font-semibold">{b.block}</td>
-                <td className="p-2 border-r border-[#1D4064] text-center font-mono text-amber-300">{b.rate}%</td>
-                <td className="p-2 border-r border-[#1D4064] text-right font-num">{formatPaise(b.openingPaise)}</td>
-                <td className="p-2 border-r border-[#1D4064] text-right font-num text-rose-300">{formatPaise(b.depPaise)}</td>
-                <td className="p-2 text-right font-num font-bold text-white">{formatPaise(b.openingPaise - b.depPaise)}</td>
+            {depreciationBlocks.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="p-6 text-center text-slate-400">
+                  Asset block schedule appears once fixed-asset blocks are entered.
+                </td>
               </tr>
-            ))}
+            ) : (
+              depreciationBlocks.map((b, i) => (
+                <tr key={i} className="hover:bg-[#16385B] transition">
+                  <td className="p-2 border-r border-[#1D4064] font-semibold">{b.block}</td>
+                  <td className="p-2 border-r border-[#1D4064] text-center font-mono text-amber-300">{b.rate}%</td>
+                  <td className="p-2 border-r border-[#1D4064] text-right font-num">{formatPaise(b.openingPaise)}</td>
+                  <td className="p-2 border-r border-[#1D4064] text-right font-num text-rose-300">{formatPaise(b.depPaise)}</td>
+                  <td className="p-2 text-right font-num font-bold text-white">{formatPaise(b.openingPaise - b.depPaise)}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

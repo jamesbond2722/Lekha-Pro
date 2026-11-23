@@ -61,7 +61,7 @@ describe('KeyboardList Navigation Logic', () => {
     const findTypeaheadMatch = (query: string, items: typeof sampleItems) => {
       const q = query.toLowerCase();
       // First try startsWith
-      let match = items.findIndex(item => item.name.toLowerCase().startsWith(q));
+      const match = items.findIndex(item => item.name.toLowerCase().startsWith(q));
       if (match !== -1) return match;
       // Then try includes
       return items.findIndex(item => item.name.toLowerCase().includes(q));
