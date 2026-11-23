@@ -61,6 +61,7 @@
   "build": {
     "appId": "com.lekhapro.app",
     "productName": "LekhaPro",
+    "electronVersion": "37.10.3",
     "npmRebuild": false,
     "asar": true,
     "asarUnpack": [
