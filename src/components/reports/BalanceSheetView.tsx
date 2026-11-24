@@ -1,46 +1,69 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatPaise } from '../../utils/formatters';
-import { generateBalanceSheet } from '../../services/accounting';
+import { formatPaise, formatDateToDisplay } from '../../utils/formatters';
 import { exportToCsv } from '../../services/tallyXml';
 import { Scale, Download, ArrowLeft, CheckCircle2, AlertCircle, ToggleLeft, ToggleRight } from 'lucide-react';
 import { IcaiVerticalBalanceSheet } from './IcaiVerticalBalanceSheet';
 import { getLekhaDb } from '../../services/storage';
 import { IcaiBalanceSheetResult } from '../../../electron/engine/reports/icaiReports';
+import { BsView, EMPTY_BS } from './reportViewModels';
 
 export const BalanceSheetView: React.FC = () => {
-  const { ledgers, groups, stockItems, vouchers, activeCompany, setActiveView, currentDate, openTab } = useApp();
-  const [upToDate, setUpToDate] = useState<string>(currentDate);
+  const {
+    ledgers,
+    vouchers,
+    activeCompany,
+    setActiveView,
+    currentDate,
+    periodFrom,
+    periodTo,
+    setIsPeriodModalOpen,
+    openTab
+  } = useApp();
   const [mode, setMode] = useState<'icai' | 'tformat'>('icai');
   const [icaiData, setIcaiData] = useState<IcaiBalanceSheetResult | null>(null);
+  const [bs, setBs] = useState<BsView>(EMPTY_BS);
   const [engineError, setEngineError] = useState<string | null>(null);
   const [expandedLines, setExpandedLines] = useState<Set<string>>(new Set(['BS.L.OF', 'BS.L.C', 'BS.A.C']));
 
-  const bs = generateBalanceSheet(ledgers, groups, stockItems, vouchers, upToDate);
+  const fromDate = periodFrom || activeCompany?.financialYearStart || '';
+  const toDate = periodTo || currentDate;
 
+  // Both formats come from the database engine, never from the screen.
   useEffect(() => {
     let isMounted = true;
-    const fetchIcai = async () => {
-      const db = getLekhaDb();
-      if (db?.reports?.icaiBalanceSheet) {
-        try {
-          const res = await db.reports.icaiBalanceSheet({ toDate: upToDate });
-          if (isMounted) {
-            if (res?.success && res.data) {
-              setIcaiData(res.data);
-              setEngineError(null);
-            } else if (res?.error) {
-              setEngineError(res.error);
-            }
-          }
-        } catch (err: any) {
-          if (isMounted) setEngineError(err?.message || 'Failed to generate Balance Sheet from engine');
-        }
-      }
+    const db = getLekhaDb();
+
+    if (!db?.reports?.balanceSheet) {
+      setEngineError('The database is not connected, so the Balance Sheet cannot be calculated. Restart LekhaPro and open the company again.');
+      return;
+    }
+
+    db.reports
+      .balanceSheet({ fromDate: fromDate || undefined, toDate })
+      .then((res: any) => {
+        if (!isMounted) return;
+        if (!res?.success) throw new Error(res?.error || 'The database could not calculate the Balance Sheet.');
+        setBs(res.data);
+        setEngineError(null);
+      })
+      .catch((err: any) => {
+        if (isMounted) setEngineError(err?.message || String(err));
+      });
+
+    if (db.reports.icaiBalanceSheet) {
+      db.reports
+        .icaiBalanceSheet({ fromDate: fromDate || undefined, toDate })
+        .then((res: any) => {
+          if (isMounted && res?.success && res.data) setIcaiData(res.data);
+        })
+        .catch(() => undefined);
+    }
+
+    return () => {
+      isMounted = false;
     };
-    fetchIcai();
-    return () => { isMounted = false; };
-  }, [upToDate, vouchers.length, ledgers.length]);
+  }, [fromDate, toDate, vouchers.length, ledgers.length]);
 
   const toggleExpand = (lineCode: string) => {
     setExpandedLines((prev) => {
@@ -58,7 +81,7 @@ export const BalanceSheetView: React.FC = () => {
       l.label,
       (l.currentAmountPaise / 100).toFixed(2)
     ]);
-    exportToCsv(`BalanceSheet_${activeCompany?.name}_${upToDate}.csv`, headers, rows);
+    exportToCsv(`BalanceSheet_${activeCompany?.name}_as_at_${toDate}.csv`, headers, rows);
   };
 
   const unmappedCount = icaiData?.unmappedAccounts?.length || 0;
@@ -81,7 +104,7 @@ export const BalanceSheetView: React.FC = () => {
               <span>Balance Sheet ({mode === 'icai' ? 'ICAI Vertical' : 'T-Format Horizontal'})</span>
             </h1>
             <p className="text-xs text-slate-400 font-mono">
-              {activeCompany?.name} • As at {upToDate}
+              {activeCompany?.name} • As at {formatDateToDisplay(toDate)}
             </p>
           </div>
         </div>
@@ -97,15 +120,16 @@ export const BalanceSheetView: React.FC = () => {
             <span>View: {mode === 'icai' ? 'ICAI Format' : 'T-Format'}</span>
           </button>
 
-          <div className="flex items-center space-x-1.5 bg-[#0F243A] px-2.5 py-1 rounded border border-[#23456C] text-xs font-mono">
-            <span className="text-slate-400">As at:</span>
-            <input
-              type="date"
-              value={upToDate}
-              onChange={(e) => setUpToDate(e.target.value)}
-              className="bg-transparent text-white focus:outline-none"
-            />
-          </div>
+          <button
+            type="button"
+            onClick={() => setIsPeriodModalOpen(true)}
+            className="flex items-center space-x-1.5 bg-surface hover:bg-app px-2.5 py-1 rounded border border-line text-xs font-mono text-fg"
+            title="Change the reporting period (Ctrl+F2)"
+          >
+            <span className="text-fg-muted">As at:</span>
+            <span>{formatDateToDisplay(toDate)}</span>
+            <span className="text-xs bg-app text-fg-muted px-1 rounded">Ctrl+F2</span>
+          </button>
 
           <button
             onClick={handleExportCsv}
@@ -116,6 +140,12 @@ export const BalanceSheetView: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {engineError && (
+        <div role="alert" className="p-3 rounded-lg border border-danger bg-surface text-danger text-xs font-semibold">
+          {engineError}
+        </div>
+      )}
 
       {/* Unmapped Accounts Warning Banner */}
       {unmappedCount > 0 && (

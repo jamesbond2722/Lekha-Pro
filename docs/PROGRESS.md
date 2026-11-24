@@ -89,7 +89,7 @@ Run in this order. Each task is its own commit.
 | D1 Golden accounting tests | Built, unproven | `tests/goldenTests15.test.ts` exists; the owner must check the numbers. |
 | D2 Masters fully keyboard driven | Todo | |
 | D3 Voucher entry keyboard flow | Todo | |
-| D4 Reports from the engine only | In progress | **Trial Balance now comes from the database** (`reports:trialBalance`), shows a red error instead of silent zeros when the database is unreachable, and carries pre-period movement into the opening balance (4 tests). Missing: P&L, Balance Sheet, Stock Summary and Outstanding still calculate in the screen. |
+| D4 Reports from the engine only | In progress | Trial Balance, Profit and Loss and Balance Sheet now all come from the database, in both the vertical and horizontal formats; each shows a red error instead of silent zeros when the database is unreachable. The opening carry-forward is fixed (4 tests) and the P&L now covers the period while the Balance Sheet shows profit to date (4 tests). Missing: Stock Summary, Outstanding, and drill-down. |
 | D5 Daily Books end-to-end test | Todo | Depends on B1. |
 | E1 Real authentication | Todo | Built in U5, then proven here. |
 | E2 Edit log | Built, unproven | `tests/editLog.test.ts` exists. |

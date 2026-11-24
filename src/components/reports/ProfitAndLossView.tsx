@@ -1,37 +1,67 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatPaise } from '../../utils/formatters';
-import { generateProfitAndLoss } from '../../services/accounting';
+import { formatPaise, formatDateToDisplay } from '../../utils/formatters';
 import { exportToCsv } from '../../services/tallyXml';
 import { BarChart3, Download, ArrowLeft, TrendingUp, TrendingDown, ToggleLeft, ToggleRight } from 'lucide-react';
 import { IcaiVerticalProfitAndLoss } from './IcaiVerticalProfitAndLoss';
 import { getLekhaDb } from '../../services/storage';
 import { IcaiProfitAndLossResult } from '../../../electron/engine/reports/icaiReports';
+import { PnlView, EMPTY_PNL } from './reportViewModels';
 
 export const ProfitAndLossView: React.FC = () => {
-  const { ledgers, groups, stockItems, vouchers, activeCompany, setActiveView, currentDate } = useApp();
-  const [upToDate, setUpToDate] = useState<string>(currentDate);
+  const {
+    ledgers,
+    vouchers,
+    activeCompany,
+    setActiveView,
+    currentDate,
+    periodFrom,
+    periodTo,
+    setIsPeriodModalOpen
+  } = useApp();
   const [mode, setMode] = useState<'icai' | 'tformat'>('icai');
   const [icaiData, setIcaiData] = useState<IcaiProfitAndLossResult | null>(null);
+  const [pnl, setPnl] = useState<PnlView>(EMPTY_PNL);
+  const [engineError, setEngineError] = useState<string | null>(null);
 
-  const pnl = generateProfitAndLoss(ledgers, groups, stockItems, vouchers, upToDate);
+  const fromDate = periodFrom || activeCompany?.financialYearStart || '';
+  const toDate = periodTo || currentDate;
 
+  // Both formats come from the database engine, never from the screen.
   useEffect(() => {
     let isMounted = true;
-    const fetchIcai = async () => {
-      const db = getLekhaDb();
-      if (db?.reports?.icaiPnl) {
-        try {
-          const res = await db.reports.icaiPnl({ toDate: upToDate });
-          if (isMounted && res?.success && res.data) {
-            setIcaiData(res.data);
-          }
-        } catch {}
-      }
+    const db = getLekhaDb();
+
+    if (!db?.reports?.pnl) {
+      setEngineError('The database is not connected, so the Profit and Loss cannot be calculated. Restart LekhaPro and open the company again.');
+      return;
+    }
+
+    db.reports
+      .pnl({ fromDate: fromDate || undefined, toDate })
+      .then((res: any) => {
+        if (!isMounted) return;
+        if (!res?.success) throw new Error(res?.error || 'The database could not calculate the Profit and Loss.');
+        setPnl(res.data);
+        setEngineError(null);
+      })
+      .catch((err: any) => {
+        if (isMounted) setEngineError(err?.message || String(err));
+      });
+
+    if (db.reports.icaiPnl) {
+      db.reports
+        .icaiPnl({ fromDate: fromDate || undefined, toDate })
+        .then((res: any) => {
+          if (isMounted && res?.success && res.data) setIcaiData(res.data);
+        })
+        .catch(() => undefined);
+    }
+
+    return () => {
+      isMounted = false;
     };
-    fetchIcai();
-    return () => { isMounted = false; };
-  }, [upToDate, vouchers.length, ledgers.length]);
+  }, [fromDate, toDate, vouchers.length, ledgers.length]);
 
   const handleExportCsv = () => {
     const headers = ['Category', 'Particulars', 'Amount (Rs)'];
@@ -40,7 +70,7 @@ export const ProfitAndLossView: React.FC = () => {
       l.label,
       (l.currentAmountPaise / 100).toFixed(2)
     ]);
-    exportToCsv(`ProfitAndLoss_${activeCompany?.name}_${upToDate}.csv`, headers, rows);
+    exportToCsv(`ProfitAndLoss_${activeCompany?.name}_${fromDate}_to_${toDate}.csv`, headers, rows);
   };
 
   const netProfit = icaiData?.netProfitPaise ?? pnl.netProfitPaise;
@@ -63,7 +93,9 @@ export const ProfitAndLossView: React.FC = () => {
               <span>Profit & Loss ({mode === 'icai' ? 'ICAI Vertical' : 'T-Format Horizontal'})</span>
             </h1>
             <p className="text-xs text-slate-400 font-mono">
-              {activeCompany?.name} • For the period ending {upToDate}
+              {activeCompany?.name} • {fromDate
+                ? `From ${formatDateToDisplay(fromDate)} to ${formatDateToDisplay(toDate)}`
+                : `For the period ending ${formatDateToDisplay(toDate)}`}
             </p>
           </div>
         </div>
@@ -79,15 +111,20 @@ export const ProfitAndLossView: React.FC = () => {
             <span>View: {mode === 'icai' ? 'ICAI Format' : 'T-Format'}</span>
           </button>
 
-          <div className="flex items-center space-x-1.5 bg-[#0F243A] px-2.5 py-1 rounded border border-[#23456C] text-xs font-mono">
-            <span className="text-slate-400">Up To:</span>
-            <input
-              type="date"
-              value={upToDate}
-              onChange={(e) => setUpToDate(e.target.value)}
-              className="bg-transparent text-white focus:outline-none"
-            />
-          </div>
+          <button
+            type="button"
+            onClick={() => setIsPeriodModalOpen(true)}
+            className="flex items-center space-x-1.5 bg-surface hover:bg-app px-2.5 py-1 rounded border border-line text-xs font-mono text-fg"
+            title="Change the reporting period (Ctrl+F2)"
+          >
+            <span className="text-fg-muted">Period:</span>
+            <span>
+              {fromDate
+                ? `${formatDateToDisplay(fromDate)} to ${formatDateToDisplay(toDate)}`
+                : `For the period ending ${formatDateToDisplay(toDate)}`}
+            </span>
+            <span className="text-xs bg-app text-fg-muted px-1 rounded">Ctrl+F2</span>
+          </button>
 
           <button
             onClick={handleExportCsv}
@@ -98,6 +135,12 @@ export const ProfitAndLossView: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {engineError && (
+        <div role="alert" className="p-3 rounded-lg border border-danger bg-surface text-danger text-xs font-semibold">
+          {engineError}
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
