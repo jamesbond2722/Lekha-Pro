@@ -7,7 +7,11 @@ export function generateBalanceSheetReport(
   db: SqliteDatabase,
   filter?: { fromDate?: string; toDate?: string }
 ): BalanceSheetReport {
-  const pnl = generateProfitAndLossReport(db, filter);
+  // The period version answers "what happened between From and To"; the
+  // cumulative version answers "profit to date", which is what a Balance Sheet
+  // shows as retained earnings.
+  const pnlPeriod = generateProfitAndLossReport(db, filter);
+  const pnlCumulative = generateProfitAndLossReport(db, { toDate: filter?.toDate });
   const tb = generateTrialBalanceReport(db, filter);
   const tbMap = new Map(tb.items.map((i) => [i.ledgerId, i]));
 
@@ -64,11 +68,11 @@ export function generateBalanceSheetReport(
     }
   }
 
-  const closingStockPaise = pnl.closingStockPaise;
-  const netProfitPaise = pnl.netProfitPaise;
+  const closingStockPaise = pnlCumulative.closingStockPaise;
+  const netProfitPaise = pnlCumulative.netProfitPaise;
   // In Indian double-entry accounting (Tally-style), opening inventory without an explicit
   // chart-of-accounts opening ledger balance constitutes the Opening Balance Difference:
-  const openingDiffPaise = pnl.openingStockPaise;
+  const openingDiffPaise = pnlPeriod.openingStockPaise;
 
   const totalLiabilitiesPaise =
     capitalAccountPaise +

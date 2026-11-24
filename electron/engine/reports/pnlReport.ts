@@ -32,7 +32,10 @@ export function generateProfitAndLossReport(
     const item = tbMap.get(l.id);
     if (!item) continue;
 
-    const balancePaise = item.closingDrPaise > 0 ? item.closingDrPaise : item.closingCrPaise;
+    // A Profit and Loss account is a PERIOD statement: it must use the movement
+    // inside the chosen period, never the cumulative closing balance. Otherwise
+    // a June P&L would repeat April and May.
+    const balancePaise = Math.abs(item.debitPaise - item.creditPaise);
     if (balancePaise === 0) continue;
 
     const grpName = l.group_name.toLowerCase();
