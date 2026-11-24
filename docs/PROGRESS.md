@@ -56,8 +56,8 @@ Run in this order. Each task is its own commit.
 
 | Task | Status | Evidence / note |
 |---|---|---|
-| U1 Theme tokens, five themes, colour lint | Todo | `src/theme/` does not exist. 1,700+ hard-coded colours are still in screens. |
-| U1b Wording standard, `src/content/labels.ts`, wording check | Todo | No `src/content/` folder and no `check:wording` script. |
+| U1 Theme tokens, five themes, colour lint | In progress | Done: five themes as tokens (`src/theme/themeTokens.ts`, `src/theme/themes.css`), semantic Tailwind names (`bg-surface`, `text-fg`, `border-line`, `bg-accent`, `text-success`, `text-danger`, `text-warning`), a WCAG contrast test covering ten text pairs per theme, Inter bundled offline, and `npm run check:colors` — a ratchet with a budget of **3,968** hard-coded colours that may only go down. Remaining: convert screens folder by folder, add the Appearance picker, then flip the default from Midnight to Ledger Light. |
+| U1b Wording standard, `src/content/labels.ts`, wording check | In progress | Done: the Windows App badge is gone, the modes are named Guided Mode and Classic Mode, and `docs/GLOSSARY.md` holds the word list. Remaining: `src/content/labels.ts`, the Term component and `npm run check:wording`. |
 | U2 Top bar and Tools menu | Todo | Top bar still shows a Windows badge, Backup/Restore and an "Owner" button. |
 | U3 Bottom function-key strip and Gateway cleanup | Todo | The tall right-hand ribbon is still in place. |
 | U4 Home screens and honest empty states | In progress | Done: the Windows-style workspace badge is gone; GSTIN shows only when the company has one; the financial year comes from the open company instead of a hard-coded "2024-25"; the two cards sharing F8 no longer do; descriptions are no longer cut off; an empty company says "No entries yet" instead of "All accounts settled". Remaining: the five-card layout, the four summary cards, and the Classic-mode Gateway home. |

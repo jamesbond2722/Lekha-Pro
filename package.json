@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm run test",
     "inventory": "node scripts/feature-inventory.mjs",
+    "check:colors": "node scripts/check-colors.mjs",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"electron/**/*.{ts,cjs}\" \"tests/**/*.{ts,tsx}\"",
     "desktop": "node scripts/build-electron.mjs && electron dist-electron/main.cjs",
     "start": "tsc && vite build && node scripts/build-electron.mjs && electron dist-electron/main.cjs",

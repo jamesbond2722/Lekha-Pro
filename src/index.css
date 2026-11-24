@@ -4,10 +4,6 @@
 
 @layer base {
   :root {
-    --bg-main: #0A192F;
-    --bg-surface: #112240;
-    --bg-header: #1B3A5B;
-    --accent-yellow: #F7B500;
     --ui-font-size: 16px;
   }
 
@@ -16,9 +12,9 @@
   }
 
   body {
-    background-color: #0A192F;
-    color: #F1F5F9;
-    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--app-bg);
+    color: var(--fg);
+    font-family: "Inter Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 1rem;
     line-height: 1.5;
     font-variant-numeric: tabular-nums;

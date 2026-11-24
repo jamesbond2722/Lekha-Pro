@@ -8,6 +8,25 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Semantic names only. Each one reads a CSS variable set by the active
+        // theme in src/theme/themes.css, so changing a theme never means
+        // editing a screen. Use these instead of slate-*, emerald-* or #hex.
+        app: 'var(--app-bg)',
+        surface: 'var(--surface)',
+        fg: {
+          DEFAULT: 'var(--fg)',
+          secondary: 'var(--fg-secondary)',
+          muted: 'var(--fg-muted)'
+        },
+        accent: {
+          DEFAULT: 'var(--accent)',
+          fg: 'var(--on-accent)'
+        },
+        'on-accent': 'var(--on-accent)',
+        line: 'var(--line)',
+        success: 'var(--success)',
+        danger: 'var(--danger)',
+        warning: 'var(--warning)',
         tally: {
           navy: '#0A192F',
           dark: '#0f2744',
@@ -25,9 +44,9 @@ export default {
         }
       },
       fontFamily: {
-        // Stop 500+ font-mono labels looking like a DOS terminal; use clean sans by default
-        mono: ['"Segoe UI"', '-apple-system', 'BlinkMacSystemFont', 'Roboto', 'sans-serif'],
-        sans: ['"Segoe UI"', '-apple-system', 'BlinkMacSystemFont', 'Roboto', 'sans-serif'],
+        // Inter is bundled for offline use (Design D3.4); Segoe UI is the fallback.
+        mono: ['"Inter Variable"', '"Segoe UI"', '-apple-system', 'BlinkMacSystemFont', 'Roboto', 'sans-serif'],
+        sans: ['"Inter Variable"', '"Segoe UI"', '-apple-system', 'BlinkMacSystemFont', 'Roboto', 'sans-serif'],
         // Dedicated tabular numeral font for amounts & voucher grids
         num: ['"Cascadia Mono"', 'Consolas', 'monospace']
       },

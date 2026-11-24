@@ -49,8 +49,6 @@ export const TopBar: React.FC = () => {
     }
   };
 
-  const isDesktopApp = typeof window !== 'undefined' && !!(window as any).electronAPI;
-
   const handleMinimize = () => {
     (window as any).electronAPI?.minimize();
   };
@@ -78,9 +76,6 @@ export const TopBar: React.FC = () => {
       <div className="flex items-center space-x-3">
         <div className="flex items-center space-x-2 bg-[#0F2744] px-2.5 py-1 rounded border border-[#2C4F76]">
           <span className="font-extrabold text-[#F7B500] tracking-wider text-base font-mono">LEKHA<span className="text-white">PRO</span></span>
-          <span className="text-xs bg-[#107C41] text-white px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
-            {isDesktopApp ? 'Windows App' : 'Offline'}
-          </span>
         </div>
 
         {/* Company Dropdown / Badge */}
@@ -125,7 +120,7 @@ export const TopBar: React.FC = () => {
 
       {/* Right Controls: Mode Switch, Backup/Restore, Help */}
       <div className="flex items-center space-x-2">
-        {/* Beginner Visual Mode vs Tally Classic Mode Toggle */}
+        {/* Guided Mode and Classic Mode toggle (Ctrl+H) */}
         <div className="flex items-center bg-[#0F2744] p-0.5 rounded-md border border-[#2C4F76]">
           <button
             onClick={() => setIsVisualMode(true)}
@@ -134,10 +129,10 @@ export const TopBar: React.FC = () => {
                 ? 'bg-[#107C41] text-white shadow'
                 : 'text-slate-400 hover:text-white'
             }`}
-            title="Beginner Visual Mode: Visual party chips, Debit/Credit boxes, intuitive item rows"
+            title="Guided Mode: choose the party and amount from clear choices"
           >
             <Eye className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Visual Mode</span>
+            <span className="hidden sm:inline">Guided Mode</span>
           </button>
 
           <button
@@ -147,10 +142,10 @@ export const TopBar: React.FC = () => {
                 ? 'bg-[#F7B500] text-slate-900 font-bold shadow'
                 : 'text-slate-400 hover:text-white'
             }`}
-            title="Tally Classic Mode: Keyboard fast Dr/Cr voucher table & Alt+C modal"
+            title="Classic Mode: keyboard Dr and Cr voucher table with Alt+C"
           >
             <Keyboard className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Tally Classic</span>
+            <span className="hidden sm:inline">Classic Mode</span>
           </button>
         </div>
 

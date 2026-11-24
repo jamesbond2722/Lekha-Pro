@@ -84,7 +84,7 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     action: 'toggle_voucher_mode',
     keyCombo: 'Ctrl+H',
     label: 'Toggle Mode',
-    description: 'Toggle between Visual and Tally Classic mode app-wide',
+    description: 'Switch between Guided Mode and Classic Mode',
     category: 'Voucher',
     scope: 'global',
     key: 'h',
