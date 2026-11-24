@@ -4,6 +4,8 @@ import { paiseToRupees, rupeesToPaise, generateId } from '../../utils/formatters
 import { Plus, Trash2 } from 'lucide-react';
 import { useGridNavigation } from '../../shortcuts/useGridNavigation';
 import { SearchableSelect } from '../common/SearchableSelect';
+import { useApp } from '../../context/AppContext';
+import { getPickerLedgers, groupNameFor } from '../../shared/ledgerPickerRules';
 
 interface VoucherLedgerGridProps {
   form: VoucherFormReturn;
@@ -12,19 +14,33 @@ interface VoucherLedgerGridProps {
 export const VoucherLedgerGrid: React.FC<VoucherLedgerGridProps> = ({ form }) => {
   const {
     ledgers,
+    activeType,
     openMasterModal,
     entries,
     setEntries,
     handleSave
   } = form;
 
+  // Only the accounts this voucher type may use (Design D6.1). The rule table is
+  // data in src/shared/ledgerPickerRules.ts, not scattered conditions.
+  const { groups } = useApp();
+  const pickerLedgers = getPickerLedgers({ voucherType: activeType, field: 'line', ledgers, groups });
+
+  // A ledger already on the voucher stays visible even if the rule hides it, so
+  // changing the voucher type never blanks a line the accountant already filled.
+  const optionLedgers = [...pickerLedgers];
+  for (const entry of entries) {
+    const chosen = ledgers.find((l) => l.id === entry.ledgerId);
+    if (chosen && !optionLedgers.some((l) => l.id === chosen.id)) optionLedgers.push(chosen);
+  }
+
   const handleAddRow = () => {
     setEntries([
       ...entries,
       {
         id: generateId('ve'),
-        ledgerId: ledgers[0]?.id || '',
-        ledgerName: ledgers[0]?.name || '',
+        ledgerId: pickerLedgers[0]?.id || '',
+        ledgerName: pickerLedgers[0]?.name || '',
         type: 'Cr',
         amountPaise: 0
       }
@@ -60,10 +76,11 @@ export const VoucherLedgerGrid: React.FC<VoucherLedgerGridProps> = ({ form }) =>
     onInlineCreate: (row) => handleInlineCreate(row)
   });
 
-  const ledgerOptions = ledgers.map((l) => ({
+  // The group is shown as plain text: never a raw id and never in brackets.
+  const ledgerOptions = optionLedgers.map((l) => ({
     id: l.id,
     label: l.name,
-    subLabel: l.groupName || l.groupId,
+    subLabel: groupNameFor(l, groups) || undefined,
     badge: l.state ? l.state : undefined
   }));
 

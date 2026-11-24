@@ -1,6 +1,8 @@
 import React from 'react';
 import { VoucherFormReturn } from './useVoucherForm';
 import { Sparkles, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { getPickerLedgers, groupNameFor } from '../../shared/ledgerPickerRules';
 
 interface VoucherVisualGridProps {
   form: VoucherFormReturn;
@@ -9,6 +11,7 @@ interface VoucherVisualGridProps {
 export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) => {
   const {
     ledgers,
+    activeType,
     givingLedgerId,
     setGivingLedgerId,
     receivingLedgerId,
@@ -17,6 +20,29 @@ export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) =>
     setVisualAmountRupees,
     syncVisualToEntries
   } = form;
+
+  // The same rule table as Classic Mode (Design D6.1). Each side also hides the
+  // account already chosen on the other side.
+  const { groups } = useApp();
+  const givingOptions = getPickerLedgers({
+    voucherType: activeType,
+    field: 'line',
+    ledgers,
+    groups,
+    otherSideLedgerId: receivingLedgerId
+  });
+  const receivingOptions = getPickerLedgers({
+    voucherType: activeType,
+    field: 'line',
+    ledgers,
+    groups,
+    otherSideLedgerId: givingLedgerId
+  });
+
+  const optionLabel = (l: (typeof ledgers)[number]) => {
+    const group = groupNameFor(l, groups);
+    return group ? `${l.name} - ${group}` : l.name;
+  };
 
   return (
     <div className="space-y-4">
@@ -49,9 +75,9 @@ export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) =>
                 }}
                 className="w-full bg-[#0A1828] border border-[#2C4F76] rounded px-3 py-2 text-xs text-white focus:outline-none font-semibold"
               >
-                {ledgers.map((l) => (
+                {givingOptions.map((l) => (
                   <option key={l.id} value={l.id}>
-                    {l.name} ({l.groupName || l.groupId})
+                    {optionLabel(l)}
                   </option>
                 ))}
               </select>
@@ -59,7 +85,7 @@ export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) =>
 
             {/* Quick chips */}
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {ledgers.filter(l => l.isBankOrCash).map(l => (
+              {givingOptions.filter(l => l.isBankOrCash).map(l => (
                 <button
                   key={l.id}
                   type="button"
@@ -101,9 +127,9 @@ export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) =>
                 }}
                 className="w-full bg-[#0A1828] border border-[#2C4F76] rounded px-3 py-2 text-xs text-white focus:outline-none font-semibold"
               >
-                {ledgers.map((l) => (
+                {receivingOptions.map((l) => (
                   <option key={l.id} value={l.id}>
-                    {l.name} ({l.groupName || l.groupId})
+                    {optionLabel(l)}
                   </option>
                 ))}
               </select>
@@ -111,7 +137,7 @@ export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) =>
 
             {/* Quick chips */}
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {ledgers.filter(l => l.groupId.includes('expenses') || l.groupId.includes('debtors') || l.groupId.includes('creditors')).slice(0, 4).map(l => (
+              {receivingOptions.filter(l => !l.isBankOrCash).slice(0, 4).map(l => (
                 <button
                   key={l.id}
                   type="button"

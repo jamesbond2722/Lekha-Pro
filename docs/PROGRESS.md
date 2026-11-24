@@ -64,14 +64,14 @@ Run in this order. Each task is its own commit.
 | U5 Real login, roles, Manage Users | Todo | `src/components/auth/LoginModal.tsx` still lets anyone choose a role, and says so on screen. The `users` table exists in `electron/migrations/app_init.sql`, so the storage side has started. |
 | U6 Wizard: all types with readiness labels | Todo | `releaseScope.ts` still limits the wizard to Proprietorship and Partnership. |
 | U7 Lean chart, clean ledger names | Todo | Templates still create ~79 ledgers with brackets in the names. |
-| U8 Voucher picker rules | Todo | No `src/shared/ledgerPickerRules.ts`; pickers still list every ledger. |
+| U8 Voucher picker rules | In progress | Done: the rule table is data in `src/shared/ledgerPickerRules.ts` with sub-group matching, hiding of inactive, reserved, cash/bank-in-Journal and the other side of a Contra, plus a "show all" escape. Wired into both the Classic Dr/Cr grid and the Guided two-box screen, and raw group ids no longer appear. 14 tests cover every voucher type, and one fails if a rule names a group that is not in the chart of accounts. **The table is provisional until the accountant corrects it** (Design D6.1). Remaining: one shared picker with search on name, alias, GSTIN and phone, recent-first order, and the logged show-all key. |
 | U9 Phase U end-to-end tests | Todo | Depends on B1. |
 
 ## Phase C6 — voucher numbers from the engine
 
 | Task | Status | Evidence / note |
 |---|---|---|
-| C6 Sequential voucher numbers | Built, unproven | `electron/engine/voucherSeries.ts` and `tests/voucherSeries.test.ts` exist. The voucher screen must be shown to use them; not checked yet. |
+| C6 Sequential voucher numbers | Verified | `tests/voucherSeries.test.ts` proves 0001, 0002, 0003 in order; the counter restarts each financial year (INV/26-27/0001); a cancelled number is kept, not reused; missing numbers are flagged; and the screen's preview does not consume the number (`series:getNext` peeks, the posting engine assigns inside the save). |
 
 ## Phase N — company switching, date and period, basics
 
