@@ -8,9 +8,16 @@ export interface DateRange {
   endDate: string;
 }
 
+/** Today's date as YYYY-MM-DD in local time. */
+function todayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 /**
  * Determine the effective reference date for period filtering.
  * If currentDate has matching vouchers, use it; otherwise use the date of the latest voucher.
+ * When there is nothing to reference, use today - never an invented date.
  */
 export function getReferenceDate(currentDate?: string, vouchers?: Voucher[]): string {
   if (currentDate && vouchers && vouchers.length > 0) {
@@ -20,7 +27,7 @@ export function getReferenceDate(currentDate?: string, vouchers?: Voucher[]): st
     const sorted = [...vouchers].sort((a, b) => b.date.localeCompare(a.date));
     return sorted[0].date;
   }
-  return currentDate || '2024-11-15';
+  return currentDate || todayIso();
 }
 
 /**
@@ -168,9 +175,14 @@ export function calculateDashboardMetrics(
   debtorsList.sort((a, b) => b.balancePaise - a.balancePaise);
   creditorsList.sort((a, b) => b.balancePaise - a.balancePaise);
 
-  // 3. Oldest overdue hint from pending debtors
-  let oldestOverdueHint = 'All accounts settled';
-  if (debtorsList.length > 0) {
+  // 3. Oldest overdue hint from pending debtors.
+  // An empty company must say so, not claim that every account is settled.
+  let oldestOverdueHint: string;
+  if (debtorsList.length === 0) {
+    oldestOverdueHint = vouchers.length === 0
+      ? 'No entries yet. Press F8 to record your first sale.'
+      : 'Nothing to receive right now';
+  } else {
     const debtorIds = new Set(debtorsList.map((d) => d.ledgerId));
     const debtorSales = vouchers
       .filter((v) => v.voucherType === 'Sales' && v.partyLedgerId && debtorIds.has(v.partyLedgerId))

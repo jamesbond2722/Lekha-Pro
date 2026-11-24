@@ -40,10 +40,18 @@ export const DashboardView: React.FC = () => {
     return calculateDashboardMetrics(ledgers, vouchers, stockItems, period, refDate);
   }, [ledgers, vouchers, stockItems, period, refDate]);
 
+  // One financial year, taken from the open company. Never a guessed year.
+  const fyLabel = useMemo(() => {
+    const start = activeCompany?.financialYearStart;
+    const end = activeCompany?.financialYearEnd;
+    if (!start || !end) return null;
+    return `FY ${start.slice(0, 4)}-${end.slice(2, 4)}`;
+  }, [activeCompany?.financialYearStart, activeCompany?.financialYearEnd]);
+
   const periodLabels: Record<DashboardPeriod, string> = {
     month: 'This Month',
     quarter: 'This Quarter',
-    fy: 'This FY (2024-25)',
+    fy: fyLabel || 'This Financial Year',
     all: 'All Time'
   };
 
@@ -56,26 +64,27 @@ export const DashboardView: React.FC = () => {
       {/* 1. Dashboard Header & Period Selector */}
       <div className="bg-gradient-to-r from-[#0F2643] via-[#143254] to-[#0D2038] border border-[#21436B] rounded-2xl p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs uppercase font-mono font-black tracking-wider bg-[#F7B500] text-slate-950 px-2.5 py-0.5 rounded-full shadow-sm">
-              LEKHAPRO WORKSPACE
-            </span>
-            <div className="flex items-center space-x-1.5 text-xs font-mono bg-[#091A2E] text-emerald-300 border border-emerald-800/80 px-2.5 py-0.5 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span className="font-semibold">{activeCompany?.name || 'Demo Books'}</span>
+          {activeCompany?.name && (
+            <div className="flex items-center space-x-1.5 text-xs font-mono bg-[#091A2E] text-emerald-300 border border-emerald-800/80 px-2.5 py-0.5 rounded-full w-fit">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span className="font-semibold">{activeCompany.name}</span>
             </div>
-          </div>
+          )}
 
-          <div className="flex items-center gap-2 mt-2">
-            <Building2 className="w-4 h-4 text-slate-400 hidden sm:inline" />
-            <span className="text-xs text-slate-300 font-mono">
-              GSTIN: <span className="text-white font-bold">{activeCompany?.gstin || '27AABCA1234F1Z5'}</span>
-            </span>
-            <span className="text-slate-500">•</span>
-            <span className="text-xs text-slate-400 font-mono hidden md:inline">
-              FY: {activeCompany?.financialYearStart?.slice(0, 4)}-{activeCompany?.financialYearEnd?.slice(0, 4)}
-            </span>
-          </div>
+          {(activeCompany?.gstin || fyLabel) && (
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              <Building2 className="w-4 h-4 text-slate-400 hidden sm:inline" />
+              {activeCompany?.gstin && (
+                <span className="text-xs text-slate-300 font-mono">
+                  GSTIN: <span className="text-white font-bold">{activeCompany.gstin}</span>
+                </span>
+              )}
+              {activeCompany?.gstin && fyLabel && <span className="text-slate-500">•</span>}
+              {fyLabel && (
+                <span className="text-xs text-slate-400 font-mono">{fyLabel}</span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

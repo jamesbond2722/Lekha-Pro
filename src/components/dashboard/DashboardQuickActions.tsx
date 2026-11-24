@@ -17,7 +17,8 @@ interface ActionItem {
   id: string;
   label: string;
   voucherType: VoucherType;
-  hotkey: string;
+  /** Only set when this card's own key really does something. */
+  hotkey?: string;
   desc: string;
   icon: React.ElementType;
   colorClass: string;
@@ -31,9 +32,8 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
   const actions: ActionItem[] = [
     {
       id: 'cash_sale',
-      label: '+ Cash Sale',
+      label: 'Cash Sale',
       voucherType: 'Sales',
-      hotkey: 'F8',
       desc: 'Instant counter cash bill with GST',
       icon: ShoppingBag,
       colorClass: 'text-emerald-400 bg-emerald-950/80 border-emerald-800',
@@ -42,7 +42,7 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
     },
     {
       id: 'credit_invoice',
-      label: '+ Credit Invoice',
+      label: 'Credit Invoice',
       voucherType: 'Sales',
       hotkey: 'F8',
       desc: 'Credit tax invoice to customer ledger',
@@ -53,7 +53,7 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
     },
     {
       id: 'purchase_bill',
-      label: '+ Purchase',
+      label: 'Purchase',
       voucherType: 'Purchase',
       hotkey: 'F9',
       desc: 'Supplier bill entry & stock inwards',
@@ -64,7 +64,7 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
     },
     {
       id: 'receive_money',
-      label: '+ Receive Money',
+      label: 'Receive Money',
       voucherType: 'Receipt',
       hotkey: 'F6',
       desc: 'Bank or cash receipt against invoice',
@@ -75,7 +75,7 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
     },
     {
       id: 'pay_supplier',
-      label: '+ Pay Supplier',
+      label: 'Pay Supplier',
       voucherType: 'Payment',
       hotkey: 'F5',
       desc: 'Vendor settlement or business expense',
@@ -119,16 +119,18 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
                 <div className={`p-2 rounded-lg border ${act.colorClass} group-hover:scale-105 transition-transform`}>
                   <Icon className="w-4 h-4" />
                 </div>
-                <kbd className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-[#091828] border ${act.badgeClass}`}>
-                  {act.hotkey}
-                </kbd>
+                {act.hotkey && (
+                  <kbd className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-[#091828] border ${act.badgeClass}`}>
+                    {act.hotkey}
+                  </kbd>
+                )}
               </div>
 
               <div className="mt-3">
                 <div className="text-sm font-bold text-white group-hover:text-amber-300 transition-colors">
                   {act.label}
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5 line-clamp-1">
+                <p className="text-xs text-slate-400 mt-0.5">
                   {act.desc}
                 </p>
               </div>

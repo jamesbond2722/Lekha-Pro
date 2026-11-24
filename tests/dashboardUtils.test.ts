@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { 
   getPeriodDateRange, 
   filterVouchersByPeriod, 
-  calculateDashboardMetrics 
+  calculateDashboardMetrics,
+  getReferenceDate
 } from '../src/components/dashboard/dashboardUtils';
 import { DEFAULT_LEDGERS } from './fixtures/seed/seedLedgers';
 import { DEFAULT_VOUCHERS } from './fixtures/seed/seedVouchers';
@@ -37,6 +38,19 @@ describe('Dashboard Utils', () => {
     for (const v of filtered) {
       expect(v.date.startsWith('2024-11')).toBe(true);
     }
+  });
+
+  it('never invents a date when there is nothing to reference', () => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    expect(getReferenceDate(undefined, [])).toBe(today);
+    expect(getReferenceDate('', [])).toBe(today);
+  });
+
+  it('says there are no entries instead of claiming every account is settled', () => {
+    const metrics = calculateDashboardMetrics([], [], [], 'month', '2024-11-15');
+    expect(metrics.oldestOverdueHint).not.toBe('All accounts settled');
+    expect(metrics.oldestOverdueHint).toMatch(/No entries yet/);
   });
 
   it('calculates liquid funds, receivables, payables and GST liability in integer paise', () => {
