@@ -40,7 +40,7 @@ The three biggest gaps between the product and this plan:
 |---|---|---|
 | B1 Playwright end-to-end tests | Todo | `npm run test:e2e` currently fails: there is no `playwright.config.*` and no `e2e/` folder. |
 | B2 Component tests | Built, unproven | jsdom and Testing Library are installed; only `tests/welcomeTyping.test.tsx` is a component test. |
-| B3 Quality gate | Broken | ESLint 9.39.5 is present but its `node_modules/.bin` shortcut is missing, so `npm run lint` and `npm run check` fail to start. Running `node node_modules/eslint/bin/eslint.js <files>` works. Repair needs `npm install`, which also re-runs the native-module rebuild, so it should be done deliberately and followed by the packaged smoke test. A rule that blocks raw `window.addEventListener('keydown')` is not written yet. |
+| B3 Quality gate | In progress | Fixed: `npm run lint` now calls the linter's own start file, so it runs without reinstalling anything. Result: **0 errors, 85 warnings** (all unused imports). `npm run check` = typecheck + lint + tests + colour budget. Still missing: the rule that blocks a raw `window.addEventListener('keydown')`. |
 | B4 GitHub Actions | Todo | Not checked; `.github/` exists but no workflow was reviewed. |
 
 ## Phase C — typing fix and sample data
@@ -77,8 +77,8 @@ Run in this order. Each task is its own commit.
 
 | Task | Status | Evidence / note |
 |---|---|---|
-| N1 Select Company (F3), open, switch, close | Todo | F3 cannot open another company today. |
-| N2 Date and period (F2 one date, Ctrl+F2 From-To) | Todo | Only single dates exist; no shared period store. |
+| N1 Select Company (F3), open, switch, close | In progress | Already works: F3 opens the company window, which lists every company with Select, plus Browse company file and Create New; switching opens the new file before the old one is closed. Still missing: the last-15 recent list, type-to-filter, the greyed missing-file state, Close Company, the Windows file association and the single-copy handoff. |
+| N2 Date and period (F2 one date, Ctrl+F2 From-To) | In progress | Done: a shared period store; a Change Period window on **Ctrl+F2 and Alt+F2** with ten quick choices (Today, This/Last month, This/Last quarter, both halves, This/Last financial year) each showing its length; the top-bar chip shows `FY 26-27 | As on …` or the full range; the Day Book no longer has a hard-coded 2024-25 year; the Trial Balance uses the period. Missing: the typed date parser (5, 05-06, 05062026), saving the period per company and restoring it, and the other report screens. |
 | N3 Navigation, shortcut registry, status bar | Built, unproven | `src/shortcuts/shortcutMap.ts` plus `tests/shortcuts.test.ts` exist. No status bar; no F1 screen. |
 | N4 Indian formats, amount in words, print, openings | Todo | |
 
@@ -89,7 +89,7 @@ Run in this order. Each task is its own commit.
 | D1 Golden accounting tests | Built, unproven | `tests/goldenTests15.test.ts` exists; the owner must check the numbers. |
 | D2 Masters fully keyboard driven | Todo | |
 | D3 Voucher entry keyboard flow | Todo | |
-| D4 Reports from the engine only | Todo | Five report screens still calculate in the browser. |
+| D4 Reports from the engine only | In progress | **Trial Balance now comes from the database** (`reports:trialBalance`), shows a red error instead of silent zeros when the database is unreachable, and carries pre-period movement into the opening balance (4 tests). Missing: P&L, Balance Sheet, Stock Summary and Outstanding still calculate in the screen. |
 | D5 Daily Books end-to-end test | Todo | Depends on B1. |
 | E1 Real authentication | Todo | Built in U5, then proven here. |
 | E2 Edit log | Built, unproven | `tests/editLog.test.ts` exists. |
