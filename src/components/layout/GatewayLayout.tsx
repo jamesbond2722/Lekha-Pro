@@ -37,6 +37,7 @@ import { TrustSchoolView } from '../institution/TrustSchoolView';
 import { InlineMasterModal } from '../masters/InlineMasterModal';
 import { GoToModal } from '../modals/GoToModal';
 import { DateModal } from '../modals/DateModal';
+import { PeriodModal } from '../modals/PeriodModal';
 import { ShortcutsModal } from '../modals/ShortcutsModal';
 import { CompanyModal } from '../modals/CompanyModal';
 import { LockDateModal } from '../modals/LockDateModal';
@@ -192,6 +193,7 @@ export const GatewayLayout: React.FC = () => {
       />
       <GoToModal />
       <DateModal />
+      <PeriodModal />
       <ShortcutsModal />
       <CompanyModal />
       <LockDateModal isOpen={isLockDateModalOpen} onClose={() => setIsLockDateModalOpen(false)} />

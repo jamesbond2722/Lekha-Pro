@@ -36,6 +36,30 @@ export const RIBBON_SHORTCUTS: ShortcutDef[] = [
     allowInInputs: true
   },
   {
+    id: 'ctrl_f2_period',
+    action: 'change_period',
+    keyCombo: 'Ctrl+F2',
+    label: 'Period',
+    description: 'Change the reporting period (From and To dates)',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F2',
+    ctrlKey: true,
+    allowInInputs: true
+  },
+  {
+    id: 'alt_f2_period',
+    action: 'change_period',
+    keyCombo: 'Alt+F2',
+    label: 'Period',
+    description: 'Change the reporting period (the Tally habit)',
+    category: 'FunctionRibbon',
+    scope: 'global',
+    key: 'F2',
+    altKey: true,
+    allowInInputs: true
+  },
+  {
     id: 'f3_company',
     action: 'select_company',
     keyCombo: 'F3',

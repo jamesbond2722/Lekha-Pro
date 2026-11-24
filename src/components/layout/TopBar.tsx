@@ -29,9 +29,14 @@ export const TopBar: React.FC = () => {
     handleRestore, 
     setIsShortcutsModalOpen,
     setIsDateModalOpen,
+    setIsPeriodModalOpen,
     setIsCompanyModalOpen,
-    currentDate
+    currentDate,
+    periodFrom,
+    periodTo
   } = useApp();
+
+  const shortDate = (iso: string) => iso.split('-').reverse().join('-');
 
   const [currentUserRole, setCurrentUserRole] = useState<UserRole>('Owner');
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -91,13 +96,20 @@ export const TopBar: React.FC = () => {
 
           {/* Financial Year Badge */}
           <button 
-            onClick={() => setIsDateModalOpen(true)}
+            onClick={() => (periodFrom && periodTo ? setIsPeriodModalOpen(true) : setIsDateModalOpen(true))}
             className="hidden lg:flex items-center space-x-1.5 bg-[#0F2744] hover:bg-[#16385F] text-amber-300 px-2.5 py-1.5 rounded text-xs font-mono border border-[#2C4F76] transition"
-            title="Financial Year & Voucher Date (F2)"
+            title="Working date (F2) and reporting period (Ctrl+F2)"
           >
             <Calendar className="w-3.5 h-3.5 text-amber-400" />
-            <span>FY {getFinancialYearCode(currentDate)} ({currentDate})</span>
-            <span className="text-xs bg-[#1B3A5B] text-slate-300 px-1 rounded ml-1">F2</span>
+            <span>
+              FY {getFinancialYearCode(currentDate)}
+              {periodFrom && periodTo
+                ? ` | ${shortDate(periodFrom)} to ${shortDate(periodTo)}`
+                : ` | As on ${shortDate(currentDate)}`}
+            </span>
+            <span className="text-xs bg-[#1B3A5B] text-slate-300 px-1 rounded ml-1">
+              {periodFrom && periodTo ? 'Ctrl+F2' : 'F2'}
+            </span>
           </button>
         </div>
       </div>

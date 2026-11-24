@@ -1,24 +1,75 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatPaise } from '../../utils/formatters';
-import { generateTrialBalance, TrialBalanceItem } from '../../services/accounting';
+import { formatPaise, formatDateToDisplay } from '../../utils/formatters';
+import { TrialBalanceItem } from '../../services/accounting';
 import { exportToCsv } from '../../services/tallyXml';
 import { KeyboardList } from '../common/KeyboardList';
 import { FileSpreadsheet, Download, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
 
 export const TrialBalanceView: React.FC = () => {
   const { 
-    ledgers, 
-    groups, 
-    vouchers, 
     activeCompany, 
     setActiveView, 
     currentDate, 
-    openTab 
+    openTab,
+    periodFrom,
+    periodTo,
+    setIsPeriodModalOpen
   } = useApp();
-  const [upToDate, setUpToDate] = useState<string>(currentDate);
 
-  const report = generateTrialBalance(ledgers, groups, vouchers, upToDate);
+  // The period comes from the one shared store (Ctrl+F2). Before a period is
+  // set, a position report is "as on" the working date.
+  const fromDate = periodFrom || activeCompany?.financialYearStart || '';
+  const toDate = periodTo || currentDate;
+
+  const empty = {
+    items: [] as TrialBalanceItem[],
+    totalOpeningDrPaise: 0,
+    totalOpeningCrPaise: 0,
+    totalDebitPaise: 0,
+    totalCreditPaise: 0,
+    totalClosingDrPaise: 0,
+    totalClosingCrPaise: 0,
+    isBalanced: true
+  };
+
+  // The Trial Balance is calculated by the database engine, never in the screen.
+  const [data, setData] = useState<typeof empty | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const db = (window as any).lekhaDb;
+
+    if (!db?.reports?.trialBalance) {
+      setError('The database is not connected, so the Trial Balance cannot be calculated. Restart LekhaPro and open the company again.');
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    db.reports
+      .trialBalance({ fromDate: fromDate || undefined, toDate })
+      .then((res: any) => {
+        if (cancelled) return;
+        if (!res?.success) throw new Error(res?.error || 'The database could not calculate the Trial Balance.');
+        setData(res.data);
+        setError(null);
+      })
+      .catch((err: any) => {
+        if (!cancelled) setError(err?.message || String(err));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fromDate, toDate]);
+
+  const report = data || empty;
 
   const handleDrillDown = (item: TrialBalanceItem) => {
     openTab('daybook', `${item.ledgerName} (Ledger)`);
@@ -49,7 +100,7 @@ export const TrialBalanceView: React.FC = () => {
       (report.totalClosingCrPaise / 100).toFixed(2)
     ]);
 
-    exportToCsv(`TrialBalance_${activeCompany?.name}_${upToDate}.csv`, headers, rows);
+    exportToCsv(`TrialBalance_${activeCompany?.name}_${fromDate}_to_${toDate}.csv`, headers, rows);
   };
 
   return (
@@ -70,21 +121,28 @@ export const TrialBalanceView: React.FC = () => {
               <span>Trial Balance</span>
             </h1>
             <p className="text-xs text-slate-400 font-mono">
-              {activeCompany?.name} • As of {upToDate} • ↑↓ navigate, Enter to drill down, Esc to go back
+              {activeCompany?.name} • {fromDate
+                ? `From ${formatDateToDisplay(fromDate)} to ${formatDateToDisplay(toDate)}`
+                : `As on ${formatDateToDisplay(toDate)}`} • ↑↓ navigate, Enter to drill down, Esc to go back
             </p>
           </div>
         </div>
 
         <div className="flex items-center space-x-2">
-          <div className="flex items-center space-x-1.5 bg-[#0F243A] px-2.5 py-1 rounded border border-[#23456C] text-xs font-mono">
-            <span className="text-slate-400">Up To:</span>
-            <input
-              type="date"
-              value={upToDate}
-              onChange={(e) => setUpToDate(e.target.value)}
-              className="bg-transparent text-white focus:outline-none"
-            />
-          </div>
+          <button
+            type="button"
+            onClick={() => setIsPeriodModalOpen(true)}
+            className="flex items-center space-x-1.5 bg-surface hover:bg-app px-2.5 py-1 rounded border border-line text-xs font-mono text-fg"
+            title="Change the reporting period (Ctrl+F2)"
+          >
+            <span className="text-fg-muted">Period:</span>
+            <span>
+              {fromDate
+                ? `${formatDateToDisplay(fromDate)} to ${formatDateToDisplay(toDate)}`
+                : `As on ${formatDateToDisplay(toDate)}`}
+            </span>
+            <span className="text-xs bg-app text-fg-muted px-1 rounded">Ctrl+F2</span>
+          </button>
 
           <button
             onClick={handleExportCsv}
@@ -95,6 +153,15 @@ export const TrialBalanceView: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {error && (
+        <div role="alert" className="p-3 rounded-lg border border-danger bg-surface text-danger text-xs font-semibold">
+          {error}
+        </div>
+      )}
+      {loading && !error && (
+        <div className="p-2 text-xs text-fg-muted font-mono">Calculating the Trial Balance from the database...</div>
+      )}
 
       {/* Verification status banner */}
       <div className={`p-3 rounded-lg border flex items-center justify-between text-xs font-mono font-semibold ${

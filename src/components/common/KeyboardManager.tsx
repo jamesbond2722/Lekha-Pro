@@ -7,6 +7,7 @@ export const KeyboardManager: React.FC = () => {
     openVoucherModal, 
     setIsGoToModalOpen, 
     setIsDateModalOpen, 
+    setIsPeriodModalOpen,
     setIsCompanyModalOpen,
     isCompanyModalOpen,
     setActiveView, 
@@ -16,6 +17,7 @@ export const KeyboardManager: React.FC = () => {
     isMasterModalOpen,
     isGoToModalOpen,
     isDateModalOpen,
+    isPeriodModalOpen,
     isShortcutsModalOpen,
     setIsShortcutsModalOpen,
     openMasterModal,
@@ -33,6 +35,7 @@ export const KeyboardManager: React.FC = () => {
     isMasterModalOpen || 
     isGoToModalOpen || 
     isDateModalOpen || 
+    isPeriodModalOpen ||
     isShortcutsModalOpen || 
     isCompanyModalOpen;
 
@@ -50,6 +53,7 @@ export const KeyboardManager: React.FC = () => {
     // Function ribbon / Help
     show_help: () => setIsShortcutsModalOpen(!isShortcutsModalOpen),
     change_date: () => setIsDateModalOpen(true),
+    change_period: () => setIsPeriodModalOpen(true),
     select_company: () => setIsCompanyModalOpen(true),
     open_contra: () => openVoucherModal('Contra'),
     open_payment: () => openVoucherModal('Payment'),
@@ -95,6 +99,10 @@ export const KeyboardManager: React.FC = () => {
         setIsDateModalOpen(false);
         return;
       }
+      if (isPeriodModalOpen) {
+        setIsPeriodModalOpen(false);
+        return;
+      }
       // The company dialog and the new-company wizard own their own Esc
       // (scope 'dialog') so that Esc inside the wizard means "step back".
       if (isShortcutsModalOpen) {
@@ -122,6 +130,7 @@ export const KeyboardManager: React.FC = () => {
     jumpToTabIndex,
     setIsShortcutsModalOpen,
     setIsDateModalOpen,
+    setIsPeriodModalOpen,
     setIsCompanyModalOpen,
     openVoucherModal,
     setActiveView,
@@ -133,6 +142,7 @@ export const KeyboardManager: React.FC = () => {
     closeMasterModal,
     isGoToModalOpen,
     isDateModalOpen,
+    isPeriodModalOpen,
     isShortcutsModalOpen,
     isCompanyModalOpen,
     anyModalOpen,

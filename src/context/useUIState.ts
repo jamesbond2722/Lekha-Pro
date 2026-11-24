@@ -19,6 +19,16 @@ export function useUIState() {
   });
   const [currentDate, setCurrentDate] = useState<string>(getTodayIsoString());
 
+  // Reporting period (Ctrl+F2). Null means "as on the working date".
+  const [periodFrom, setPeriodFrom] = useState<string | null>(null);
+  const [periodTo, setPeriodTo] = useState<string | null>(null);
+  const [isPeriodModalOpen, setIsPeriodModalOpen] = useState<boolean>(false);
+
+  const setPeriod = (from: string | null, to: string | null) => {
+    setPeriodFrom(from);
+    setPeriodTo(from && to ? to : null);
+  };
+
   // Master modal state
   const [isMasterModalOpen, setIsMasterModalOpen] = useState<boolean>(false);
   const [masterModalType, setMasterModalType] = useState<MasterModalType>('ledger');
@@ -121,6 +131,11 @@ export function useUIState() {
     setIsGoToModalOpen,
     isDateModalOpen,
     setIsDateModalOpen,
+    isPeriodModalOpen,
+    setIsPeriodModalOpen,
+    periodFrom,
+    periodTo,
+    setPeriod,
     isShortcutsModalOpen,
     setIsShortcutsModalOpen,
     isCompanyModalOpen,

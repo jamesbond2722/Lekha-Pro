@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Voucher } from '../../types';
 import { formatPaise, formatDateToDisplay } from '../../utils/formatters';
@@ -25,14 +25,26 @@ export const DayBookView: React.FC = () => {
     openVoucherModal, 
     deleteVoucher, 
     setPrintVoucher, 
-    setPrintMode 
+    setPrintMode,
+    periodFrom,
+    periodTo,
+    currentDate
   } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedType, setSelectedType] = useState<string>('ALL');
   const [auditPill, setAuditPill] = useState<'ALL' | 'CREATED' | 'ALTERED' | 'CANCELLED'>('ALL');
-  const [fromDate, setFromDate] = useState<string>('2024-04-01');
-  const [toDate, setToDate] = useState<string>('2025-03-31');
+  // The shared reporting period (Ctrl+F2) decides the default range; the filter
+  // bar can still narrow it for this screen. No hard-coded year.
+  const defaultFrom = periodFrom || activeCompany?.financialYearStart || currentDate;
+  const defaultTo = periodTo || currentDate;
+  const [fromDate, setFromDate] = useState<string>(defaultFrom);
+  const [toDate, setToDate] = useState<string>(defaultTo);
+
+  useEffect(() => {
+    if (periodFrom) setFromDate(periodFrom);
+    if (periodTo) setToDate(periodTo);
+  }, [periodFrom, periodTo]);
 
   const filtered = vouchers.filter((v) => {
     if (selectedType !== 'ALL' && v.voucherType !== selectedType) return false;

@@ -80,6 +80,13 @@ export interface AppContextType {
   isDateModalOpen: boolean;
   setIsDateModalOpen: (open: boolean) => void;
 
+  // Reporting period (Ctrl+F2). Null means "as on the working date".
+  isPeriodModalOpen: boolean;
+  setIsPeriodModalOpen: (open: boolean) => void;
+  periodFrom: string | null;
+  periodTo: string | null;
+  setPeriod: (from: string | null, to: string | null) => void;
+
   isShortcutsModalOpen: boolean;
   setIsShortcutsModalOpen: (open: boolean) => void;
 
@@ -181,6 +188,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isGoToModalOpen: ui.isGoToModalOpen,
     setIsGoToModalOpen: ui.setIsGoToModalOpen,
     isDateModalOpen: ui.isDateModalOpen,
+    isPeriodModalOpen: ui.isPeriodModalOpen,
+    setIsPeriodModalOpen: ui.setIsPeriodModalOpen,
+    periodFrom: ui.periodFrom,
+    periodTo: ui.periodTo,
+    setPeriod: ui.setPeriod,
     setIsDateModalOpen: ui.setIsDateModalOpen,
     isShortcutsModalOpen: ui.isShortcutsModalOpen,
     setIsShortcutsModalOpen: ui.setIsShortcutsModalOpen,
