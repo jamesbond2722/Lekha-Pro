@@ -92,6 +92,18 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     allowInInputs: true
   },
   {
+    id: 'ledger_show_all',
+    action: 'ledger_show_all',
+    keyCombo: 'Alt+F',
+    label: 'Show All Ledgers',
+    description: 'Show every ledger once in a ledger field, even those the voucher rules hide',
+    category: 'Voucher',
+    scope: 'voucher',
+    key: 'f',
+    altKey: true,
+    allowInInputs: true
+  },
+  {
     id: 'alt_2_duplicate',
     action: 'duplicate_voucher',
     keyCombo: 'Alt+2',

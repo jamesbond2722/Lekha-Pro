@@ -5,6 +5,8 @@ export interface SearchableOption {
   label: string;
   subLabel?: string;
   badge?: string;
+  /** Extra words to match (alias, GSTIN, phone), never shown. */
+  searchText?: string;
 }
 
 export interface SearchableSelectProps {
@@ -14,6 +16,7 @@ export interface SearchableSelectProps {
   onEnter?: () => void;
   onEsc?: () => void;
   onAltC?: () => void;
+  onShowAll?: () => void;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
@@ -30,6 +33,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   onEnter,
   onEsc,
   onAltC,
+  onShowAll,
   placeholder = 'Select option...',
   className = '',
   disabled = false,
@@ -57,7 +61,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     return options.filter(
       (opt) =>
         opt.label.toLowerCase().includes(q) ||
-        (opt.subLabel && opt.subLabel.toLowerCase().includes(q))
+        (opt.subLabel && opt.subLabel.toLowerCase().includes(q)) ||
+        (opt.searchText && opt.searchText.toLowerCase().includes(q))
     );
   }, [options, query]);
 
@@ -101,6 +106,15 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
       e.stopPropagation();
       setIsOpen(false);
       onAltC?.();
+      return;
+    }
+
+    // Alt + F: show every ledger once, for the rare entry the rules hide.
+    if (e.altKey && (e.key === 'f' || e.key === 'F') && onShowAll) {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsOpen(false);
+      onShowAll();
       return;
     }
 

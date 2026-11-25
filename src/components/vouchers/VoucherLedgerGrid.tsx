@@ -3,9 +3,9 @@ import { VoucherFormReturn } from './useVoucherForm';
 import { paiseToRupees, rupeesToPaise, generateId } from '../../utils/formatters';
 import { Plus, Trash2 } from 'lucide-react';
 import { useGridNavigation } from '../../shortcuts/useGridNavigation';
-import { SearchableSelect } from '../common/SearchableSelect';
+import { LedgerPicker } from '../common/LedgerPicker';
 import { useApp } from '../../context/AppContext';
-import { getPickerLedgers, groupNameFor } from '../../shared/ledgerPickerRules';
+import { getPickerLedgers } from '../../shared/ledgerPickerRules';
 
 interface VoucherLedgerGridProps {
   form: VoucherFormReturn;
@@ -76,14 +76,6 @@ export const VoucherLedgerGrid: React.FC<VoucherLedgerGridProps> = ({ form }) =>
     onInlineCreate: (row) => handleInlineCreate(row)
   });
 
-  // The group is shown as plain text: never a raw id and never in brackets.
-  const ledgerOptions = optionLedgers.map((l) => ({
-    id: l.id,
-    label: l.name,
-    subLabel: groupNameFor(l, groups) || undefined,
-    badge: l.state ? l.state : undefined
-  }));
-
   return (
     <div className="bg-[#12273F] rounded-lg border border-[#23456C] overflow-hidden">
       <div className="bg-[#183556] px-3 py-2 border-b border-[#23456C] flex items-center justify-between">
@@ -135,13 +127,16 @@ export const VoucherLedgerGrid: React.FC<VoucherLedgerGridProps> = ({ form }) =>
 
                 {/* Col 1: Ledger Searchable Select */}
                 <td className="py-2 px-3">
-                  <SearchableSelect
+                  <LedgerPicker
                     gridId="voucher_ledger_grid"
                     gridRow={idx}
                     gridCol={1}
+                    voucherType={activeType}
+                    field="line"
+                    ledgers={ledgers}
+                    groups={groups}
+                    keepIds={optionLedgers.map((l) => l.id)}
                     value={entry.ledgerId}
-                    options={ledgerOptions}
-                    placeholder="Type to search ledger..."
                     onChange={(id) => {
                       const updated = [...entries];
                       const led = ledgers.find((l) => l.id === id);
@@ -152,6 +147,7 @@ export const VoucherLedgerGrid: React.FC<VoucherLedgerGridProps> = ({ form }) =>
                     onEnter={() => focusCell(idx, 2)}
                     onEsc={() => focusCell(idx, 0)}
                     onAltC={() => handleInlineCreate(idx)}
+                    recentScope="voucher-line"
                   />
                 </td>
 

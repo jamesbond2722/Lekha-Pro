@@ -2,7 +2,8 @@ import React from 'react';
 import { VoucherFormReturn } from './useVoucherForm';
 import { Sparkles, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { getPickerLedgers, groupNameFor } from '../../shared/ledgerPickerRules';
+import { getPickerLedgers } from '../../shared/ledgerPickerRules';
+import { LedgerPicker } from '../common/LedgerPicker';
 
 interface VoucherVisualGridProps {
   form: VoucherFormReturn;
@@ -39,11 +40,6 @@ export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) =>
     otherSideLedgerId: givingLedgerId
   });
 
-  const optionLabel = (l: (typeof ledgers)[number]) => {
-    const group = groupNameFor(l, groups);
-    return group ? `${l.name} - ${group}` : l.name;
-  };
-
   return (
     <div className="space-y-4">
       <div className="bg-[#12273F] p-4 rounded-lg border border-[#23456C]">
@@ -67,20 +63,20 @@ export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) =>
 
             <div className="mt-3">
               <label className="block text-xs text-slate-400 mb-1">Select Source Account</label>
-              <select
+              <LedgerPicker
+                voucherType={activeType}
+                field="line"
+                ledgers={ledgers}
+                groups={groups}
                 value={givingLedgerId}
-                onChange={(e) => {
-                  setGivingLedgerId(e.target.value);
-                  syncVisualToEntries(visualAmountRupees, e.target.value, receivingLedgerId);
+                otherSideLedgerId={receivingLedgerId}
+                onChange={(id) => {
+                  setGivingLedgerId(id);
+                  syncVisualToEntries(visualAmountRupees, id, receivingLedgerId);
                 }}
-                className="w-full bg-[#0A1828] border border-[#2C4F76] rounded px-3 py-2 text-xs text-white focus:outline-none font-semibold"
-              >
-                {givingOptions.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {optionLabel(l)}
-                  </option>
-                ))}
-              </select>
+                placeholder="Search the source account..."
+                recentScope="guided-giving"
+              />
             </div>
 
             {/* Quick chips */}
@@ -119,20 +115,20 @@ export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) =>
 
             <div className="mt-3">
               <label className="block text-xs text-slate-400 mb-1">Select Destination Account</label>
-              <select
+              <LedgerPicker
+                voucherType={activeType}
+                field="line"
+                ledgers={ledgers}
+                groups={groups}
                 value={receivingLedgerId}
-                onChange={(e) => {
-                  setReceivingLedgerId(e.target.value);
-                  syncVisualToEntries(visualAmountRupees, givingLedgerId, e.target.value);
+                otherSideLedgerId={givingLedgerId}
+                onChange={(id) => {
+                  setReceivingLedgerId(id);
+                  syncVisualToEntries(visualAmountRupees, givingLedgerId, id);
                 }}
-                className="w-full bg-[#0A1828] border border-[#2C4F76] rounded px-3 py-2 text-xs text-white focus:outline-none font-semibold"
-              >
-                {receivingOptions.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {optionLabel(l)}
-                  </option>
-                ))}
-              </select>
+                placeholder="Search the destination account..."
+                recentScope="guided-receiving"
+              />
             </div>
 
             {/* Quick chips */}
