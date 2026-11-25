@@ -28,6 +28,24 @@ contextBridge.exposeInMainWorld('electronAPI', {
   isMaximized: () => ipcRenderer.invoke('window:isMaximized')
 });
 
+// Sign-in and user management. The main process decides every permission.
+contextBridge.exposeInMainWorld('lekhaAuth', {
+  status: () => ipcRenderer.invoke('auth:status'),
+  setupOwner: (input) => ipcRenderer.invoke('auth:setupOwner', input),
+  skipSetup: () => ipcRenderer.invoke('auth:skipSetup'),
+  login: (input) => ipcRenderer.invoke('auth:login', input),
+  lock: () => ipcRenderer.invoke('auth:lock'),
+  listUsers: () => ipcRenderer.invoke('auth:listUsers'),
+  addUser: (input) => ipcRenderer.invoke('auth:addUser', input),
+  resetPassword: (input) => ipcRenderer.invoke('auth:resetPassword', input),
+  changePassword: (input) => ipcRenderer.invoke('auth:changePassword', input),
+  recoverPassword: (input) => ipcRenderer.invoke('auth:recoverPassword', input),
+  setActive: (input) => ipcRenderer.invoke('auth:setActive', input),
+  setRole: (input) => ipcRenderer.invoke('auth:setRole', input),
+  getCompanyAccess: (userId) => ipcRenderer.invoke('auth:getCompanyAccess', userId),
+  setCompanyAccess: (input) => ipcRenderer.invoke('auth:setCompanyAccess', input)
+});
+
 // Narrow, typed SQLite Database API (No raw SQL strings)
 contextBridge.exposeInMainWorld('lekhaDb', {
   listCompanies: () => ipcRenderer.invoke('db:listCompanies'),

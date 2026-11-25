@@ -12,9 +12,22 @@
 import * as crypto from 'crypto';
 import type { SqliteDatabase } from '../db/types';
 import { withAudit } from './audit/withAudit';
+import { hashPassword, verifyPassword } from './auth/authEngine';
 
+/** The lock-date override password uses the same scrypt hashing as a login. */
 export function hashLockPassword(password: string): string {
-  return crypto.createHash('sha256').update(password.trim()).digest('hex');
+  return hashPassword(password.trim());
+}
+
+/**
+ * Older company files stored a plain SHA-256 hex value. Those keep working so
+ * an existing lock password is never silently invalidated.
+ */
+export function verifyLockPassword(password: string, storedHash: string | null): boolean {
+  if (!storedHash) return false;
+  if (storedHash.includes(':')) return verifyPassword(password.trim(), storedHash);
+  const legacy = crypto.createHash('sha256').update(password.trim()).digest('hex');
+  return legacy === storedHash;
 }
 
 export interface LockSettings {
@@ -188,8 +201,7 @@ function handleLockedDate(
 
   // If password override is configured and provided
   if (passwordHash && overridePassword) {
-    const inputHash = hashLockPassword(overridePassword);
-    if (inputHash === passwordHash) {
+    if (verifyLockPassword(overridePassword, passwordHash)) {
       // Valid password override! Log to lock_override_logs
       const logId = `ovr_${crypto.randomUUID()}`;
       const reason = overrideReason || 'Authorized password override';

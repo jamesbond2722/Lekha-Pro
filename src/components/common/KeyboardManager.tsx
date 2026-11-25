@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../context/AuthContext';
 import { useShortcut } from '../../shortcuts/useShortcut';
 
 export const KeyboardManager: React.FC = () => {
@@ -29,6 +30,8 @@ export const KeyboardManager: React.FC = () => {
     isVisualMode,
     setIsVisualMode
   } = useApp();
+
+  const { lock } = useAuth();
 
   const anyModalOpen = 
     isVoucherModalOpen || 
@@ -77,6 +80,7 @@ export const KeyboardManager: React.FC = () => {
     create_master: () => openMasterModal('ledger'),
     print_doc: () => window.print(),
     export_doc: () => window.dispatchEvent(new CustomEvent('lekhapro_export')),
+    lock_screen: () => lock(),
     quit_app: () => {
       if (window.confirm('Are you sure you want to quit LekhaPro?')) {
         window.close();
@@ -147,7 +151,8 @@ export const KeyboardManager: React.FC = () => {
     isCompanyModalOpen,
     anyModalOpen,
     isVisualMode,
-    setIsVisualMode
+    setIsVisualMode,
+    lock
   ]);
 
   useShortcut({

@@ -15,6 +15,11 @@ import { postVoucher, cancelVoucher } from '../engine/postVoucher';
 import { calculatePartnerAllocations, postProfitAllocationVouchers } from '../engine/profitAllocation';
 import { getAssetPath } from './assetPaths';
 import { registerReportIpcHandlers } from './reportHandlers';
+import { registerAuthIpcHandlers } from './authHandlers';
+import { getAppDatabase } from './appDb';
+import { requirePermission, setSessionRole } from '../engine/auth/session';
+import { assertCanOpenCompany } from '../engine/auth/authService';
+import { permissionForQuery } from '../engine/auth/queryPermissions';
 
 export function registerDbIpcHandlers(): void {
   // 0. List all existing company files
@@ -86,8 +91,22 @@ export function registerDbIpcHandlers(): void {
       if (res.success) {
         try {
           const userData = app ? app.getPath('userData') : process.cwd();
+          // A company the signed-in person may not open is closed again.
+          const companyRole = assertCanOpenCompany(
+            getAppDatabase(userData, migrationsDir),
+            filePath
+          );
+          if (companyRole) setSessionRole(companyRole);
           fs.writeFileSync(path.join(userData, 'last_company.txt'), filePath, 'utf8');
-        } catch {}
+        } catch (accessErr: any) {
+          closeCompanyDatabase();
+          return {
+            success: false,
+            filePath,
+            version: 0,
+            error: accessErr?.message || String(accessErr)
+          };
+        }
       }
       return res;
     } catch (err: any) {
@@ -98,6 +117,7 @@ export function registerDbIpcHandlers(): void {
   // 1b. Create new company using atomic seeder
   ipcMain.handle('db:createCompany', async (_event, options: CreateCompanyOptions) => {
     try {
+      requirePermission('company.create');
       const userData = app ? app.getPath('userData') : process.cwd();
       const filename = `${options.companyName.trim().replace(/[^a-zA-Z0-9_-]/g, '_')}.lekha`;
       const targetPath = options.filePath || path.join(userData, 'companies', filename);
@@ -150,6 +170,8 @@ export function registerDbIpcHandlers(): void {
   // 3. Named Query Dispatcher
   ipcMain.handle('db:query', async (_event, { queryName, params }) => {
     try {
+      const neededPermission = permissionForQuery(queryName);
+      if (neededPermission) requirePermission(neededPermission);
       const db = getCompanyDb();
       const data = executeNamedQuery(db, queryName, params);
       return { success: true, data };
@@ -212,6 +234,7 @@ export function registerDbIpcHandlers(): void {
 
   ipcMain.handle('engine:postProfitAllocation', async (_event, params) => {
     try {
+      requirePermission('voucher.create');
       return postProfitAllocationVouchers(getCompanyDb(), params);
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
@@ -220,7 +243,9 @@ export function registerDbIpcHandlers(): void {
 
   ipcMain.handle('engine:postVoucher', async (_event, voucherInput) => {
     try {
-      return postVoucher(getCompanyDb(), voucherInput);
+      const session = requirePermission('voucher.create');
+      // The real signed-in user is stored, never a name typed by a screen.
+      return postVoucher(getCompanyDb(), { ...voucherInput, performedBy: session.userId });
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }
@@ -228,11 +253,15 @@ export function registerDbIpcHandlers(): void {
 
   ipcMain.handle('engine:cancelVoucher', async (_event, payload) => {
     try {
-      return cancelVoucher(getCompanyDb(), payload.voucherId, payload.reason, payload.performedBy);
+      const session = requirePermission('voucher.cancel');
+      return cancelVoucher(getCompanyDb(), payload.voucherId, payload.reason, session.userId);
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }
   });
+
+  // Register sign-in and user-management handlers
+  registerAuthIpcHandlers();
 
   // Register all report IPC handlers
   registerReportIpcHandlers();

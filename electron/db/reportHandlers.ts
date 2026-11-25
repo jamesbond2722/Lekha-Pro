@@ -11,77 +11,37 @@ import {
   generateIcaiProfitAndLossReport,
   generateCapitalAccountsNoteReport
 } from '../engine/reports';
+import { requirePermission } from '../engine/auth/session';
+import type { Permission } from '../engine/auth/authEngine';
+
+/**
+ * Every report is protected by a named permission inside the main process,
+ * so a Data Entry user cannot open a financial statement even if a screen
+ * (or a shortcut) points at it.
+ */
+function handleReport(
+  channel: string,
+  permission: Permission,
+  generate: (db: ReturnType<typeof getCompanyDb>, filter: any) => unknown
+): void {
+  ipcMain.handle(channel, async (_event, filter) => {
+    try {
+      requirePermission(permission);
+      return { success: true, data: generate(getCompanyDb(), filter) };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
+  });
+}
 
 export function registerReportIpcHandlers(): void {
-  ipcMain.handle('reports:dayBook', async (_event, filter) => {
-    try {
-      return { success: true, data: generateDayBookReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:trialBalance', async (_event, filter) => {
-    try {
-      return { success: true, data: generateTrialBalanceReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:pnl', async (_event, filter) => {
-    try {
-      return { success: true, data: generateProfitAndLossReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:balanceSheet', async (_event, filter) => {
-    try {
-      return { success: true, data: generateBalanceSheetReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:icaiBalanceSheet', async (_event, filter) => {
-    try {
-      return { success: true, data: generateIcaiBalanceSheetReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:icaiPnl', async (_event, filter) => {
-    try {
-      return { success: true, data: generateIcaiProfitAndLossReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:stockSummary', async (_event, filter) => {
-    try {
-      return { success: true, data: generateStockSummaryReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:gstSummary', async (_event, filter) => {
-    try {
-      return { success: true, data: generateGstSummaryReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
-
-  ipcMain.handle('reports:capitalAccountsNote', async (_event, filter) => {
-    try {
-      return { success: true, data: generateCapitalAccountsNoteReport(getCompanyDb(), filter) };
-    } catch (err: any) {
-      return { success: false, error: err?.message || String(err) };
-    }
-  });
+  handleReport('reports:dayBook', 'report.dayBook', generateDayBookReport);
+  handleReport('reports:trialBalance', 'report.trialBalance', generateTrialBalanceReport);
+  handleReport('reports:pnl', 'report.pnl', generateProfitAndLossReport);
+  handleReport('reports:balanceSheet', 'report.balanceSheet', generateBalanceSheetReport);
+  handleReport('reports:icaiBalanceSheet', 'report.balanceSheet', generateIcaiBalanceSheetReport);
+  handleReport('reports:icaiPnl', 'report.pnl', generateIcaiProfitAndLossReport);
+  handleReport('reports:capitalAccountsNote', 'report.capitalNote', generateCapitalAccountsNoteReport);
+  handleReport('reports:stockSummary', 'report.stockSummary', generateStockSummaryReport);
+  handleReport('reports:gstSummary', 'report.gst', generateGstSummaryReport);
 }

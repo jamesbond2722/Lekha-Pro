@@ -114,9 +114,11 @@ SQLite transaction.
 `idx_stock_movements_voucher_id`, `idx_stock_movements_item_id`,
 `idx_bill_references_ledger_id`, `idx_audit_log_entity`.
 
-## Global application tables (`app_init.sql`)
+## Global application tables (`app_init.sql`, `app_002_auth.sql`)
 
-- `users` — login accounts (id, username, password hash, salt, role, timestamps)
+- `users` — login accounts (username, display name, role, scrypt password hash, active flag, must-change flag, one-time recovery key hash, last sign-in). Accounts are switched off, never deleted.
+- `company_access` — which company files a person may open, and with which role. No rows for a person means every company with their normal role.
+- `login_failures` — one row per wrong password, with the time and the reason.
 - `companies` — list of known company files
 - `app_settings` — key/value application settings (including UI text size and mode)
 

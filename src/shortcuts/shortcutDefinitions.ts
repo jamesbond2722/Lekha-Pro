@@ -189,6 +189,18 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     allowInInputs: true
   },
   {
+    id: 'lock_app',
+    action: 'lock_screen',
+    keyCombo: 'Ctrl+L',
+    label: 'Lock Screen',
+    description: 'Lock the app; the password is needed to open it again',
+    category: 'Global',
+    scope: 'global',
+    key: 'l',
+    ctrlKey: true,
+    allowInInputs: true
+  },
+  {
     id: 'shortcuts_help',
     action: 'show_help',
     keyCombo: '?',
