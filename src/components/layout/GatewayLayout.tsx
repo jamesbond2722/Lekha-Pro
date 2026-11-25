@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { TopBar } from './TopBar';
 import { TabBar } from './TabBar';
 import { GatewayMenu } from './GatewayMenu';
-import { FunctionRibbon } from './FunctionRibbon';
+import { FunctionStrip } from './FunctionStrip';
 import { KeyboardManager } from '../common/KeyboardManager';
 
 // Views
@@ -171,16 +171,13 @@ export const GatewayLayout: React.FC = () => {
       {/* Split-Screen Gateway Layout */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left Workspace */}
-        <main className="flex-1 flex flex-col overflow-hidden bg-[#0A192F]">
+        <main className="flex-1 flex flex-col overflow-hidden bg-app text-fg">
           {renderActiveView()}
         </main>
-
-        {/* Right Gateway Menu (25%) */}
-        <GatewayMenu />
-
-        {/* Far-Right Vertical Function Ribbon (10%) */}
-        <FunctionRibbon />
       </div>
+
+      {/* Slim function-key strip (Design D2.1) */}
+      <FunctionStrip />
 
       {/* Global Interactive Modals */}
       <InlineMasterModal

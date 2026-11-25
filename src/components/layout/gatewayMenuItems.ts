@@ -24,6 +24,8 @@ export interface GatewayMenuItem {
   featureFlag?: string;
   /** Screen opened by this item; hidden when the release scope disables it. */
   view?: AppView;
+  /** Shown only for organisation types that keep partner records. */
+  partnerOnly?: boolean;
 }
 
 export function buildGatewayMenuItems(
@@ -66,7 +68,8 @@ export function buildGatewayMenuItems(
       icon: Users,
       action: () => setActiveView('partners'),
       active: activeView === 'partners',
-      view: 'partners'
+      view: 'partners',
+      partnerOnly: true
     },
 
     // Transactions
