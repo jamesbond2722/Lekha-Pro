@@ -61,6 +61,11 @@ export interface CreateCompanyOptions {
   partners?: PartnerInput[];
   templatesDir?: string;
   migrationsDir?: string;
+  /**
+   * Used only by the readiness check: it must be able to try a type that is
+   * currently marked coming soon, otherwise the type could never be promoted.
+   */
+  allowUnprovenEntity?: boolean;
 }
 
 function cleanupFailedDb(filePath: string): void {
@@ -85,7 +90,8 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
   if (!entityConfig) {
     throw new Error(`Unknown entity type: ${opts.entityType}`);
   }
-  if (entityConfig.status !== 'available') {
+  const provenStatuses = ['available', 'ready', 'partly_ready'];
+  if (!opts.allowUnprovenEntity && !provenStatuses.includes(entityConfig.status)) {
     throw new Error(`Entity type ${entityConfig.label || opts.entityType} is coming soon and not yet available.`);
   }
 
@@ -105,6 +111,16 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
 
     const now = new Date().toISOString();
     const seedTransaction = db.transaction(() => {
+      // 0. Formats. The primary format decides the statement layout, so the
+      // profile stores the code that was actually loaded (Schedule III for a
+      // company, Trust format for a trust, ICAI non-corporate otherwise).
+      const primaryFormatCode = loadAndInsertFormat(db!, entityConfig.primaryFormat, templatesDir);
+      if (entityConfig.secondaryFormats) {
+        for (const secFmt of entityConfig.secondaryFormats) {
+          loadAndInsertFormat(db!, secFmt, templatesDir);
+        }
+      }
+
       // 1. Company Settings
       db!.prepare(`
         INSERT OR REPLACE INTO settings (
@@ -145,7 +161,7 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
         opts.businessType,
         opts.icaiLevel,
         opts.gstScheme,
-        'ICAI_NCE',
+        primaryFormatCode,
         opts.partnerInterestPlacement || 'APPROPRIATION',
         now,
         now
@@ -154,14 +170,7 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
       // 3. Defaults (Units, Godowns, Voucher Types)
       seedDefaults(db!);
 
-      // 4. Formats
-      const primaryFormatCode = loadAndInsertFormat(db!, entityConfig.primaryFormat, templatesDir);
-      if (entityConfig.secondaryFormats) {
-        for (const secFmt of entityConfig.secondaryFormats) {
-          loadAndInsertFormat(db!, secFmt, templatesDir);
-        }
-      }
-
+      // 4. Formats were loaded first so the profile could store the real code.
       // 5. Account Groups (Base + Template + Entity)
       const groupMap = new Map<string, string>();
       const insertGroupStmt = db!.prepare(`

@@ -4,7 +4,7 @@ import * as path from 'path';
 
 interface EntityRegistryEntry {
   label: string;
-  status: 'available' | 'coming_soon';
+  status: 'ready' | 'partly_ready' | 'coming_soon' | 'available';
   baseGroups?: string;
   templateGroups?: string;
   entityTemplate?: string | null;
@@ -59,7 +59,7 @@ describe('Entity Registry and Entity Templates', () => {
 
     for (const [entityKey, entry] of Object.entries(registry)) {
       expect(entry.label).toBeTruthy();
-      if (entry.status === 'available') {
+      if (entry.status !== 'coming_soon') {
         expect(entry.baseGroups).toBeTruthy();
         expect(fs.existsSync(path.join(templatesDir, entry.baseGroups!))).toBe(true);
 

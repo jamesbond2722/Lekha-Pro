@@ -24,11 +24,13 @@ export const StepFeatures: React.FC<StepProps> = ({ data, updateData }) => {
     if (isCurrentlyOn) {
       nextFeatures = nextFeatures.filter((k) => k !== def.key);
     } else {
-      // Add this feature and any prerequisite dependencies
+      // Add this feature and its prerequisites, but never switch on a module
+      // that is not built yet: an unbuilt module must not be enabled by a
+      // dependency the user cannot see.
       nextFeatures.push(def.key);
       if (def.dependsOn && def.dependsOn.length > 0) {
         for (const dep of def.dependsOn) {
-          if (!nextFeatures.includes(dep)) {
+          if (!nextFeatures.includes(dep) && isFeatureImplemented(dep)) {
             nextFeatures.push(dep);
           }
         }

@@ -11,7 +11,7 @@
     { "name": "Professional Drawings A/c", "group": "Professional Drawings", "nature": "Liability" },
     { "name": "Professional Fees", "group": "Professional Fees Income", "nature": "Income" },
     { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
-    { "name": "TDS Receivable (194J)", "group": "Other Current Assets", "nature": "Asset" },
+    { "name": "TDS Receivable", "group": "Other Current Assets", "nature": "Asset" },
     { "name": "Input CGST", "group": "Duties & Taxes", "nature": "Liability" },
     { "name": "Input SGST", "group": "Duties & Taxes", "nature": "Liability" },
     { "name": "Input IGST", "group": "Duties & Taxes", "nature": "Liability" },

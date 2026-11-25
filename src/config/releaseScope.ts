@@ -69,29 +69,11 @@ export function enabledViews(): AppView[] {
 }
 
 /**
- * Entity types the Create Company wizard may offer.
- * Only types whose chart of accounts + ICAI format are proven end to end by a
- * test are listed here (see tests/companySeeder.test.ts).
+ * Organisation types and industry packs are NOT limited here. The Create
+ * Company wizard reads them from `electron/templates/entity_registry.json` and
+ * the industry manifests, and each type carries the readiness status that
+ * `npm run readiness` wrote after really creating a company of that type.
  */
-export const WIZARD_ENTITY_TYPES = ['PROPRIETORSHIP', 'PARTNERSHIP'] as const;
-
-export function isEntityTypeEnabled(entityType: string): boolean {
-  return (WIZARD_ENTITY_TYPES as readonly string[]).includes(entityType);
-}
-
-/**
- * Industry manifests offered in v1.0: sole proprietor, partnership and trader.
- * The other packs belong to later releases.
- */
-export const WIZARD_INDUSTRY_KEYS = [
-  'proprietor_generic',
-  'partnership_generic',
-  'trader_wholesale'
-] as const;
-
-export function isIndustryEnabled(key: string): boolean {
-  return (WIZARD_INDUSTRY_KEYS as readonly string[]).includes(key);
-}
 
 /**
  * Feature flags that are actually implemented and tested. The F11 screen and

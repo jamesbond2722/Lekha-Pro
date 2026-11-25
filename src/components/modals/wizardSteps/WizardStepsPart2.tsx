@@ -5,9 +5,11 @@ import { Plus, Trash2 } from 'lucide-react';
 interface StepProps {
   data: WizardData;
   updateData: (fields: Partial<WizardData>) => void;
+  /** True once Next was pressed, so messages below the fields can appear. */
+  showErrors?: boolean;
 }
 
-export const StepOwnerOrPartners: React.FC<StepProps> = ({ data, updateData }) => {
+export const StepOwnerOrPartners: React.FC<StepProps> = ({ data, updateData, showErrors }) => {
   if (data.entityType === 'PROPRIETORSHIP') {
     return (
       <div className="space-y-3 text-xs">
@@ -17,11 +19,20 @@ export const StepOwnerOrPartners: React.FC<StepProps> = ({ data, updateData }) =
           <input
             type="text"
             required
+            autoFocus
             value={data.proprietorName}
             onChange={(e) => updateData({ proprietorName: e.target.value })}
             placeholder="e.g. Ramesh Patel"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-white focus:outline-none focus:border-[#F7B500]"
+            aria-invalid={showErrors && !data.proprietorName.trim()}
+            className={`w-full bg-[#0B1A2C] border rounded px-3 py-1.5 text-white focus:outline-none ${
+              showErrors && !data.proprietorName.trim() ? 'border-rose-600' : 'border-[#2C4F76]'
+            }`}
           />
+          {showErrors && !data.proprietorName.trim() && (
+            <p role="alert" className="text-xs text-rose-300 mt-1">
+              Type the name of the proprietor.
+            </p>
+          )}
           <p className="text-xs text-slate-400 mt-1">
             LekhaPro will automatically seed "{data.proprietorName || 'Proprietor'} Capital A/c" under Proprietor's Capital Account.
           </p>
@@ -111,7 +122,12 @@ export const StepOwnerOrPartners: React.FC<StepProps> = ({ data, updateData }) =
                   className="w-full bg-[#142C48] border border-[#2C4F76] rounded px-2 py-1 text-white text-xs"
                 />
                 {data.partners.length > 1 && (
-                  <button type="button" onClick={() => removePartner(idx)} className="text-rose-400 hover:text-rose-200 p-1">
+                  <button
+                    type="button"
+                    onClick={() => removePartner(idx)}
+                    className="text-rose-400 hover:text-rose-200 p-1"
+                    title="Remove this partner"
+                  >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
@@ -143,11 +159,22 @@ export const StepOwnerOrPartners: React.FC<StepProps> = ({ data, updateData }) =
           </div>
         ))}
       </div>
+
+      {showErrors && totalShare !== 100 && (
+        <p role="alert" className="text-xs text-rose-300">
+          The profit shares must add up to exactly 100%. They add up to {totalShare}% now.
+        </p>
+      )}
+      {showErrors && data.partners.some((p) => !p.name.trim()) && (
+        <p role="alert" className="text-xs text-rose-300">
+          Every partner needs a name.
+        </p>
+      )}
     </div>
   );
 };
 
-export const StepDatesAndLevel: React.FC<StepProps> = ({ data, updateData }) => {
+export const StepDatesAndLevel: React.FC<StepProps> = ({ data, updateData, showErrors }) => {
   return (
     <div className="space-y-3 text-xs">
       <div className="text-xs font-mono text-amber-300 font-bold uppercase mb-2">Step 5: Financial Year & ICAI Level</div>
@@ -194,11 +221,22 @@ export const StepDatesAndLevel: React.FC<StepProps> = ({ data, updateData }) => 
           <option value="LEVEL_I">Level I (Large / Listed / Banks / Financial Institutions)</option>
         </select>
       </div>
+
+      {showErrors && data.financialYearEnd <= data.financialYearStart && (
+        <p role="alert" className="text-xs text-rose-300">
+          The financial year must end after it starts.
+        </p>
+      )}
+      {showErrors && data.booksBeginningFrom > data.financialYearEnd && (
+        <p role="alert" className="text-xs text-rose-300">
+          Books cannot begin after the financial year ends.
+        </p>
+      )}
     </div>
   );
 };
 
-export const StepReview: React.FC<StepProps> = ({ data }) => {
+export const StepReview: React.FC<StepProps & { partnerRecords?: boolean }> = ({ data, partnerRecords }) => {
   return (
     <div className="space-y-3 text-xs">
       <div className="text-xs font-mono text-amber-300 font-bold uppercase mb-2">Step 6: Review & Finalize</div>
@@ -217,18 +255,20 @@ export const StepReview: React.FC<StepProps> = ({ data }) => {
           <div><span className="text-slate-400">Financial Year:</span> {data.financialYearStart} to {data.financialYearEnd}</div>
           <div><span className="text-slate-400">Modules:</span> {data.selectedFeatures.length} enabled</div>
         </div>
-        {data.entityType === 'PROPRIETORSHIP' ? (
+        {partnerRecords ? (
           <div className="pt-2 border-t border-[#1C3E60] text-slate-300">
-            <span className="text-slate-400">Owner:</span> {data.proprietorName || 'Proprietor'}
+            <span className="text-slate-400">Partners:</span>{' '}
+            {data.partners.map((p) => `${p.name} (${p.sharePercent}%)`).join(', ')}
           </div>
         ) : (
           <div className="pt-2 border-t border-[#1C3E60] text-slate-300">
-            <span className="text-slate-400">Partners:</span> {data.partners.map((p) => `${p.name} (${p.sharePercent}%)`).join(', ')}
+            <span className="text-slate-400">Owner:</span> {data.proprietorName || 'Proprietor'}
           </div>
         )}
       </div>
-      <div className="text-xs text-emerald-400 font-mono bg-emerald-950/50 p-2 rounded border border-emerald-900">
-        ✓ Single-transaction seeding with 28 system groups, template sub-groups, starter ledgers, and ICAI vertical format mapping ready on creation.
+      <div className="text-xs text-success bg-app p-2 rounded border border-success">
+        The company is created in one step: groups, starter ledgers and the statement format
+        either all succeed or nothing is left behind.
       </div>
     </div>
   );

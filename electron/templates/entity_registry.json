@@ -2,13 +2,17 @@
   "PROPRIETORSHIP": {
     "id": "PROPRIETORSHIP",
     "label": "Proprietorship",
-    "status": "available",
+    "group": "firms",
+    "order": 1,
+    "status": "ready",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/proprietorship.json",
     "coaTemplate": "coa/proprietorship.json",
     "primaryFormat": "formats/icai_nce.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Owner's Capital",
     "partnerRecords": false,
     "fundAccounting": false,
@@ -18,13 +22,17 @@
   "PARTNERSHIP": {
     "id": "PARTNERSHIP",
     "label": "Partnership Firm",
-    "status": "available",
+    "group": "firms",
+    "order": 3,
+    "status": "ready",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/partnership.json",
     "coaTemplate": "coa/partnership.json",
     "primaryFormat": "formats/icai_nce.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Partners' Capital",
     "partnerRecords": true,
     "fundAccounting": false,
@@ -34,13 +42,17 @@
   "LLP": {
     "id": "LLP",
     "label": "Limited Liability Partnership (LLP)",
-    "status": "available",
+    "group": "firms",
+    "order": 4,
+    "status": "ready",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/llp.json",
     "coaTemplate": "coa/llp.json",
     "primaryFormat": "formats/icai_nce.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Partners' Contribution & Capital",
     "partnerRecords": true,
     "fundAccounting": false,
@@ -50,13 +62,17 @@
   "HUF": {
     "id": "HUF",
     "label": "Hindu Undivided Family (HUF)",
-    "status": "available",
+    "group": "firms",
+    "order": 5,
+    "status": "partly_ready",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/huf.json",
     "coaTemplate": "coa/huf.json",
     "primaryFormat": "formats/icai_nce.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Karta's Capital",
     "partnerRecords": false,
     "fundAccounting": false,
@@ -66,13 +82,17 @@
   "INDIVIDUAL_PROFESSIONAL": {
     "id": "INDIVIDUAL_PROFESSIONAL",
     "label": "Individual Professional",
-    "status": "available",
+    "group": "firms",
+    "order": 2,
+    "status": "ready",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/individual_professional.json",
     "coaTemplate": "coa/individual_professional.json",
     "primaryFormat": "formats/icai_nce.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Professional Capital",
     "partnerRecords": false,
     "fundAccounting": false,
@@ -82,13 +102,17 @@
   "CHARITABLE_TRUST": {
     "id": "CHARITABLE_TRUST",
     "label": "Charitable Trust / NGO",
-    "status": "available",
+    "group": "trusts",
+    "order": 10,
+    "status": "coming_soon",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/charitable_trust.json",
     "coaTemplate": "coa/charitable_trust.json",
     "primaryFormat": "formats/trust_ie.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Corpus Fund",
     "partnerRecords": false,
     "fundAccounting": true,
@@ -98,13 +122,17 @@
   "EDU_TRUST": {
     "id": "EDU_TRUST",
     "label": "Educational Trust / Society",
-    "status": "available",
+    "group": "trusts",
+    "order": 11,
+    "status": "coming_soon",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/edu_trust.json",
     "coaTemplate": "coa/edu_trust.json",
     "primaryFormat": "formats/trust_ie.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Corpus & Institutional Fund",
     "partnerRecords": false,
     "fundAccounting": true,
@@ -114,13 +142,17 @@
   "SECTION_8": {
     "id": "SECTION_8",
     "label": "Section 8 Company",
-    "status": "available",
+    "group": "companies",
+    "order": 9,
+    "status": "coming_soon",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/section_8.json",
     "coaTemplate": "coa/section_8.json",
     "primaryFormat": "formats/trust_ie.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Corpus Fund / Share Capital",
     "partnerRecords": false,
     "fundAccounting": true,
@@ -130,13 +162,17 @@
   "COOP_SOCIETY": {
     "id": "COOP_SOCIETY",
     "label": "Co-operative Society",
-    "status": "available",
+    "group": "trusts",
+    "order": 12,
+    "status": "coming_soon",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/society.json",
     "coaTemplate": "coa/society.json",
     "primaryFormat": "formats/society.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Members' Capital",
     "partnerRecords": false,
     "fundAccounting": true,
@@ -146,13 +182,17 @@
   "HOUSING_SOCIETY": {
     "id": "HOUSING_SOCIETY",
     "label": "Resident Welfare Association / Housing Society",
-    "status": "available",
+    "group": "trusts",
+    "order": 13,
+    "status": "coming_soon",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/society.json",
     "coaTemplate": "coa/society.json",
     "primaryFormat": "formats/society.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Members' Capital & Sinking Fund",
     "partnerRecords": false,
     "fundAccounting": true,
@@ -162,13 +202,17 @@
   "PVT_LTD": {
     "id": "PVT_LTD",
     "label": "Private Limited Company",
-    "status": "available",
+    "group": "companies",
+    "order": 7,
+    "status": "coming_soon",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/pvt_ltd.json",
     "coaTemplate": "coa/pvt_ltd.json",
     "primaryFormat": "formats/schedule3.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Share Capital",
     "partnerRecords": false,
     "fundAccounting": false,
@@ -178,13 +222,17 @@
   "AOP_BOI": {
     "id": "AOP_BOI",
     "label": "Association of Persons / Body of Individuals (AOP/BOI)",
-    "status": "available",
+    "group": "firms",
+    "order": 6,
+    "status": "partly_ready",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/aop_boi.json",
     "coaTemplate": "coa/aop_boi.json",
     "primaryFormat": "formats/icai_nce.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Members' Capital",
     "partnerRecords": false,
     "fundAccounting": false,
@@ -194,6 +242,8 @@
   "ONE_PERSON_COMPANY": {
     "id": "ONE_PERSON_COMPANY",
     "label": "One Person Company (OPC)",
+    "group": "companies",
+    "order": 8,
     "status": "coming_soon",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
@@ -210,13 +260,17 @@
   "COMPANY": {
     "id": "COMPANY",
     "label": "Company (Pvt Ltd / Public Ltd)",
+    "group": null,
+    "order": null,
     "status": "available",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/pvt_ltd.json",
     "coaTemplate": "coa/pvt_ltd.json",
     "primaryFormat": "formats/schedule3.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Share Capital",
     "partnerRecords": false,
     "fundAccounting": false,
@@ -226,13 +280,17 @@
   "TRUST": {
     "id": "TRUST",
     "label": "Trust / Society / NGO",
+    "group": null,
+    "order": null,
     "status": "available",
     "baseGroups": "coa/base_groups.json",
     "templateGroups": "coa/template_groups.json",
     "entityTemplate": "coa/charitable_trust.json",
     "coaTemplate": "coa/charitable_trust.json",
     "primaryFormat": "formats/trust_ie.json",
-    "secondaryFormats": ["formats/tally_tformat.json"],
+    "secondaryFormats": [
+      "formats/tally_tformat.json"
+    ],
     "capitalLabel": "Corpus Fund",
     "partnerRecords": false,
     "fundAccounting": true,

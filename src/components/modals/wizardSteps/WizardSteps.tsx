@@ -1,6 +1,5 @@
 import React from 'react';
 import { INDIAN_STATES } from '../../../types';
-import { isEntityTypeEnabled } from '../../../config/releaseScope';
 
 export interface WizardPartner {
   name: string;
@@ -50,45 +49,12 @@ export interface WizardData {
   icaiLevel: 'LEVEL_I' | 'LEVEL_II' | 'LEVEL_III' | 'LEVEL_IV';
 }
 
-interface StepProps {
+export interface StepProps {
   data: WizardData;
   updateData: (fields: Partial<WizardData>) => void;
+  /** True once Next was pressed, so the messages below the fields can appear. */
+  showErrors?: boolean;
 }
-
-export const StepEntity: React.FC<StepProps> = ({ data, updateData }) => {
-  // Only entity types whose chart of accounts and ICAI format are proven end to
-  // end are offered (release scope, KILO_MASTER_PROMPT A6 / C5).
-  const entities = [
-    { type: 'PROPRIETORSHIP', label: 'Proprietorship', available: true, desc: 'Single owner business with ICAI reporting' },
-    { type: 'PARTNERSHIP', label: 'Partnership Firm', available: true, desc: 'Two or more partners with capital note & profit sharing' }
-  ].filter((e) => isEntityTypeEnabled(e.type));
-
-  return (
-    <div className="space-y-3">
-      <div className="text-xs font-mono text-amber-300 font-bold uppercase mb-2">Step 1: Select Type of Entity</div>
-      <div className="grid grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
-        {entities.map((e) => (
-          <button
-            key={e.type}
-            type="button"
-            disabled={!e.available}
-            onClick={() => updateData({ entityType: e.type as any })}
-            className={`p-2.5 text-left rounded-lg border transition ${
-              data.entityType === e.type
-                ? 'bg-[#183C66] border-[#F7B500] text-white shadow-md'
-                : 'bg-[#0B1A2C] border-[#1C3E60] hover:border-[#2C4F76] text-slate-200'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-1">
-              <span className="font-bold text-xs">{e.label}</span>
-            </div>
-            <p className="text-xs leading-tight text-slate-400">{e.desc}</p>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-};
 
 export const StepBusiness: React.FC<StepProps> = ({ data, updateData }) => {
   const bTypes = [
@@ -100,7 +66,7 @@ export const StepBusiness: React.FC<StepProps> = ({ data, updateData }) => {
 
   return (
     <div className="space-y-3">
-      <div className="text-xs font-mono text-amber-300 font-bold uppercase mb-2">Step 2: Business Type</div>
+      <div className="text-xs font-mono text-amber-300 font-bold uppercase mb-2">Business Type</div>
       <div className="grid grid-cols-2 gap-2.5">
         {bTypes.map((b) => (
           <button
@@ -122,7 +88,7 @@ export const StepBusiness: React.FC<StepProps> = ({ data, updateData }) => {
   );
 };
 
-export const StepGstAndAddress: React.FC<StepProps> = ({ data, updateData }) => {
+export const StepGstAndAddress: React.FC<StepProps> = ({ data, updateData, showErrors }) => {
   const handleGstin = (val: string) => {
     const clean = val.toUpperCase().trim();
     const patch: Partial<WizardData> = { gstin: clean };
@@ -137,69 +103,91 @@ export const StepGstAndAddress: React.FC<StepProps> = ({ data, updateData }) => 
     updateData(patch);
   };
 
+  const nameError = showErrors && !data.companyName.trim();
+  const gstinError = showErrors && Boolean(data.gstin) && data.gstin.trim().length !== 15;
+
   return (
     <div className="space-y-3 text-xs">
-      <div className="text-xs font-mono text-amber-300 font-bold uppercase mb-2">Step 3: Company Name & Tax Details</div>
       <div>
-        <label className="block text-slate-300 font-semibold mb-1">Company Legal Name *</label>
+        <label className="block text-fg-secondary font-semibold mb-1" htmlFor="wizard-company-name">
+          Company legal name *
+        </label>
         <input
+          id="wizard-company-name"
           type="text"
           required
+          autoFocus
           value={data.companyName}
           onChange={(e) => updateData({ companyName: e.target.value })}
-          placeholder="e.g. Apex Traders"
-          className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-white focus:outline-none focus:border-[#F7B500]"
+          placeholder="For example, Apex Traders"
+          aria-invalid={nameError}
+          className={`w-full bg-app border rounded px-3 py-1.5 text-fg ${
+            nameError ? 'border-danger' : 'border-line'
+          }`}
         />
+        {nameError && <p role="alert" className="text-danger mt-1">Type the company name.</p>}
       </div>
+
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-slate-300 font-semibold mb-1">GST Scheme</label>
+          <label className="block text-fg-secondary font-semibold mb-1">GST scheme</label>
           <select
             value={data.gstScheme}
             onChange={(e) => updateData({ gstScheme: e.target.value as any })}
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-white focus:outline-none"
+            className="w-full bg-app border border-line rounded px-3 py-1.5 text-fg"
           >
-            <option value="REGULAR">Regular Taxpayer (Detailed GST)</option>
-            <option value="COMPOSITION">Composition Scheme</option>
-            <option value="UNREGISTERED">Unregistered / Exempt</option>
+            <option value="REGULAR">Regular taxpayer (detailed GST)</option>
+            <option value="COMPOSITION">Composition scheme</option>
+            <option value="UNREGISTERED">Not registered</option>
           </select>
         </div>
         <div>
-          <label className="block text-slate-300 font-semibold mb-1">GSTIN</label>
+          <label className="block text-fg-secondary font-semibold mb-1">GSTIN</label>
           <input
             type="text"
             maxLength={15}
             value={data.gstin}
             onChange={(e) => handleGstin(e.target.value)}
-            placeholder="27AABCA1234F1Z5"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 font-mono text-white focus:outline-none uppercase"
+            placeholder="15 characters, if registered"
+            aria-invalid={gstinError}
+            className={`w-full bg-app border rounded px-3 py-1.5 font-mono text-fg uppercase ${
+              gstinError ? 'border-danger' : 'border-line'
+            }`}
           />
+          {gstinError && (
+            <p role="alert" className="text-danger mt-1">
+              A GSTIN has exactly 15 characters, or leave it empty.
+            </p>
+          )}
         </div>
       </div>
+
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-slate-300 font-semibold mb-1">State</label>
+          <label className="block text-fg-secondary font-semibold mb-1">State</label>
           <select
             value={data.state}
             onChange={(e) => {
               const f = INDIAN_STATES.find((s) => s.name === e.target.value);
               updateData({ state: e.target.value, stateCode: f?.code || '27' });
             }}
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-white focus:outline-none"
+            className="w-full bg-app border border-line rounded px-3 py-1.5 text-fg"
           >
             {INDIAN_STATES.map((s) => (
-              <option key={s.code} value={s.name}>{s.code} - {s.name}</option>
+              <option key={s.code} value={s.name}>
+                {s.code} - {s.name}
+              </option>
             ))}
           </select>
         </div>
         <div>
-          <label className="block text-slate-300 font-semibold mb-1">Phone</label>
+          <label className="block text-fg-secondary font-semibold mb-1">Phone</label>
           <input
             type="text"
             value={data.phone}
             onChange={(e) => updateData({ phone: e.target.value })}
             placeholder="+91 98765 43210"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-white focus:outline-none"
+            className="w-full bg-app border border-line rounded px-3 py-1.5 text-fg"
           />
         </div>
       </div>
