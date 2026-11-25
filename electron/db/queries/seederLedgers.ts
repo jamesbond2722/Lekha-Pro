@@ -52,7 +52,11 @@ export function seedPartnersAndLedgers(
       if (opts.businessType === 'SERVICE' && (l.group === 'Purchase Accounts' || l.group === 'Stock-in-Hand')) {
         continue;
       }
-      if (opts.gstScheme === 'COMPOSITION' && l.group === 'Duties & Taxes' && l.name.includes('GST')) {
+      // Without GST registration the tax ledgers are noise on day one; the user
+      // can add them later if the business registers. Composition gets its own
+      // single tax ledger below.
+      const isGstLedger = l.group === 'Duties & Taxes';
+      if ((opts.gstScheme === 'UNREGISTERED' || opts.gstScheme === 'COMPOSITION') && isGstLedger) {
         continue;
       }
 
