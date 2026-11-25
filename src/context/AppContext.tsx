@@ -120,7 +120,7 @@ export interface AppContextType {
   saveStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
   saveCompany: (comp: Company) => Promise<void>;
-  switchCompany: (companyId: string) => void;
+  switchCompany: (companyId: string) => Promise<boolean>;
   updatePluginSettings: (settings: Partial<PluginSettings>) => Promise<void>;
   handleBackup: () => void;
   handleRestore: (file: File) => Promise<void>;

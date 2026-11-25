@@ -103,7 +103,7 @@ export function useDataContext(uiState: UIStateReturn) {
     uiState.setIsCompanyModalOpen(false);
   };
 
-  const switchCompany = async (companyIdOrPath: string) => {
+  const switchCompany = async (companyIdOrPath: string): Promise<boolean> => {
     try {
       const db = requireDbBridge();
       let targetPath = companyIdOrPath;
@@ -119,9 +119,11 @@ export function useDataContext(uiState: UIStateReturn) {
       }
       await refreshData();
       uiState.setIsCompanyModalOpen(false);
+      return true;
     } catch (err: any) {
       console.error('Failed to switch company:', err);
       setBackendError(err?.message || String(err));
+      return false;
     }
   };
 

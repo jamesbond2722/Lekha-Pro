@@ -62,6 +62,8 @@ export interface Company {
   bankBranch?: string;
   filePath?: string;
   fileName?: string;
+  /** False when the switcher could not read this company file. */
+  readable?: boolean;
   entityType?: string;
   businessType?: string;
   icaiLevel?: string;

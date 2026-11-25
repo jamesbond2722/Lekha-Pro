@@ -10,6 +10,7 @@ import {
 } from './dbManager';
 import { executeNamedQuery } from './queries';
 import { seedCompanyDatabase, CreateCompanyOptions } from './queries/companySeeder';
+import { listCompanyFiles } from './queries/companyListQuery';
 import { postVoucher, cancelVoucher } from '../engine/postVoucher';
 import { calculatePartnerAllocations, postProfitAllocationVouchers } from '../engine/profitAllocation';
 import { getAssetPath } from './assetPaths';
@@ -24,17 +25,8 @@ export function registerDbIpcHandlers(): void {
       if (!fs.existsSync(companiesDir)) {
         return { success: true, companies: [] };
       }
-      const files = fs.readdirSync(companiesDir).filter((f) => f.endsWith('.lekha'));
-      const list = files.map((file) => {
-        const fullPath = path.join(companiesDir, file);
-        return {
-          id: file,
-          name: file.replace(/\.lekha$/, '').replace(/_/g, ' '),
-          filePath: fullPath,
-          fileName: file,
-        };
-      });
-      return { success: true, companies: list };
+      // Real company names, newest first; a damaged file is still listed.
+      return { success: true, companies: listCompanyFiles(companiesDir) };
     } catch (err: any) {
       return { success: false, companies: [], error: err?.message || String(err) };
     }

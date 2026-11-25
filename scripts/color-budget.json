@@ -1,5 +1,5 @@
 {
-  "total": 3959,
+  "total": 3925,
   "note": "Only lower this number. Run: node scripts/check-colors.mjs --update",
-  "updatedAt": "2026-11-24"
+  "updatedAt": "2026-11-25"
 }
