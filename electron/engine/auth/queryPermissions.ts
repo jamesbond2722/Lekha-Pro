@@ -19,6 +19,8 @@ const QUERY_PERMISSIONS: Record<string, Permission> = {
   'feature:resetToIndustry': 'settings.manage',
   'profile:set': 'settings.manage',
   'series:save': 'settings.manage',
+  'ledger:applyRenames': 'master.alter',
+  'ledger:removeUnused': 'master.delete',
   'printTemplate:save': 'settings.manage',
   'printTemplate:delete': 'settings.manage',
   'reportSchedule:save': 'settings.manage',

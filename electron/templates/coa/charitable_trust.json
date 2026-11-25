@@ -1,19 +1,95 @@
 {
   "entityType": "CHARITABLE_TRUST",
   "groups": [
-    { "name": "Trust Corpus Fund", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.BS.L.CORPUS", "maturityClass": "NON_CURRENT" },
-    { "name": "Earmarked / Specific Funds", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.BS.L.EARMARKED", "maturityClass": "NON_CURRENT" },
-    { "name": "Trust General Fund", "parent": "Capital Account", "nature": "Liability", "affectsGrossProfit": false, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.BS.L.GEN_FUND", "maturityClass": "NON_CURRENT" },
-    { "name": "Voluntary Donations & Offerings", "parent": "Direct Incomes", "nature": "Income", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.IE.INC.VOL", "maturityClass": "NA" },
-    { "name": "Charitable Project Expenses", "parent": "Direct Expenses", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "TR.IE.EXP.CHARITABLE", "maturityClass": "NA" }
+    {
+      "name": "Trust Corpus Fund",
+      "parent": "Capital Account",
+      "nature": "Liability",
+      "affectsGrossProfit": false,
+      "isSystem": false,
+      "isTemplate": true,
+      "fsLineCode": "TR.BS.L.CORPUS",
+      "maturityClass": "NON_CURRENT"
+    },
+    {
+      "name": "Earmarked / Specific Funds",
+      "parent": "Capital Account",
+      "nature": "Liability",
+      "affectsGrossProfit": false,
+      "isSystem": false,
+      "isTemplate": true,
+      "fsLineCode": "TR.BS.L.EARMARKED",
+      "maturityClass": "NON_CURRENT"
+    },
+    {
+      "name": "Trust General Fund",
+      "parent": "Capital Account",
+      "nature": "Liability",
+      "affectsGrossProfit": false,
+      "isSystem": false,
+      "isTemplate": true,
+      "fsLineCode": "TR.BS.L.GEN_FUND",
+      "maturityClass": "NON_CURRENT"
+    },
+    {
+      "name": "Voluntary Donations & Offerings",
+      "parent": "Direct Incomes",
+      "nature": "Income",
+      "affectsGrossProfit": true,
+      "isSystem": false,
+      "isTemplate": true,
+      "fsLineCode": "TR.IE.INC.VOL",
+      "maturityClass": "NA"
+    },
+    {
+      "name": "Charitable Project Expenses",
+      "parent": "Direct Expenses",
+      "nature": "Expense",
+      "affectsGrossProfit": true,
+      "isSystem": false,
+      "isTemplate": true,
+      "fsLineCode": "TR.IE.EXP.CHARITABLE",
+      "maturityClass": "NA"
+    }
   ],
   "ledgers": [
-    { "name": "Corpus Fund A/c", "group": "Trust Corpus Fund", "nature": "Liability", "isReserved": true },
-    { "name": "General Fund A/c", "group": "Trust General Fund", "nature": "Liability", "isReserved": true },
-    { "name": "General Donations (80G)", "group": "Voluntary Donations & Offerings", "nature": "Income" },
-    { "name": "Corpus Donations", "group": "Trust Corpus Fund", "nature": "Liability" },
-    { "name": "Relief & Welfare Expenses", "group": "Charitable Project Expenses", "nature": "Expense" },
-    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
-    { "name": "Trust Savings Bank A/c", "group": "Bank Accounts", "nature": "Asset" }
+    {
+      "name": "Corpus Fund A/c",
+      "group": "Trust Corpus Fund",
+      "nature": "Liability",
+      "isReserved": true
+    },
+    {
+      "name": "General Fund A/c",
+      "group": "Trust General Fund",
+      "nature": "Liability",
+      "isReserved": true
+    },
+    {
+      "name": "General Donations",
+      "group": "Voluntary Donations & Offerings",
+      "nature": "Income",
+      "alias": "80G"
+    },
+    {
+      "name": "Corpus Donations",
+      "group": "Trust Corpus Fund",
+      "nature": "Liability"
+    },
+    {
+      "name": "Relief & Welfare Expenses",
+      "group": "Charitable Project Expenses",
+      "nature": "Expense"
+    },
+    {
+      "name": "Cash",
+      "group": "Cash-in-Hand",
+      "nature": "Asset"
+    },
+    {
+      "name": "Trust Savings Bank A/c",
+      "group": "Bank Accounts",
+      "nature": "Asset"
+    }
   ]
 }

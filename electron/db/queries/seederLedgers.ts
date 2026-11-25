@@ -75,7 +75,7 @@ export function seedPartnersAndLedgers(
       insertLedgerStmt.run(
         lid,
         ledgerName,
-        null,
+        l.alias || null,
         groupId,
         isBankCash,
         isTax,

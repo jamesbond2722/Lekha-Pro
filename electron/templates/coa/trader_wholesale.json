@@ -1,33 +1,133 @@
 {
   "entityType": "PROPRIETORSHIP",
   "groups": [
-    { "name": "Wholesale Sales Accounts", "parent": "Sales Accounts", "nature": "Income", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.I.REV", "maturityClass": "NA" },
-    { "name": "Wholesale Purchase Accounts", "parent": "Purchase Accounts", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.IV.COGS", "maturityClass": "NA" },
-    { "name": "Discounts & Freight", "parent": "Direct Expenses", "nature": "Expense", "affectsGrossProfit": true, "isSystem": false, "isTemplate": true, "fsLineCode": "PL.IV.COGS", "maturityClass": "NA" }
+    {
+      "name": "Wholesale Sales Accounts",
+      "parent": "Sales Accounts",
+      "nature": "Income",
+      "affectsGrossProfit": true,
+      "isSystem": false,
+      "isTemplate": true,
+      "fsLineCode": "PL.I.REV",
+      "maturityClass": "NA"
+    },
+    {
+      "name": "Wholesale Purchase Accounts",
+      "parent": "Purchase Accounts",
+      "nature": "Expense",
+      "affectsGrossProfit": true,
+      "isSystem": false,
+      "isTemplate": true,
+      "fsLineCode": "PL.IV.COGS",
+      "maturityClass": "NA"
+    },
+    {
+      "name": "Discounts & Freight",
+      "parent": "Direct Expenses",
+      "nature": "Expense",
+      "affectsGrossProfit": true,
+      "isSystem": false,
+      "isTemplate": true,
+      "fsLineCode": "PL.IV.COGS",
+      "maturityClass": "NA"
+    }
   ],
   "ledgers": [
-    { "name": "Profit & Loss A/c", "group": "Reserves & Surplus", "nature": "Liability", "isReserved": true },
-    { "name": "Capital A/c", "group": "Capital Account", "nature": "Liability" },
-    { "name": "Cash", "group": "Cash-in-Hand", "nature": "Asset" },
-    { "name": "Current Bank A/c", "group": "Bank Accounts", "nature": "Asset" },
-    { "name": "Sales (GST 18%)", "group": "Wholesale Sales Accounts", "nature": "Income" },
-    { "name": "Sales (GST 12%)", "group": "Wholesale Sales Accounts", "nature": "Income" },
-    { "name": "Sales (GST 5%)", "group": "Wholesale Sales Accounts", "nature": "Income" },
-    { "name": "Purchases (GST 18%)", "group": "Wholesale Purchase Accounts", "nature": "Expense" },
-    { "name": "Purchases (GST 12%)", "group": "Wholesale Purchase Accounts", "nature": "Expense" },
-    { "name": "Purchases (GST 5%)", "group": "Wholesale Purchase Accounts", "nature": "Expense" },
-    { "name": "Stock-in-trade", "group": "Stock-in-Hand", "nature": "Asset" },
-    { "name": "Discount Allowed", "group": "Discounts & Freight", "nature": "Expense" },
-    { "name": "Discount Received", "group": "Indirect Incomes", "nature": "Income" },
-    { "name": "Freight Inward", "group": "Discounts & Freight", "nature": "Expense" },
-    { "name": "Freight Outward", "group": "Indirect Expenses", "nature": "Expense" },
-    { "name": "Round-off A/c", "group": "Indirect Expenses", "nature": "Expense" },
-    { "name": "Bad Debts", "group": "Indirect Expenses", "nature": "Expense" },
-    { "name": "Input CGST", "group": "Duties & Taxes", "nature": "Liability" },
-    { "name": "Input SGST", "group": "Duties & Taxes", "nature": "Liability" },
-    { "name": "Input IGST", "group": "Duties & Taxes", "nature": "Liability" },
-    { "name": "Output CGST", "group": "Duties & Taxes", "nature": "Liability" },
-    { "name": "Output SGST", "group": "Duties & Taxes", "nature": "Liability" },
-    { "name": "Output IGST", "group": "Duties & Taxes", "nature": "Liability" }
+    {
+      "name": "Profit & Loss A/c",
+      "group": "Reserves & Surplus",
+      "nature": "Liability",
+      "isReserved": true
+    },
+    {
+      "name": "Capital A/c",
+      "group": "Capital Account",
+      "nature": "Liability"
+    },
+    {
+      "name": "Cash",
+      "group": "Cash-in-Hand",
+      "nature": "Asset"
+    },
+    {
+      "name": "Current Bank A/c",
+      "group": "Bank Accounts",
+      "nature": "Asset"
+    },
+    {
+      "name": "Sales",
+      "group": "Wholesale Sales Accounts",
+      "nature": "Income"
+    },
+    {
+      "name": "Purchases",
+      "group": "Wholesale Purchase Accounts",
+      "nature": "Expense"
+    },
+    {
+      "name": "Stock-in-trade",
+      "group": "Stock-in-Hand",
+      "nature": "Asset"
+    },
+    {
+      "name": "Discount Allowed",
+      "group": "Discounts & Freight",
+      "nature": "Expense"
+    },
+    {
+      "name": "Discount Received",
+      "group": "Indirect Incomes",
+      "nature": "Income"
+    },
+    {
+      "name": "Freight Inward",
+      "group": "Discounts & Freight",
+      "nature": "Expense"
+    },
+    {
+      "name": "Freight Outward",
+      "group": "Indirect Expenses",
+      "nature": "Expense"
+    },
+    {
+      "name": "Round-off A/c",
+      "group": "Indirect Expenses",
+      "nature": "Expense"
+    },
+    {
+      "name": "Bad Debts",
+      "group": "Indirect Expenses",
+      "nature": "Expense"
+    },
+    {
+      "name": "Input CGST",
+      "group": "Duties & Taxes",
+      "nature": "Liability"
+    },
+    {
+      "name": "Input SGST",
+      "group": "Duties & Taxes",
+      "nature": "Liability"
+    },
+    {
+      "name": "Input IGST",
+      "group": "Duties & Taxes",
+      "nature": "Liability"
+    },
+    {
+      "name": "Output CGST",
+      "group": "Duties & Taxes",
+      "nature": "Liability"
+    },
+    {
+      "name": "Output SGST",
+      "group": "Duties & Taxes",
+      "nature": "Liability"
+    },
+    {
+      "name": "Output IGST",
+      "group": "Duties & Taxes",
+      "nature": "Liability"
+    }
   ]
 }

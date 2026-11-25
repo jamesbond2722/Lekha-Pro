@@ -6,6 +6,12 @@ import {
   insertLedgerQuery, 
   updateLedgerQuery 
 } from './ledgerQueries';
+import {
+  planLedgerRenames,
+  applyLedgerRenames,
+  planUnusedLedgers,
+  removeUnusedLedgers
+} from './ledgerCleanupQueries';
 import { 
   getAllVouchersQuery, 
   getVoucherByIdQuery, 
@@ -70,6 +76,7 @@ import {
 
 export * from './companyQueries';
 export * from './ledgerQueries';
+export * from './ledgerCleanupQueries';
 export * from './voucherQueries';
 export * from './stockQueries';
 export * from './stockGroupQueries';
@@ -121,6 +128,14 @@ export function executeNamedQuery(
       return updateLedgerQuery(db, params);
     case 'ledger:delete':
       return deleteLedgerQuery(db, params?.id);
+    case 'ledger:planRenames':
+      return planLedgerRenames(db);
+    case 'ledger:applyRenames':
+      return applyLedgerRenames(db, params?.ids);
+    case 'ledger:planUnused':
+      return planUnusedLedgers(db, params?.templatesDir);
+    case 'ledger:removeUnused':
+      return removeUnusedLedgers(db, params?.ids || [], params?.templatesDir);
 
     // Voucher Queries
     case 'voucher:getAll':

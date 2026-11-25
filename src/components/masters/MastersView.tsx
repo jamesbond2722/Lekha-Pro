@@ -16,6 +16,7 @@ import { GroupSummaryView, GroupSummaryNode } from './GroupSummaryView';
 import { StockGroupTreeView } from './StockGroupTreeView';
 import { AlterMasterModal } from './AlterMasterModal';
 import { MastersHeader, MastersTab } from './MastersHeader';
+import { LedgerCleanupPanel } from './LedgerCleanupPanel';
 
 export const MastersView: React.FC = () => {
   const { 
@@ -203,6 +204,8 @@ export const MastersView: React.FC = () => {
           </button>
         </div>
       )}
+
+      {activeTab === 'ledgers' && <LedgerCleanupPanel />}
 
       <div className="bg-[#10243C] border border-[#23456C] rounded-lg overflow-hidden shadow-sm flex-1">
         {activeTab === 'stockTree' && (
