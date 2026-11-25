@@ -92,6 +92,31 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     allowInInputs: true
   },
   {
+    id: 'open_tools',
+    action: 'open_tools',
+    keyCombo: 'Alt+T',
+    label: 'Tools Menu',
+    description: 'Open the Tools menu: backup, company, users, settings and help',
+    category: 'Global',
+    scope: 'global',
+    key: 't',
+    altKey: true,
+    allowInInputs: true,
+    allowInModalOpen: true
+  },
+  {
+    id: 'backup_now',
+    action: 'open_backup',
+    keyCombo: 'Ctrl+B',
+    label: 'Backup and Restore',
+    description: 'Open Backup and Restore to save or restore a .lekhabak file',
+    category: 'Global',
+    scope: 'global',
+    key: 'b',
+    ctrlKey: true,
+    allowInInputs: true
+  },
+  {
     id: 'ledger_show_all',
     action: 'ledger_show_all',
     keyCombo: 'Alt+F',
