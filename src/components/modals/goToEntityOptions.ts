@@ -113,7 +113,7 @@ export function buildHubOptions(
     {
       id: 'hub_banking',
       category: 'Report',
-      title: 'Banking & BRS Hub',
+      title: 'Banking & BRS',
       subtitle: 'Bank reconciliation, uncleared cheques & cheque book',
       shortcut: 'K',
       icon: Landmark,
@@ -122,11 +122,11 @@ export function buildHubOptions(
     {
       id: 'hub_gst',
       category: 'Report',
-      title: 'GST Return Filing Hub',
-      subtitle: 'GSTR-1, GSTR-3B & 2B auto-reconciliation JSON exports',
+      title: 'GST Returns',
+      subtitle: 'GSTR-1, GSTR-3B and 2B match',
       shortcut: 'H',
       icon: FileCheck,
-      action: () => navigate('gstHub', 'GST Hub')
+      action: () => navigate('gstHub', 'GST Returns')
     },
     {
       id: 'hub_tax',
@@ -158,11 +158,11 @@ export function buildHubOptions(
     {
       id: 'hub_institution',
       category: 'Report',
-      title: 'Educational Trust & School Hub',
-      subtitle: 'DCB student fee register, concessions & Section 80G donations',
+      title: 'Educational Trust & School',
+      subtitle: 'DCB student fee register, concessions and Section 80G donations',
       shortcut: 'E',
       icon: Users,
-      action: () => navigate('institution', 'School / Trust Hub')
+      action: () => navigate('institution', 'School / Trust')
     },
     {
       id: 'hub_backup',

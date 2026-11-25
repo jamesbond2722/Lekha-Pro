@@ -162,7 +162,7 @@ export const GstHubView: React.FC = () => {
           <FileCheck className="w-6 h-6 text-amber-400" />
           <div>
             <h1 className="text-base font-bold text-white font-mono uppercase tracking-wider">
-              GST Return Filing Hub & Audit Center
+              GST Returns and Audit
             </h1>
             <p className="text-xs text-slate-400">
               Generate GSTR-1, GSTR-3B and e-Invoice/E-way JSON per GSTN Portal Rules

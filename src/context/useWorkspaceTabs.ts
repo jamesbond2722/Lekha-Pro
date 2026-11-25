@@ -1,33 +1,6 @@
 import { useState } from 'react';
 import { AppView, WorkspaceTab } from '../types';
-
-export const VIEW_TITLE_MAP: Record<AppView, string> = {
-  dashboard: 'Home',
-  daybook: 'Day Book',
-  trialBalance: 'Trial Balance',
-  pnl: 'Profit & Loss',
-  balanceSheet: 'Balance Sheet',
-  stockSummary: 'Stock Summary',
-  gstSummary: 'GST Summary',
-  masters: 'Masters',
-  partners: 'Partners',
-  capitalNote: "Partners' Capital Note",
-  xmlMigration: 'Tally XML',
-  plugins: 'Plugins',
-  features: 'Features (F11)',
-  vouchers: 'Vouchers',
-  editLog: 'Audit Trail',
-  yearEndClosing: 'Year-End Closing',
-  universalReport: 'Report',
-  systemCheck: 'System Check',
-  banking: 'Banking & BRS',
-  gstHub: 'GST Hub',
-  taxCenter: 'TDS & Tax',
-  backupRestore: 'Backup & Restore',
-  compliance: 'Compliance Calendar',
-  inventoryHub: 'Advanced Inventory',
-  institution: 'School / Trust Hub'
-};
+import { SCREEN_TITLES } from '../labels';
 
 const INITIAL_TABS: WorkspaceTab[] = [
   {
@@ -71,7 +44,7 @@ export function useWorkspaceTabs() {
     const newTabId = `tab_${tabKey}`;
     const newTab: WorkspaceTab = {
       id: newTabId,
-      title: customTitle || VIEW_TITLE_MAP[view] || view,
+      title: customTitle || SCREEN_TITLES[view] || view,
       view,
       closable: true,
       metadata

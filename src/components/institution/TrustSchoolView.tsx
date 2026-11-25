@@ -61,7 +61,7 @@ export const TrustSchoolView: React.FC = () => {
           <School className="w-6 h-6 text-amber-400" />
           <div>
             <h1 className="text-base font-bold text-white font-mono uppercase tracking-wider">
-              Educational Trust & School Hub
+              Educational Trust and School
             </h1>
             <p className="text-xs text-slate-400">
               DCB (Demand, Collection, Balance) Fee Register and Section 80G Donation Management

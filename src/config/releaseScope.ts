@@ -34,21 +34,21 @@ export const VIEW_SCOPE: ViewScope[] = [
   { view: 'masters', title: 'Masters', release: 'v1.0', enabled: true, reason: 'Groups, ledgers, stock masters' },
   { view: 'partners', title: 'Partners', release: 'v1.0', enabled: true, reason: 'Partnership capital and profit sharing' },
   { view: 'capitalNote', title: "Partners' Capital Note", release: 'v1.0', enabled: true, reason: 'ICAI note' },
-  { view: 'xmlMigration', title: 'Tally XML Import / Export', release: 'v1.0', enabled: true, reason: 'Tally migration tools' },
+  { view: 'xmlMigration', title: 'Tally Import / Export', release: 'v1.0', enabled: true, reason: 'Tally migration tools' },
   { view: 'features', title: 'Company Features', release: 'v1.0', enabled: true, reason: 'Shows only implemented features' },
   { view: 'editLog', title: 'Edit Log', release: 'v1.0', enabled: true, reason: 'Audit trail with hash chain' },
-  { view: 'gstHub', title: 'GST Returns Hub', release: 'v1.0', enabled: true, reason: 'GSTR-1 and GSTR-3B screens' },
+  { view: 'gstHub', title: 'GST Returns', release: 'v1.0', enabled: true, reason: 'GSTR-1 and GSTR-3B screens' },
   { view: 'backupRestore', title: 'Backup & Restore', release: 'v1.0', enabled: true, reason: 'Backup and restore' },
   { view: 'universalReport', title: 'Report viewer', release: 'v1.0', enabled: true, reason: 'Cash book, bank book, ageing' },
   { view: 'systemCheck', title: 'System Check', release: 'v1.0', enabled: true, reason: 'Diagnostics' },
 
   // ---- Later releases: hidden until rebuilt on real data ----
-  { view: 'gstSummary', title: 'GST Summary (old)', release: 'v1.0', enabled: false, reason: 'Superseded by the GST Hub' },
+  { view: 'gstSummary', title: 'GST Summary (old)', release: 'v1.0', enabled: false, reason: 'Superseded by the GST Returns screen' },
   { view: 'plugins', title: 'Plugins', release: 'v1.1', enabled: false, reason: 'Not built yet' },
   { view: 'yearEndClosing', title: 'Year-End Closing', release: 'v1.1', enabled: false, reason: 'Not part of the v1.0 scope' },
   { view: 'banking', title: 'Banking & BRS', release: 'v1.1', enabled: false, reason: 'Bank reconciliation is a v1.1 feature' },
   { view: 'taxCenter', title: 'TDS & Tax Center', release: 'v1.1', enabled: false, reason: 'TDS / advance tax is a v1.1 feature' },
-  { view: 'compliance', title: 'Compliance Calendar', release: 'v1.1', enabled: false, reason: 'Statutory calendar is a v1.1 feature' },
+  { view: 'compliance', title: 'Due Dates Calendar', release: 'v1.1', enabled: false, reason: 'Statutory calendar is a v1.1 feature' },
   { view: 'inventoryHub', title: 'Warehouse & Batches', release: 'v1.3', enabled: false, reason: 'Advanced inventory is a later release' },
   { view: 'institution', title: 'School / Trust DCB', release: 'v1.2', enabled: false, reason: 'Educational trusts are a v1.2 feature' }
 ];

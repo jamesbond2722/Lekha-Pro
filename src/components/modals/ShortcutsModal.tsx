@@ -100,7 +100,7 @@ export const ShortcutsModal: React.FC = () => {
           {/* Workspace Tabs Navigation */}
           <div>
             <h3 className="font-mono font-bold uppercase text-sky-400 border-b border-[#2C4F76] pb-1 mb-2">
-              Workspace Tab Navigation (Ctrl+Tab / Alt+1..9)
+              Open Tabs (Ctrl+Tab / Alt+1..9)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {tabShortcuts.map((item) => (

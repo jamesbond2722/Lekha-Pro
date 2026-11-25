@@ -141,7 +141,7 @@ export function buildGoToOptions({
     {
       id: 'rep_gst_summary',
       category: 'Report',
-      title: 'GST Summary & Returns Hub',
+      title: 'GST Summary and Returns',
       subtitle: 'GSTR-1, GSTR-3B tax summary, outward supplies and ITC',
       shortcut: 'G',
       icon: FileCheck,
