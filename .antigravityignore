@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-electron/
+release/
+e2e/screens/
+build/
+docs/MASTER_PROMPT.md
+docs/BUILD_PLAN.md
+docs/CHART_OF_ACCOUNTS_ICAI.md
+docs/ANTIGRAVITY_KEYBOARD_FIX_BRIEF.md
+docs/HANDOVER_TO_ANTIGRAVITY.md
+docs/INDEPENDENT_REVIEW_BRIEF.md
+docs/SOFTWARE_PROGRESS_AND_UPDATES.md
+docs/QA_AUDIT_REPORT.md

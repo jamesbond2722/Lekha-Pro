@@ -1,6 +1,8 @@
 {
   "name": "lekhapro",
   "productName": "LekhaPro",
+  "description": "Offline Windows desktop accounting, GST, TDS, and inventory software for Indian small businesses.",
+  "author": "LekhaPro Team",
   "private": true,
   "version": "1.0.0",
   "main": "dist-electron/main.cjs",
@@ -12,17 +14,20 @@
     "build": "tsc && vite build && node scripts/build-electron.mjs",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "lint": "node node_modules/eslint/bin/eslint.js src electron tests",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run check:colors",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "lint": "node node_modules/eslint/bin/eslint.js --cache --cache-location node_modules/.cache/.eslintcache src electron tests",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run check:colors && npm run check:wording",
+    "verify:quick": "npm run typecheck && npm run lint && npx vitest run --changed",
+    "verify:gate": "node scripts/verify-fast.mjs",
     "inventory": "node scripts/feature-inventory.mjs",
     "readiness": "node scripts/entity-readiness.mjs",
     "check:colors": "node scripts/check-colors.mjs",
+    "check:wording": "node scripts/check-wording.mjs",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"electron/**/*.{ts,cjs}\" \"tests/**/*.{ts,tsx}\"",
     "desktop": "node scripts/build-electron.mjs && electron dist-electron/main.cjs",
     "start": "tsc && vite build && node scripts/build-electron.mjs && electron dist-electron/main.cjs",
     "smoke": "node scripts/build-electron.mjs && node scripts/smoke.mjs",
-    "test:e2e": "playwright test",
+    "test:e2e": "node node_modules/@playwright/test/cli.js test",
     "dist": "tsc && vite build && node scripts/build-electron.mjs && electron-builder --win nsis"
   },
   "dependencies": {
@@ -33,7 +38,15 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@fontsource-variable/anek-bangla": "^5.3.0",
+    "@fontsource-variable/anek-devanagari": "^5.3.0",
+    "@fontsource-variable/anek-gujarati": "^5.3.0",
+    "@fontsource-variable/anek-kannada": "^5.3.0",
+    "@fontsource-variable/anek-malayalam": "^5.3.0",
+    "@fontsource-variable/anek-tamil": "^5.3.0",
+    "@fontsource-variable/anek-telugu": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource/tiro-kannada": "^5.3.0",
     "@playwright/test": "^1.65.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -66,6 +79,7 @@
     "electronVersion": "37.10.3",
     "npmRebuild": false,
     "asar": true,
+    "afterPack": "scripts/stamp-exe-icon.mjs",
     "asarUnpack": [
       "**/node_modules/better-sqlite3/**"
     ],
@@ -95,15 +109,33 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "dist-electron/defs",
+        "to": "defs",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "win": {
       "target": "nsis",
+      "icon": "build/icon.ico",
       "signAndEditExecutable": false
     },
+    "fileAssociations": [
+      {
+        "ext": "lekha",
+        "name": "LekhaPro Company File",
+        "description": "LekhaPro Accounting Company File",
+        "role": "Editor"
+      }
+    ],
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "LekhaPro",
