@@ -235,7 +235,7 @@ export function buildStockMovementsFromTally(
   const movementType: 'IN' | 'OUT' = isOut ? 'OUT' : 'IN';
 
   return (voucher.inventoryEntries || [])
-    .filter((entry: TallyParsedInventoryEntry) => entry.itemName && entry.qtyMilli > 0)
+    .filter((entry: TallyParsedInventoryEntry) => Boolean(entry.itemName) && (entry.qtyMilli > 0 || (entry.amountPaise || 0) > 0))
     .map((entry: TallyParsedInventoryEntry) => {
       const itemRes = upsertParsedStockItem(
         db,
