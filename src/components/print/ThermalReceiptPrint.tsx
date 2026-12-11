@@ -77,7 +77,7 @@ export const ThermalReceiptPrint: React.FC = () => {
             {/* Header */}
             <div className="text-center space-y-1 pb-2 border-b border-dashed border-black">
               <h2 className="font-extrabold text-sm uppercase">{activeCompany?.name}</h2>
-              {activeCompany?.address && <p className="text-xs text-gray-700">{activeCompany.address}</p>}
+              {activeCompany?.address && <p className="text-xs text-fg-secondary">{activeCompany.address}</p>}
               {activeCompany?.gstin && <p className="text-xs">GSTIN: {activeCompany.gstin}</p>}
               {activeCompany?.phone && <p className="text-xs">Tel: {activeCompany.phone}</p>}
               {!isSalesBill && <p className="text-xs font-bold uppercase pt-1">{meta.heading}</p>}
@@ -114,7 +114,7 @@ export const ThermalReceiptPrint: React.FC = () => {
                     vch.stockEntries.map((se, i) => (
                       <div key={i} className="text-xs">
                         <div className="font-semibold truncate">{se.itemName}</div>
-                        <div className="flex justify-between text-gray-700">
+                        <div className="flex justify-between text-fg-secondary">
                           <span>{formatQty(se.qtyMilli ?? (se.qty || 0) * 1000)} {se.unitSymbol} x {formatPaise(se.ratePaise, false)}</span>
                           <span>{formatPaise(se.amountPaise, false)}</span>
                         </div>
@@ -154,19 +154,19 @@ export const ThermalReceiptPrint: React.FC = () => {
                 </div>
               )}
               {isSalesBill && vch.cgstTotalPaise > 0 && (
-                <div className="flex justify-between text-gray-700">
+                <div className="flex justify-between text-fg-secondary">
                   <span>CGST:</span>
                   <span>{formatPaise(vch.cgstTotalPaise)}</span>
                 </div>
               )}
               {isSalesBill && vch.sgstTotalPaise > 0 && (
-                <div className="flex justify-between text-gray-700">
+                <div className="flex justify-between text-fg-secondary">
                   <span>SGST:</span>
                   <span>{formatPaise(vch.sgstTotalPaise)}</span>
                 </div>
               )}
               {isSalesBill && vch.igstTotalPaise > 0 && (
-                <div className="flex justify-between text-gray-700">
+                <div className="flex justify-between text-fg-secondary">
                   <span>IGST:</span>
                   <span>{formatPaise(vch.igstTotalPaise)}</span>
                 </div>
@@ -188,6 +188,16 @@ export const ThermalReceiptPrint: React.FC = () => {
 
             {/* Footer */}
             <div className="text-center pt-3 space-y-1.5 text-xs flex flex-col items-center">
+              {(() => {
+                const einvQr = String((vch as any).irnQrCode || vch.irn || '').trim();
+                if (!einvQr) return null;
+                return (
+                  <div data-testid="thermal-einvoice-qr" className="flex flex-col items-center gap-1 pb-1">
+                    <QrCodeSvg value={einvQr} size={76} label="e-Invoice QR Code" />
+                    <span className="text-[10px]">e-Invoice IRN QR</span>
+                  </div>
+                );
+              })()}
               {isSalesBill && upiUri && (
                 <div className="flex flex-col items-center gap-1 pb-1">
                   <QrCodeSvg value={upiUri} size={76} label="Scan UPI QR to Pay" />
@@ -199,7 +209,7 @@ export const ThermalReceiptPrint: React.FC = () => {
               ) : (
                 <p className="font-bold pt-2">Authorised Signatory</p>
               )}
-              <p className="text-[9px] text-gray-500">Powered by LekhaPro 100% Offline</p>
+              <p className="text-[9px] text-fg-muted">Powered by LekhaPro 100% Offline</p>
             </div>
           </div>
         </div>

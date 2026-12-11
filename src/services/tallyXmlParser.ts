@@ -61,6 +61,8 @@ function extractStockItemGstAndHsn(node: Element): { hsnCode: string; gstRatePer
 function extractLedgerAddressAndGst(node: Element): {
   gstin?: string;
   state?: string;
+  city?: string;
+  pincode?: string;
   address?: string;
 } {
   const nestedGstin = Array.from(node.getElementsByTagName('LEDGSTREGDETAILS.LIST'))
@@ -76,9 +78,13 @@ function extractLedgerAddressAndGst(node: Element): {
   const addressLines = Array.from(node.getElementsByTagName('ADDRESS'))
     .map((el) => cleanTallyText(el.textContent))
     .filter(Boolean);
+  const pincode =
+    xmlTagText(node, 'PINCODE') || mailingBlocks.map((b) => xmlTagText(b, 'PINCODE')).find(Boolean) || undefined;
+  const city =
+    xmlTagText(node, 'CITY') || xmlTagText(node, 'PLACE') || mailingBlocks.map((b) => xmlTagText(b, 'CITY')).find(Boolean) || undefined;
   const address = addressLines.length > 0 ? Array.from(new Set(addressLines)).join(', ') : undefined;
 
-  return { gstin, state, address };
+  return { gstin, state, city, pincode, address };
 }
 
 export function parseTallyXmlDocument(rawXml: string, sourceName = 'Tally XML'): TallyParsedBundle {
@@ -190,6 +196,8 @@ export function parseTallyXmlDocument(rawXml: string, sourceName = 'Tally XML'):
       openingBalanceType: opening.type,
       gstin: meta.gstin,
       state: meta.state,
+      city: meta.city,
+      pincode: meta.pincode,
       address: meta.address,
       phone: xmlTagText(node, 'LEDGERPHONE') || xmlTagText(node, 'LEDGERMOBILE') || undefined,
       email: xmlTagText(node, 'EMAIL') || undefined,

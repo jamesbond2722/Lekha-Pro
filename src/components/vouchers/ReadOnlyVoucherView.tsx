@@ -30,6 +30,9 @@ export interface ReadOnlyVoucherData {
   roundOffPaise?: number;
   billStatusLabel?: string;
   isSettled?: boolean;
+  ewayBillNo?: string;
+  ewayBillDate?: string;
+  ewayValidUpto?: string;
 }
 
 export interface ReadOnlyVoucherViewProps {
@@ -156,6 +159,17 @@ export const ReadOnlyVoucherView: React.FC<ReadOnlyVoucherViewProps> = ({
               <div>
                 <span className="text-fg-muted mr-1">Place of Supply:</span>
                 <span className="font-medium text-fg">{voucher.placeOfSupply}</span>
+              </div>
+            )}
+            {voucher.ewayBillNo && (
+              <div data-testid="voucher-view-eway">
+                <span className="text-fg-muted mr-1">E-Way Bill:</span>
+                <span className="font-mono font-semibold text-fg">{voucher.ewayBillNo}</span>
+                {voucher.ewayValidUpto && (
+                  <span className="text-fg-secondary ml-1.5 font-mono">
+                    (Valid Upto: {voucher.ewayValidUpto.slice(0, 16).replace('T', ' ')} IST)
+                  </span>
+                )}
               </div>
             )}
           </div>

@@ -4,6 +4,7 @@ import { Ledger, INDIAN_STATES } from '../../types';
 import { generateId, rupeesToPaise } from '../../utils/formatters';
 import { getStatementLineDisplay } from '../../utils/statementLines';
 import { getLekhaDb } from '../../services/storage';
+import { validateGstinAndStateMatch, validateIndianPinCode } from '../../shared/pinCodeValidator';
 
 export function useLedgerFormState(
   ledgerToEdit?: Ledger | null,
@@ -20,6 +21,8 @@ export function useLedgerFormState(
   const [gstin, setGstin] = useState(ledgerToEdit?.gstin || '');
   const [state, setState] = useState(ledgerToEdit?.state || activeCompany?.state || 'Maharashtra');
   const [stateCode, setStateCode] = useState(ledgerToEdit?.stateCode || activeCompany?.stateCode || '27');
+  const [city, setCity] = useState(ledgerToEdit?.city || '');
+  const [pinCode, setPinCode] = useState(ledgerToEdit?.pinCode || '');
   const [address, setAddress] = useState(ledgerToEdit?.address || '');
   const [phone, setPhone] = useState(ledgerToEdit?.phone || '');
   const [email, setEmail] = useState(ledgerToEdit?.email || '');
@@ -93,9 +96,17 @@ export function useLedgerFormState(
       return;
     }
 
-    if (gstin.trim() && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstin.trim())) {
-      setError('Invalid GSTIN format (e.g. 27ABCDE1234F1Z5)');
+    const gstCheck = validateGstinAndStateMatch(gstin, stateCode);
+    if (!gstCheck.valid) {
+      setError(gstCheck.error || 'Invalid GSTIN format or State mismatch.');
       return;
+    }
+    if (pinCode.trim()) {
+      const pinCheck = validateIndianPinCode(pinCode, stateCode);
+      if (!pinCheck.valid) {
+        setError(pinCheck.error || 'Invalid 6-digit PIN code.');
+        return;
+      }
     }
 
     const newOpeningPaise = rupeesToPaise(opBalRupees || 0);
@@ -120,6 +131,8 @@ export function useLedgerFormState(
       gstin: gstin.trim() || undefined,
       state,
       stateCode,
+      city: city.trim() || undefined,
+      pinCode: pinCode.trim() || undefined,
       address: address.trim() || undefined,
       phone: phone.trim() || undefined,
       email: email.trim() || undefined,
@@ -162,6 +175,10 @@ export function useLedgerFormState(
     handleGstinChange,
     state,
     handleStateChange,
+    city,
+    setCity,
+    pinCode,
+    setPinCode,
     address,
     setAddress,
     phone,

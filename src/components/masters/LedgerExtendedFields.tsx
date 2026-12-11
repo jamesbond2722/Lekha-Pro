@@ -11,6 +11,10 @@ interface LedgerExtendedFieldsProps {
   setPhone: (val: string) => void;
   email: string;
   setEmail: (val: string) => void;
+  city?: string;
+  setCity?: (val: string) => void;
+  pinCode?: string;
+  setPinCode?: (val: string) => void;
   address: string;
   setAddress: (val: string) => void;
   creditPeriodDays: string;
@@ -37,6 +41,10 @@ export const LedgerExtendedFields: React.FC<LedgerExtendedFieldsProps> = ({
   setPhone,
   email,
   setEmail,
+  city = '',
+  setCity,
+  pinCode = '',
+  setPinCode,
   address,
   setAddress,
   creditPeriodDays,
@@ -101,6 +109,35 @@ export const LedgerExtendedFields: React.FC<LedgerExtendedFieldsProps> = ({
           />
         </div>
       </div>
+
+      {/* City & 6-Digit PIN (e-Invoice Loc & Pin) */}
+      {(setCity || setPinCode) && (
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-fg-muted font-semibold mb-1">{tr('City / Location')}</label>
+            <input
+              type="text"
+              maxLength={50}
+              value={city}
+              onChange={(e) => setCity?.(e.target.value)}
+              placeholder="e.g. Bengaluru"
+              className="w-full bg-app border border-line rounded px-2.5 py-1 text-fg focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-fg-muted font-semibold mb-1">{tr('6-Digit PIN Code')}</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={pinCode}
+              onChange={(e) => setPinCode?.(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="e.g. 560003"
+              className="w-full bg-app border border-line rounded px-2.5 py-1 font-mono text-fg focus:outline-none"
+            />
+          </div>
+        </div>
+      )}
 
       {/* Address */}
       <div>

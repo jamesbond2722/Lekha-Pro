@@ -12,6 +12,11 @@ const OPTION_VIEW: Record<string, AppView> = {
   rep_balance_sheet: 'balanceSheet',
   rep_ratio_cashflow: 'ratioAndCashFlow',
   rep_stock_summary: 'stockSummary',
+  rep_sales_hub: 'salesHub',
+  rep_purchase_hub: 'purchaseHub',
+  rep_accounts_hub: 'accountsHub',
+  rep_tax_hub: 'taxHub',
+  rep_data_hub: 'dataHub',
   rep_gst_summary: 'gstHub',
   rep_edit_log: 'editLog',
   rep_cash_book: 'universalReport',
@@ -169,6 +174,34 @@ export function buildHubOptions(
       icon: FileCheck,
       action: () => navigate('gstHub', 'GST Returns')
     },
+    {
+      id: 'hub_einvoice_center',
+      category: 'Report',
+      title: 'e-Invoice Center',
+      subtitle: 'Bulk validate, export IRP JSON files & track IRN queue',
+      shortcut: 'Alt+N',
+      icon: FileCheck,
+      action: () => navigate('einvoiceCenter', 'e-Invoice Center')
+    },
+    {
+      id: 'hub_eway_center',
+      category: 'Report',
+      title: 'E-Way Bill Center',
+      subtitle: 'Prepare, bulk-export NIC EWB-01 JSON & track E-Way Bill status',
+      shortcut: 'Alt+W',
+      icon: FileCheck,
+      action: () => navigate('ewayCenter', 'E-Way Bill Center')
+    },
+    {
+      id: 'report_ledger_monthly_summary',
+      category: 'Report',
+      title: 'Ledger Monthly Summary',
+      subtitle: 'Period buckets (Daily to Yearly) with Change View (Ctrl+H) & chart drill-down',
+      icon: FileCheck,
+      action: () => navigate('ledgerMonthlySummary', 'Ledger Monthly Summary')
+    },
+    { id: 'report_party_item_analysis', category: 'Report', title: 'Party-Item Analysis & Margin', subtitle: 'Per-item purchases, sales, effective rates, returns & margin', shortcut: 'Alt+Y', icon: FileCheck, action: () => navigate('partyItemAnalysis', 'Party-Item Analysis') },
+    { id: 'report_movement_analysis', category: 'Report', title: 'Stock Movement & Transfer Analysis', subtitle: 'Group, category, item, ledger movement & godown transfers', shortcut: 'Alt+Shift+M', icon: FileCheck, action: () => navigate('movementAnalysis', 'Movement Analysis') },
     {
       id: 'hub_tax',
       category: 'Report',

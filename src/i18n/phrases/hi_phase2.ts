@@ -1,0 +1,22 @@
+/** Phase 2 labels (Hindi): Stock Hub and its voucher lists. Machine-assisted wording: have a native speaker review. */
+export const HI_PHASE2_PHRASES: Record<string, string> = {
+  'Stock Hub': 'स्टॉक केंद्र',
+  'Batches': 'बैच',
+  'Bill of Materials': 'सामग्री सूची (BOM)',
+  'Delivery Note': 'डिलीवरी नोट',
+  'Receipt Note': 'रसीद नोट',
+  'Rejections In and Out': 'अस्वीकृत माल: आवक और जावक',
+  'Rejections In': 'अस्वीकृत माल आवक',
+  'Rejections Out': 'अस्वीकृत माल जावक',
+  'Price Lists': 'मूल्य सूचियाँ',
+  'Reorder Levels': 'पुनः ऑर्डर स्तर',
+  'Movement Analysis': 'गतिविधि विश्लेषण',
+  'Loading…': 'लोड हो रहा है…',
+  'No screens are available in this hub.': 'इस केंद्र में कोई स्क्रीन उपलब्ध नहीं है।',
+  'Search number, party or narration': 'नंबर, पार्टी या विवरण खोजें',
+  'No vouchers match your search.': 'आपकी खोज से कोई वाउचर मेल नहीं खाता।',
+  'No vouchers of this type yet. Use the button above to create one.': 'इस प्रकार का कोई वाउचर अभी नहीं है। बनाने के लिए ऊपर का बटन दबाएँ।',
+  'Cancelled': 'रद्द',
+  'Showing the newest {n} of {total}. Use the Day Book to see all.': '{total} में से नवीनतम {n} दिख रहे हैं। सभी देखने के लिए डे बुक खोलें।',
+  '{n} voucher(s)': '{n} वाउचर',
+};

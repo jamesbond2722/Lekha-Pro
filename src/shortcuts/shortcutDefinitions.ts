@@ -5,6 +5,8 @@ import { ONBOARDING_SHORTCUTS } from './onboardingShortcuts';
 import { DIALOG_SHORTCUTS } from './dialogShortcuts';
 import { UTILITY_SHORTCUT_DEFS } from './utilityShortcutDefs';
 import { WORKSPACE_TAB_SHORTCUTS, LIST_MARKING_SHORTCUTS } from './tabShortcuts';
+import { PHASE1_SHORTCUTS, REPORT_MODE_SHORTCUTS } from './phase1ShortcutDefinitions';
+import { HUB_SHORTCUTS } from './hubShortcutDefinitions';
 
 export * from './shortcutTypes';
 export * from './gatewayShortcuts';
@@ -17,6 +19,9 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
   ...WORKSPACE_TAB_SHORTCUTS,
   ...LIST_MARKING_SHORTCUTS,
   ...RIBBON_SHORTCUTS,
+  ...PHASE1_SHORTCUTS,
+  ...REPORT_MODE_SHORTCUTS,
+  ...HUB_SHORTCUTS,
 
   // Voucher Shortcuts (Scope: voucher)
   {

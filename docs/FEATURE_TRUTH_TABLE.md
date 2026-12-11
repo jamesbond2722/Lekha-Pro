@@ -78,3 +78,17 @@ Registered operations: 223. Called by at least one screen/service: 202. Never ca
 
 - A screen marked **Not in release** is unreachable from menus, Go-To and shortcuts (see `src/config/releaseScope.ts`) and `GatewayLayout` refuses to render it.
 - The table is generated from source text, so it is a map of what the code contains, not a substitute for a test. Runtime behaviour is proven by `npm test` and `npm run test:e2e`.
+
+
+## V3 Upgrade Phases Feature Additions (Phases 1–10A — Code Built; Pending Local PC Verification)
+| Feature / Screen | Route / Shortcut | Status (Honesty Rule) | Test Proof File |
+|---|---|---|---|
+| Six Workspace Hubs & New Sidebar | `salesHub`, `purchaseHub`, `stockHub`, `accountsHub`, `taxHub`, `dataHub` | CODE BUILT (run tests on PC) | `tests/tourSidebarAnchors.test.tsx` |
+| E-Invoice Rules, PIN Validation, INV-01 Builder & Validator | `Settings → GST`, `VoucherDispatchSection` | CODE BUILT (run tests on PC) | `tests/phase4a1EinvoiceAdvisor.test.ts`, `phase4a2PinAndMissingDetails.test.ts`, `phase4b1EinvoiceReadiness.test.ts`, `phase4b2EinvoiceValidatorAndVoucher.test.tsx` |
+| E-Invoice Center, Bulk Export, Result Import, IRN Lock & Print/QR/PDF | `einvoiceCenter` (`Alt+N`) | CODE BUILT (run tests on PC) | `tests/phase5aEinvoiceCenter.test.tsx`, `phase5bEinvoiceImportAndLocks.test.tsx`, `phase6aEinvoicePrintLayout.test.tsx`, `phase6bEinvoiceQrAndPdf.test.tsx` |
+| E-Way Bill Rules, Transport Details, Part-A JSON & E-Invoice `EwbDtls` Link | `VoucherDispatchSection` | CODE BUILT (run tests on PC) | `tests/phase7a1EwayAdvisor.test.ts`, `tests/phase7a2EwayPartAAndLink.test.ts` |
+| E-Way Bill Center, Result Import, Part-B Vehicle Update & IST Expiry Tracker | `ewayCenter` (`Alt+W`), Dashboard Widget | CODE BUILT (run tests on PC) | `tests/phase7a3EwayCenterAndChips.test.ts`, `tests/phase7b1EwayImportAndPartB.test.ts`, `tests/phase7b2EwayExpiryAndWidget.test.ts` |
+| Period Buckets Engine, Change View (`Ctrl+H`), Clickable SVG Chart & Excel | `ledgerMonthlySummary`, Stock/Registers/GST | CODE BUILT (run tests on PC) | `tests/phase8aPeriodBuckets.test.ts`, `tests/phase8bChangeViewAndMonthlySummary.test.tsx`, `tests/phase8cPeriodReportsAndExcel.test.ts` |
+| Party-Item Analysis with Margin | `partyItemAnalysis` (`Alt+Y`) | CODE BUILT (run tests on PC) | `tests/phase9aPartyItemAnalysis.test.ts` |
+| Stock Movement & Godown/Branch Transfer Analysis | `movementAnalysis` (`Alt+Shift+M`) | CODE BUILT (run tests on PC) | `tests/phase9bMovementAndTransferAnalysis.test.ts` |
+| Tour, Multilingual Help (EN/HI/KN) & Expanded Glossary | `F1`, First-Run Tour | CODE BUILT (run tests on PC) | `tests/phase10aTourHelpGlossary.test.tsx` |

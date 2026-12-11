@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Filter, RotateCcw, Search } from 'lucide-react';
 import { SmartDateInput } from '../common/SmartDateInput';
 import { useShortcut } from '../../shortcuts/useShortcut';
@@ -23,6 +23,8 @@ interface DayBookFilterBarProps {
   setToDate: (date: string) => void;
   auditPill: 'ALL' | 'CREATED' | 'ALTERED' | 'CANCELLED';
   setAuditPill: (pill: 'ALL' | 'CREATED' | 'ALTERED' | 'CANCELLED') => void;
+  includeNonAccounting?: boolean;
+  setIncludeNonAccounting?: (val: boolean) => void;
   advanced: DayBookAdvancedCriteria;
   setAdvanced: (next: DayBookAdvancedCriteria) => void;
   rightSlot?: React.ReactNode;
@@ -39,6 +41,8 @@ export const DayBookFilterBar: React.FC<DayBookFilterBarProps> = ({
   setToDate,
   auditPill,
   setAuditPill,
+  includeNonAccounting = false,
+  setIncludeNonAccounting,
   advanced,
   setAdvanced,
   rightSlot
@@ -53,21 +57,6 @@ export const DayBookFilterBar: React.FC<DayBookFilterBarProps> = ({
       focus_report_search: () => searchRef.current?.focus(),
     }
   });
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F4' && !e.altKey && !e.ctrlKey && !e.metaKey) {
-        if (document.querySelector('[role="dialog"]')) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const order = ['ALL', 'Sales', 'Purchase', 'Receipt', 'Payment', 'Journal', 'Contra', 'Credit Note', 'Debit Note'];
-        const idx = order.indexOf(selectedType);
-        setSelectedType(order[(idx + 1) % order.length]);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [selectedType, setSelectedType]);
 
   const activeAdvCount = [
     advanced.partyQuery.trim() !== '',
@@ -109,7 +98,25 @@ export const DayBookFilterBar: React.FC<DayBookFilterBarProps> = ({
           <option value="Journal">{tr('Journal (F7)')}</option>
           <option value="Debit Note">{tr('Debit Note')}</option>
           <option value="Credit Note">{tr('Credit Note')}</option>
+          <option value="Sales Order">{tr('Sales Order')}</option>
+          <option value="Purchase Order">{tr('Purchase Order')}</option>
+          <option value="Quotation">{tr('Quotation')}</option>
+          <option value="Proforma Invoice">{tr('Proforma Invoice')}</option>
+          <option value="Memorandum">{tr('Memorandum')}</option>
+          <option value="Reversing Journal">{tr('Reversing Journal')}</option>
         </select>
+
+        {selectedType === 'ALL' && setIncludeNonAccounting && (
+          <label className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-line bg-surface-subtle text-fg-secondary hover:text-fg cursor-pointer select-none">
+            <input
+              type="checkbox"
+              aria-label="Include Orders, Memos & Optional Vouchers"
+              checked={includeNonAccounting}
+              onChange={(e) => setIncludeNonAccounting(e.target.checked)}
+            />
+            <span>{tr('Include Orders / Memos')}</span>
+          </label>
+        )}
 
         <div className="flex items-center space-x-1 bg-surface-subtle border border-line rounded-lg px-2 py-1 font-mono">
           <span className="text-fg-muted shrink-0">{tr('From:')}</span>

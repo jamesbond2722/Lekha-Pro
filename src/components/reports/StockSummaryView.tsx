@@ -3,6 +3,7 @@ import { AlertCircle, Package } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useReportConfig } from '../../context/ReportConfigContext';
 import { useShortcut } from '../../shortcuts/useShortcut';
+import { keyHint } from '../../shortcuts/shortcutHints';
 import { formatPaise } from '../../utils/formatters';
 import { exportStockSummaryCsv } from '../../shared/stockSummaryExport';
 import { buildReportFilterSummary } from '../../shared/exportFilterSummary';
@@ -108,24 +109,17 @@ export const StockSummaryView: React.FC = () => {
     handlers: {
       toggle_report_detailed: () => setIsDetailed((d) => !d),
       open_report_multi_filter: () => setIsMultiOpen(true),
-      focus_report_search: () => setIsMultiOpen(true)
+      focus_report_search: () => setIsMultiOpen(true),
+      toggle_valuation_mode: () => updateSection('stockSummary', { showValuationMethod: !stkCfg.showValuationMethod }),
+      open_movement_matrix: () => setIsMovementOpen(true)
     }
   });
-  useEffect(() => {
-    const onShowProfit = () => updateSection('stockSummary', { showAvgRate: !stkCfg.showAvgRate });
-    const onValuationMode = () => updateSection('stockSummary', { showValuationMethod: !stkCfg.showValuationMethod });
-    window.addEventListener('lekhapro_report_show_profit', onShowProfit);
-    window.addEventListener('lekhapro_report_valuation_mode', onValuationMode);
-    return () => {
-      window.removeEventListener('lekhapro_report_show_profit', onShowProfit);
-      window.removeEventListener('lekhapro_report_valuation_mode', onValuationMode);
-    };
-  }, [stkCfg.showAvgRate, stkCfg.showValuationMethod, updateSection]);
   useReportEvents({
     onToggleDetailed: () => setIsDetailed((d) => !d),
     onChangeView: () => setViewMode((m) => (m === 'group' ? 'item' : 'group')),
     onGroupMode: () => setViewMode('group'),
     onLedgerMode: () => setViewMode('item'),
+    onShowProfit: () => updateSection('stockSummary', { showAvgRate: !stkCfg.showAvgRate }),
     onOpenMultiFilter: () => setIsMultiOpen(true)
   });
 
@@ -232,10 +226,11 @@ export const StockSummaryView: React.FC = () => {
 
       <ReportShortcutStrip
         items={[
-          { keys: 'Ctrl+F', label: 'Quick Find', onClick: () => (document.querySelector('input[placeholder*="Filter stock item"]') as HTMLElement | null)?.focus() },
-          { keys: 'Alt+F12', label: 'Multi-Filter', active: countActiveMultiFilters(multiFilter) > 0, onClick: () => setIsMultiOpen(true) },
-          { keys: 'Alt+M', label: 'Movement & Margin Matrix', onClick: () => setIsMovementOpen(true) },
-          { keys: 'F12', label: 'Configure', onClick: () => openF12('stockSummary') }
+          { keys: keyHint('report_search_focus'), label: 'Quick Find', onClick: () => (document.querySelector('input[placeholder*="Filter stock item"]') as HTMLElement | null)?.focus() },
+          { keys: keyHint('report_multi_filter'), label: 'Multi-Filter', active: countActiveMultiFilters(multiFilter) > 0, onClick: () => setIsMultiOpen(true) },
+          { keys: keyHint('report_movement_matrix'), label: 'Movement & Margin Matrix', onClick: () => setIsMovementOpen(true) },
+          { keys: keyHint('report_valuation_mode'), label: 'Costing Method', active: stkCfg.showValuationMethod, onClick: () => updateSection('stockSummary', { showValuationMethod: !stkCfg.showValuationMethod }) },
+          { keys: keyHint('f12_configure'), label: 'Configure', onClick: () => openF12('stockSummary') }
         ]}
       />
       <ReportRangeFilterBar

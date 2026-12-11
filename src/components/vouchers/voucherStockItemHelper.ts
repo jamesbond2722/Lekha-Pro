@@ -106,7 +106,10 @@ export function computeUpdatedStockEntry(
 
   merged.inclusiveRatePaise = 0;
   const ratePaise = merged.ratePaise || 0;
-  const grossPaise = Math.round((qtyMilli * ratePaise) / 1000);
+  const isDirectValueOnly = qtyMilli === 0 && (updates.amountPaise !== undefined || ratePaise === 0);
+  const grossPaise = isDirectValueOnly
+    ? Math.max(0, Math.round(updates.amountPaise !== undefined ? updates.amountPaise : (merged.amountPaise || 0)))
+    : Math.round((qtyMilli * ratePaise) / 1000);
   const disc = computeItemTradeDiscount(
     grossPaise,
     { discountPercent: updates.discountPercent, discountPaise: updates.discountPaise },

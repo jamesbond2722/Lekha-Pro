@@ -100,7 +100,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = ({
         <tbody className="divide-y divide-black/40">
           {hasStockRows ? (
             linesToRender.map(({ se, index }) => (
-              <tr key={index} className="text-center">
+              <tr key={index} className="text-center break-inside-avoid">
                 <td className="py-1 px-2 border-r border-black font-mono">{index + 1}</td>
                 <td className="py-1 px-2.5 border-r border-black text-left font-semibold">
                   <div>{tm(se.itemName)}</div>
@@ -121,7 +121,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = ({
             ))
           ) : (
             ledgerLines.map((ent, i) => (
-              <tr key={i} className="text-center">
+              <tr key={i} className="text-center break-inside-avoid">
                 <td className="py-1 px-2 border-r border-black font-mono">{i + 1}</td>
                 <td className="py-1 px-2.5 border-r border-black text-left font-semibold">{tm(ent.ledgerName)}</td>
                 <td className="py-1 px-2 border-r border-black font-mono text-right">{formatPaise(ent.amountPaise, false)}</td>
@@ -192,7 +192,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = ({
           <tfoot>
             <tr className="border-t-2 border-black font-bold bg-black/5">
               <td colSpan={hasStockRows ? (showTaxRateColumns ? 3 : 2) : 2} className="py-1.5 px-2.5 text-right uppercase border-r border-black">
-                Total
+                Total (Qty &amp; Amount)
               </td>
               {hasStockRows && (
                 <td className="py-1.5 px-2 text-center font-mono border-r border-black" data-testid="print-total-qty">

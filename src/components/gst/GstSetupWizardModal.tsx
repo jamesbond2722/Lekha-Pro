@@ -5,6 +5,7 @@ import { runDbQuery } from '../../services/dbBridge';
 import { rupeesToPaise } from '../../utils/formatters';
 import {
   resolveApplicability,
+  type EinvoiceExemptCategory,
   type GstCompanyProfileInput,
   type GstFilingFrequency,
   type GstRegistrationType,
@@ -26,6 +27,8 @@ export const GstSetupWizardModal: React.FC<GstSetupWizardModalProps> = ({
   const [freq, setFreq] = useState<GstFilingFrequency>(initialProfile.filingFrequency || 'monthly');
   const [hasExports, setHasExports] = useState(Boolean(initialProfile.hasExports || initialProfile.hasSezSupplies));
   const [dealsExempt, setDealsExempt] = useState(Boolean(initialProfile.dealsInExemptOrNil));
+  const [exemptCategory, setExemptCategory] = useState<EinvoiceExemptCategory>(initialProfile.exemptCategory || 'none');
+  const [eInvoiceOverride, setEInvoiceOverride] = useState<boolean | null>(initialProfile.eInvoiceOverride ?? null);
   const [turnoverRupees, setTurnoverRupees] = useState(
     initialProfile.aggregateTurnoverPaise ? String(initialProfile.aggregateTurnoverPaise / 100) : ''
   );
@@ -44,6 +47,8 @@ export const GstSetupWizardModal: React.FC<GstSetupWizardModalProps> = ({
       hasExports,
       hasSezSupplies: hasExports,
       dealsInExemptOrNil: dealsExempt,
+      exemptCategory,
+      eInvoiceOverride,
     },
     {
       hasExemptOrNilSales: dealsExempt,
@@ -73,6 +78,8 @@ export const GstSetupWizardModal: React.FC<GstSetupWizardModalProps> = ({
         hasExports,
         hasSezSupplies: hasExports,
         dealsInExemptOrNil: dealsExempt,
+        exemptCategory,
+        eInvoiceOverride,
       });
       onSaved();
       onClose();
@@ -151,6 +158,41 @@ export const GstSetupWizardModal: React.FC<GstSetupWizardModalProps> = ({
                 <label className="flex items-center gap-2 p-2 rounded border border-line bg-app cursor-pointer">
                   <input type="checkbox" checked={dealsExempt} onChange={(e) => setDealsExempt(e.target.checked)} />
                   <span>Deal in Exempt / Nil-rated items?</span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="font-semibold text-fg">e-Invoice Exempt Entity Class</span>
+                  <select
+                    value={exemptCategory}
+                    onChange={(e) => setExemptCategory(e.target.value as EinvoiceExemptCategory)}
+                    className="mt-1 w-full rounded border border-line bg-app px-2 py-1.5"
+                  >
+                    <option value="none">None (Standard Threshold Rules)</option>
+                    <option value="sez_unit">SEZ Unit (Exempt; Developers not exempt)</option>
+                    <option value="bank_nbfc_insurer">Bank / NBFC / Financial Inst. / Insurer</option>
+                    <option value="gta">Goods Transport Agency (GTA)</option>
+                    <option value="passenger_transport">Passenger Transport Service</option>
+                    <option value="multiplex_cinema">Multiplex Cinema Exhibition</option>
+                    <option value="govt_local_authority">Government Dept / Local Authority</option>
+                    <option value="oidar_rule14">OIDAR Registered under Rule 14</option>
+                  </select>
+                </label>
+
+                <label className="block">
+                  <span className="font-semibold text-fg">e-Invoice Applicability Override</span>
+                  <select
+                    value={eInvoiceOverride === null ? 'auto' : eInvoiceOverride ? 'on' : 'off'}
+                    onChange={(e) =>
+                      setEInvoiceOverride(e.target.value === 'auto' ? null : e.target.value === 'on')
+                    }
+                    className="mt-1 w-full rounded border border-line bg-app px-2 py-1.5"
+                  >
+                    <option value="auto">Auto (By Turnover &amp; Rules Table)</option>
+                    <option value="on">Force Enable (Voluntary / Crossed in Past FY)</option>
+                    <option value="off">Force Disable</option>
+                  </select>
                 </label>
               </div>
 

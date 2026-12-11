@@ -11,11 +11,13 @@ export interface ReportShortcutsOptions {
   onRemoveLine?: () => void;
   onRestoreLines?: () => void;
   onAddVoucher?: () => void;
+  onOpenColumnar?: () => void;
+  onOpenVoucherTypes?: () => void;
 }
 
 /**
  * Shared report-scope shortcut hook so every report/register wires
- * Ctrl+F, Alt+F1, Alt+F12, Alt+2, Alt+X, Alt+R, and Alt+U identically.
+ * Ctrl+F, Alt+F1, Alt+F12, Alt+2, Alt+X, Alt+R, Alt+U, Alt+F8 (Columnar) and Alt+V (Voucher Types) identically.
  */
 export function useReportShortcuts({
   enabled = true,
@@ -26,7 +28,9 @@ export function useReportShortcuts({
   onCancelVoucher,
   onRemoveLine,
   onRestoreLines,
-  onAddVoucher
+  onAddVoucher,
+  onOpenColumnar,
+  onOpenVoucherTypes
 }: ReportShortcutsOptions): void {
   const handlers = useMemo(() => {
     const map: Record<string, ((e: KeyboardEvent) => void) | undefined> = {};
@@ -38,6 +42,8 @@ export function useReportShortcuts({
     if (onRemoveLine) map.remove_report_line = () => onRemoveLine();
     if (onRestoreLines) map.restore_report_lines = () => onRestoreLines();
     if (onAddVoucher) map.add_voucher_from_report = () => onAddVoucher();
+    if (onOpenColumnar) map.open_columnar_register = () => onOpenColumnar();
+    if (onOpenVoucherTypes) map.open_report_voucher_types = () => onOpenVoucherTypes();
     return map;
   }, [
     onFocusSearch,
@@ -47,7 +53,9 @@ export function useReportShortcuts({
     onCancelVoucher,
     onRemoveLine,
     onRestoreLines,
-    onAddVoucher
+    onAddVoucher,
+    onOpenColumnar,
+    onOpenVoucherTypes
   ]);
 
   useShortcut({

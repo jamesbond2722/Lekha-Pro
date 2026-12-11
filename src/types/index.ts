@@ -2,9 +2,18 @@ export type AccountingNature = 'Asset' | 'Liability' | 'Income' | 'Expense';
 
 export type AppView = 
   | 'dashboard' 
+  | 'salesHub'
+  | 'purchaseHub'
+  | 'stockHub'
+  | 'accountsHub'
+  | 'taxHub'
+  | 'dataHub'
   | 'vouchers' 
   | 'daybook' 
   | 'ledgerStatement'
+  | 'ledgerMonthlySummary'
+  | 'partyItemAnalysis'
+  | 'movementAnalysis'
   | 'trialBalance' 
   | 'pnl' 
   | 'balanceSheet' 
@@ -26,6 +35,8 @@ export type AppView =
   | 'systemCheck'
   | 'banking'
   | 'gstHub'
+  | 'einvoiceCenter'
+  | 'ewayCenter'
   | 'taxCenter'
   | 'backupRestore'
   | 'compliance'
@@ -54,94 +65,7 @@ export interface WorkspaceTab {
   };
 }
 
-export interface Company {
-  id: string;
-  name: string;
-  tradeName?: string;
-  gstin: string;
-  state: string;
-  stateCode: string; // e.g. "27" for Maharashtra
-  address: string;
-  phone: string;
-  email: string;
-  financialYearStart: string; // e.g. "2024-04-01"
-  financialYearEnd: string;   // e.g. "2025-03-31"
-  booksBeginningFrom: string; // e.g. "2024-04-01"
-  baseCurrencySymbol: string; // "₹"
-  panNumber: string;
-  bankName?: string;
-  bankAccountNumber?: string;
-  bankIfsc?: string;
-  bankBranch?: string;
-  filePath?: string;
-  fileName?: string;
-  /** False when the switcher could not read this company file. */
-  readable?: boolean;
-  hasPassword?: boolean;
-  passwordHint?: string | null;
-  entityType?: string;
-  businessType?: string;
-  icaiLevel?: string;
-  gstScheme?: string;
-  pinCode?: string;
-  currencySymbol?: string;
-  defaultValuationMethod?: string;
-  negativeStockMode?: string;
-}
-
-export interface AccountGroup {
-  id: string;
-  name: string;
-  localName?: string;
-  alias?: string;
-  parentGroupId?: string;
-  nature: AccountingNature;
-  affectsGrossProfit: boolean;
-  behavesLikeSubledger?: boolean;
-  nettDebitCredit?: boolean;
-  isDefault?: boolean;
-  isSystem?: boolean;
-  isTemplate?: boolean;
-  fsLineCode?: string | null;
-  maturityClass?: string;
-}
-
-export interface Ledger {
-  id: string;
-  companyId: string;
-  name: string;
-  localName?: string;
-  alias?: string;
-  groupId: string;
-  groupName?: string;
-  openingBalancePaise: number; // Integer in Paise
-  openingBalanceType: 'Dr' | 'Cr';
-  gstin?: string;
-  state?: string;
-  stateCode?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  creditPeriodDays?: number;
-  creditLimitPaise?: number;
-  bankAccountNo?: string;
-  bankIfsc?: string;
-  bankName?: string;
-  bankBranch?: string;
-  isTaxLedger?: boolean;
-  taxRatePercent?: number; // 0, 5, 12, 18, 28
-  isBankOrCash?: boolean;
-  fsLineOverride?: string | null;
-  maturity?: 'CURRENT' | 'NON_CURRENT' | 'NA';
-  msmeStatus?: 'NONE' | 'MICRO' | 'SMALL' | 'MEDIUM';
-  udyamNo?: string;
-  partnerId?: string | null;
-  partnerRole?: 'NONE' | 'CAPITAL' | 'CURRENT' | 'DRAWINGS' | 'INTEREST' | 'REMUNERATION' | 'LOAN';
-  isReserved?: boolean;
-  pan?: string;
-  panStatus?: string;
-  deducteeType?: 'individual' | 'huf' | 'company' | 'firm' | 'other';
-}
+export * from './companyAndLedgerTypes';
 
 import type { 
   Unit, 
@@ -281,9 +205,19 @@ export interface Voucher {
   totalAmountPaise: number;
   // F11 eWay bill & E-Invoice fields
   transporterId?: string;
+  transporterName?: string;
+  transportMode?: '1' | '2' | '3' | '4';
   vehicleNumber?: string;
-  distanceKm?: number; ewayBillNo?: string;
+  vehicleType?: 'R' | 'O';
+  transportDocNo?: string;
+  transportDocDate?: string;
+  distanceKm?: number;
+  ewaySubSupplyType?: string;
+  ewayTransactionType?: 1 | 2 | 3 | 4;
+  ewayBillNo?: string;
   ewayBillDate?: string;
+  ewayValidUpto?: string;
+  ewayStatus?: string;
   irn?: string;
   irnAckNo?: string;
   irnAckDate?: string;

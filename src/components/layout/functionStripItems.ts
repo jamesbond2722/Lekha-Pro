@@ -4,7 +4,7 @@
  */
 
 import { isReportView } from '../../shortcuts/reportViewScopes';
-import { comboFor } from '../../shortcuts/shortcutHints';
+import { comboFor, keyHint } from '../../shortcuts/shortcutHints';
 
 export interface StripState {
   activeView: string;
@@ -65,35 +65,35 @@ export function buildFunctionStrip(state: StripState, actions: StripActions): St
 
   if (isHome) {
     return [
-      { keyLabel: 'F4', label: 'Contra', onClick: () => actions.openVoucher('Contra'), active: false },
-      { keyLabel: 'F5', label: 'Payment', onClick: () => actions.openVoucher('Payment'), active: false },
-      { keyLabel: 'F6', label: 'Receipt', onClick: () => actions.openVoucher('Receipt'), active: false },
-      { keyLabel: 'F7', label: 'Journal', onClick: () => actions.openVoucher('Journal'), active: false },
-      { keyLabel: 'F8', label: 'Sales', onClick: () => actions.openVoucher('Sales'), active: false },
-      { keyLabel: 'F9', label: 'Purchase', onClick: () => actions.openVoucher('Purchase'), active: false },
-      { keyLabel: 'F11', label: 'Features', onClick: actions.openFeatures, active: false },
-      { keyLabel: 'F12', label: 'Configure', onClick: actions.openConfigure, active: false }
+      { keyLabel: keyHint('f4_contra'), label: 'Contra', onClick: () => actions.openVoucher('Contra'), active: false },
+      { keyLabel: keyHint('f5_payment'), label: 'Payment', onClick: () => actions.openVoucher('Payment'), active: false },
+      { keyLabel: keyHint('f6_receipt'), label: 'Receipt', onClick: () => actions.openVoucher('Receipt'), active: false },
+      { keyLabel: keyHint('f7_journal'), label: 'Journal', onClick: () => actions.openVoucher('Journal'), active: false },
+      { keyLabel: keyHint('f8_sales'), label: 'Sales', onClick: () => actions.openVoucher('Sales'), active: false },
+      { keyLabel: keyHint('f9_purchase'), label: 'Purchase', onClick: () => actions.openVoucher('Purchase'), active: false },
+      { keyLabel: keyHint('f11_features'), label: 'Features', onClick: actions.openFeatures, active: false },
+      { keyLabel: keyHint('f12_configure'), label: 'Configure', onClick: actions.openConfigure, active: false }
     ];
   }
 
   if (isReportView(state.activeView)) {
     return [
-      { keyLabel: 'Ctrl+F2', label: 'Period', onClick: actions.openPeriod, active: false },
+      { keyLabel: keyHint('ctrl_f2_period'), label: 'Period', onClick: actions.openPeriod, active: false },
       { keyLabel: comboFor('report_toggle_detailed') || 'Alt+F1', label: 'Detailed', onClick: () => actions.toggleDetailed?.(), active: false },
-      { keyLabel: 'Ctrl+H', label: 'Change View', onClick: () => actions.changeView?.(), active: false },
-      { keyLabel: 'Alt+F12', label: 'Filter', onClick: () => actions.openMultiFilter?.(), active: false },
-      { keyLabel: 'Alt+P', label: 'Print', onClick: () => actions.printReport?.(), active: false },
-      { keyLabel: 'Alt+E', label: 'Export', onClick: () => actions.exportReport?.(), active: false },
-      { keyLabel: 'F11', label: 'Features', onClick: actions.openFeatures, active: false },
-      { keyLabel: 'F12', label: 'Configure', onClick: actions.openConfigure, active: false },
+      { keyLabel: keyHint('ctrl_h_mode'), label: 'Change View', onClick: () => actions.changeView?.(), active: false },
+      { keyLabel: keyHint('report_multi_filter'), label: 'Filter', onClick: () => actions.openMultiFilter?.(), active: false },
+      { keyLabel: keyHint('alt_p_print'), label: 'Print', onClick: () => actions.printReport?.(), active: false },
+      { keyLabel: keyHint('alt_e_export'), label: 'Export', onClick: () => actions.exportReport?.(), active: false },
+      { keyLabel: keyHint('f11_features'), label: 'Features', onClick: actions.openFeatures, active: false },
+      { keyLabel: keyHint('f12_configure'), label: 'Configure', onClick: actions.openConfigure, active: false },
       { keyLabel: 'Esc', label: 'Back', onClick: actions.goHome, active: false }
     ];
   }
 
   return [
-    { keyLabel: 'Ctrl+F2', label: 'Period', onClick: actions.openPeriod, active: false },
-    { keyLabel: 'F11', label: 'Features', onClick: actions.openFeatures, active: state.activeView === 'features' },
-    { keyLabel: 'F12', label: 'Configure', onClick: actions.openConfigure, active: state.activeView === 'configure' },
+    { keyLabel: keyHint('ctrl_f2_period'), label: 'Period', onClick: actions.openPeriod, active: false },
+    { keyLabel: keyHint('f11_features'), label: 'Features', onClick: actions.openFeatures, active: state.activeView === 'features' },
+    { keyLabel: keyHint('f12_configure'), label: 'Configure', onClick: actions.openConfigure, active: state.activeView === 'configure' },
     { keyLabel: 'Esc', label: 'Back', onClick: actions.goHome, active: false }
   ];
 }

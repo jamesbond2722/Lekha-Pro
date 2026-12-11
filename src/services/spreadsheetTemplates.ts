@@ -16,6 +16,9 @@ export const SPREADSHEET_FIELDS: Record<SpreadsheetImportKind, FieldSpec[]> = {
     { key: 'openingType', label: 'Dr / Cr', aliases: ['dr/cr', 'dr cr', 'drcr', 'balance type', 'type'] },
     { key: 'gstin', label: 'GSTIN', aliases: ['gstin', 'gst no', 'gst number', 'gstin/uin', 'uin'] },
     { key: 'state', label: 'State', aliases: ['state', 'place of supply', 'state name'] },
+    { key: 'city', label: 'City / Location', aliases: ['city', 'location', 'town', 'place'] },
+    { key: 'pincode', label: '6-Digit PIN Code', aliases: ['pincode', 'pin code', 'pin', 'postal code', 'zip'] },
+    { key: 'address', label: 'Address', aliases: ['address', 'street', 'billing address'] },
     { key: 'phone', label: 'Phone / Mobile', aliases: ['phone', 'mobile', 'contact', 'phone no', 'mobile no'] },
     { key: 'email', label: 'Email', aliases: ['email', 'e-mail', 'email id'] },
     { key: 'pan', label: 'PAN', aliases: ['pan', 'pan no', 'it pan'] }
@@ -47,9 +50,9 @@ export const SPREADSHEET_FIELDS: Record<SpreadsheetImportKind, FieldSpec[]> = {
 export function getSpreadsheetTemplateCsv(kind: SpreadsheetImportKind): string {
   if (kind === 'ledgers') {
     return [
-      'Party Name,Account Group,Opening Balance,Dr/Cr,GSTIN,State,Phone,Email',
-      'Sunrise Enterprises,Sundry Debtors,25000.00,Dr,29ABCDE1234F1Z5,Karnataka,9845012345,accounts@sunrise.in',
-      'Metro Suppliers,Sundry Creditors,18500.00,Cr,27AABCU9603R1ZM,Maharashtra,9820011223,billing@metrosupply.in'
+      'Party Name,Account Group,Opening Balance,Dr/Cr,GSTIN,State,City,PIN Code,Address,Phone,Email',
+      'Sunrise Enterprises,Sundry Debtors,25000.00,Dr,29ABCDE1234F1Z5,Karnataka,Bengaluru,560102,No 24 HSR Layout,9845012345,accounts@sunrise.in',
+      'Metro Suppliers,Sundry Creditors,18500.00,Cr,27AABCU9603R1ZM,Maharashtra,Mumbai,400001,Plot 12 Fort Area,9820011223,billing@metrosupply.in'
     ].join('\n');
   }
   if (kind === 'stock') {

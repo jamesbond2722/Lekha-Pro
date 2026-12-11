@@ -47,7 +47,7 @@ playwright-report/
 
 claude-packs/
 
-# Large offline AI / OCR binaries & archives (downloaded/built locally)
+# Large offline AI / OCR binaries
 resources/whisper/
 public/ocr/
 *.traineddata

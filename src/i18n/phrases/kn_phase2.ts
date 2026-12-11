@@ -1,0 +1,22 @@
+/** Phase 2 labels (Kannada): Stock Hub and its voucher lists. Machine-assisted wording: have a native speaker review. */
+export const KN_PHASE2_PHRASES: Record<string, string> = {
+  'Stock Hub': 'ದಾಸ್ತಾನು ಕೇಂದ್ರ',
+  'Batches': 'ಬ್ಯಾಚ್‌ಗಳು',
+  'Bill of Materials': 'ಸಾಮಗ್ರಿ ಪಟ್ಟಿ (BOM)',
+  'Delivery Note': 'ವಿತರಣಾ ಟಿಪ್ಪಣಿ',
+  'Receipt Note': 'ಸ್ವೀಕೃತಿ ಟಿಪ್ಪಣಿ',
+  'Rejections In and Out': 'ತಿರಸ್ಕೃತ ಸರಕು: ಒಳಬರುವ ಮತ್ತು ಹೊರಹೋಗುವ',
+  'Rejections In': 'ತಿರಸ್ಕೃತ ಸರಕು ಒಳಬರುವ',
+  'Rejections Out': 'ತಿರಸ್ಕೃತ ಸರಕು ಹೊರಹೋಗುವ',
+  'Price Lists': 'ಬೆಲೆ ಪಟ್ಟಿಗಳು',
+  'Reorder Levels': 'ಮರು ಆರ್ಡರ್ ಮಟ್ಟಗಳು',
+  'Movement Analysis': 'ಚಲನೆ ವಿಶ್ಲೇಷಣೆ',
+  'Loading…': 'ಲೋಡ್ ಆಗುತ್ತಿದೆ…',
+  'No screens are available in this hub.': 'ಈ ಕೇಂದ್ರದಲ್ಲಿ ಯಾವುದೇ ಪರದೆ ಲಭ್ಯವಿಲ್ಲ.',
+  'Search number, party or narration': 'ಸಂಖ್ಯೆ, ಪಕ್ಷ ಅಥವಾ ವಿವರಣೆ ಹುಡುಕಿ',
+  'No vouchers match your search.': 'ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ವೋಚರ್ ಇಲ್ಲ.',
+  'No vouchers of this type yet. Use the button above to create one.': 'ಈ ಪ್ರಕಾರದ ವೋಚರ್ ಇನ್ನೂ ಇಲ್ಲ. ರಚಿಸಲು ಮೇಲಿನ ಬಟನ್ ಒತ್ತಿ.',
+  'Cancelled': 'ರದ್ದಾಗಿದೆ',
+  'Showing the newest {n} of {total}. Use the Day Book to see all.': '{total} ರಲ್ಲಿ ಹೊಸ {n} ತೋರಿಸಲಾಗುತ್ತಿದೆ. ಎಲ್ಲವನ್ನೂ ನೋಡಲು ಡೇ ಬುಕ್ ತೆರೆಯಿರಿ.',
+  '{n} voucher(s)': '{n} ವೋಚರ್',
+};

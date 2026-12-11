@@ -1,0 +1,24 @@
+{
+  "id": "party_item_analysis",
+  "title": "Party-Item Analysis with Margin",
+  "category": "inventory",
+  "source": "party_item_analysis",
+  "params": ["scope", "targetId", "fromDate", "toDate", "voucherType", "useAlternateUnit"],
+  "columns": [
+    { "key": "itemName", "label": "Stock Item", "type": "text", "align": "left", "width": 200 },
+    { "key": "unitSymbol", "label": "Unit", "type": "text", "align": "center", "width": 60 },
+    { "key": "purchaseQtyMilli", "label": "Pur. Qty", "type": "qty", "align": "right", "width": 90 },
+    { "key": "purchaseEffectiveRatePaise", "label": "Pur. Eff. Rate", "type": "money", "align": "right", "width": 110 },
+    { "key": "purchaseValuePaise", "label": "Pur. Value", "type": "money", "align": "right", "width": 120, "total": true },
+    { "key": "salesQtyMilli", "label": "Sales Qty", "type": "qty", "align": "right", "width": 90 },
+    { "key": "salesEffectiveRatePaise", "label": "Sales Eff. Rate", "type": "money", "align": "right", "width": 110 },
+    { "key": "salesValuePaise", "label": "Sales Value", "type": "money", "align": "right", "width": 120, "total": true },
+    { "key": "returnValuePaise", "label": "Returns", "type": "money", "align": "right", "width": 100, "total": true },
+    { "key": "marginValuePaise", "label": "Margin (₹)", "type": "money", "align": "right", "width": 120, "total": true }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "itemName", "direction": "asc" },
+  "filters": ["dateRange"],
+  "exports": ["xlsx", "csv", "pdf", "print"],
+  "printTemplate": "standard_inventory"
+}

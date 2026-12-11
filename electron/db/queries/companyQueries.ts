@@ -11,11 +11,11 @@ export function saveCompanySettingsQuery(
 ): CompanySettingsRecord {
   const stmt = db.prepare(`
     INSERT INTO settings (
-      id, company_name, trade_name, gstin, state, state_code, pan_number,
+      id, company_name, trade_name, gstin, state, state_code, city, pincode, pan_number,
       address, phone, email, financial_year_start, financial_year_end,
       books_beginning_from, base_currency_symbol, updated_at
     ) VALUES (
-      @id, @company_name, @trade_name, @gstin, @state, @state_code, @pan_number,
+      @id, @company_name, @trade_name, @gstin, @state, @state_code, @city, @pincode, @pan_number,
       @address, @phone, @email, @financial_year_start, @financial_year_end,
       @books_beginning_from, @base_currency_symbol, CURRENT_TIMESTAMP
     )
@@ -25,6 +25,8 @@ export function saveCompanySettingsQuery(
       gstin = excluded.gstin,
       state = excluded.state,
       state_code = excluded.state_code,
+      city = excluded.city,
+      pincode = excluded.pincode,
       pan_number = excluded.pan_number,
       address = excluded.address,
       phone = excluded.phone,
@@ -43,6 +45,8 @@ export function saveCompanySettingsQuery(
     gstin: settings.gstin ?? null,
     state: settings.state,
     state_code: settings.state_code,
+    city: settings.city ?? null,
+    pincode: settings.pincode ?? null,
     pan_number: settings.pan_number ?? null,
     address: settings.address ?? null,
     phone: settings.phone ?? null,

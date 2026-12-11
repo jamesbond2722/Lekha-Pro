@@ -44,9 +44,12 @@ describe('Round 5 Task 3: SidebarNav shortcut hints and tabIndex=-1', () => {
     for (const [itemId, spec] of Object.entries(SIDEBAR_SHORTCUT_IDS)) {
       expect(ids.has(spec.id), `Invalid shortcut id "${spec.id}" for sidebar "${itemId}"`).toBe(true);
     }
-    expect(sidebarHint('daybook', false)).toBeUndefined();
-    expect(sidebarHint('daybook', true)).toBe('D');
-    expect(sidebarHint('sales', false)).toBe('F8');
+    // Hub keys show only on the Gateway home; the old per-screen ids are gone from the sidebar.
+    expect(sidebarHint('accountsHub', false)).toBeUndefined();
+    expect(sidebarHint('accountsHub', true)).toBe('F');
+    expect(sidebarHint('dataHub', true)).toBe('Y');
+    expect(sidebarHint('home', false)).toBeTruthy();
+    expect(sidebarHint('daybook', true)).toBeUndefined();
   });
 
   it('keeps all SidebarNav buttons out of Tab order', () => {

@@ -165,6 +165,7 @@ export type CoreTranslationKey =
   | 'navLedgerVouchers'
   | 'navBillsOutstanding'
   | 'navStockSummary'
+  | 'navStockHub'
   | 'navGstReturns'
   | 'navBankingBrs'
   | 'navTdsTax'

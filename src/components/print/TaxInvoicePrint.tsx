@@ -24,6 +24,7 @@ import {
 } from './invoiceOutputConfig';
 import { openVoucherExportStudio } from '../../utils/invoiceCsvExport';
 import { saveVoucherAsPdf } from '../../utils/invoicePdfHelper';
+import { getMissingIrnPolicyState } from './einvoicePrintPolicy';
 import { useTranslation } from '../../i18n/LanguageContext';
 
 export { ITEMS_PER_A4_PAGE };
@@ -77,12 +78,22 @@ export const TaxInvoicePrint: React.FC = () => {
 
   const totalPages = printVoucher && getVoucherPrintMeta(printVoucher).kind === 'accounting' ? 1 : stockPages.length;
 
+  const irnPolicy = getMissingIrnPolicyState(printVoucher, activeCompany, pluginSettings, printOptions.irnMissingPrintMode);
+
   const handlePrint = () => {
+    if (irnPolicy === 'BLOCK') {
+      setPdfToast({ message: 'Printing blocked: IRN is missing on a mandatory e-Invoice (Mode = BLOCK).' });
+      return;
+    }
     window.print();
   };
 
   const handleSavePdf = async () => {
     if (!printVoucher) return;
+    if (irnPolicy === 'BLOCK') {
+      setPdfToast({ message: 'PDF export blocked: IRN is missing on a mandatory e-Invoice (Mode = BLOCK).' });
+      return;
+    }
     setSavingPdf(true);
     setPdfToast(null);
     try {
@@ -196,6 +207,17 @@ export const TaxInvoicePrint: React.FC = () => {
             onChange={updatePrintOptions}
             onClose={() => setShowCustomize(false)}
           />
+        )}
+
+        {irnPolicy === 'WARN' && (
+          <div data-testid="einvoice-irn-warn-banner" className="px-4 py-1.5 bg-app border-b border-line text-xs text-warning font-semibold">
+            Warning: IRN pending on mandatory e-Invoice. Switch to BLOCK in Configure → Printing to prevent final print/PDF.
+          </div>
+        )}
+        {irnPolicy === 'BLOCK' && (
+          <div data-testid="einvoice-irn-block-banner" className="px-4 py-1.5 bg-app border-b border-danger/40 text-xs text-danger font-semibold">
+            Blocked: IRN is missing on a mandatory e-Invoice and print mode is set to BLOCK.
+          </div>
         )}
 
         {meta.kind !== 'accounting' && (

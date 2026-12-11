@@ -9,6 +9,8 @@ export interface CompanySettingsRecord {
   gstin?: string | null;
   state: string;
   state_code: string;
+  city?: string | null;
+  pincode?: string | null;
   pan_number?: string | null;
   address?: string | null;
   phone?: string | null;
@@ -38,6 +40,8 @@ export interface LedgerRecord {
   gstin?: string | null;
   state?: string | null;
   state_code?: string | null;
+  city?: string | null;
+  pincode?: string | null;
   pan?: string | null;
   address?: string | null;
   phone?: string | null;

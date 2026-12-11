@@ -11,6 +11,7 @@ import { DashboardQuickActions } from './DashboardQuickActions';
 import { DashboardCashBankWidget } from './DashboardCashBankWidget';
 import { DashboardReceivablesPayables } from './DashboardReceivablesPayables';
 import { DashboardGstWidget } from './DashboardGstWidget';
+import { DashboardEwayWidget } from './DashboardEwayWidget';
 import { DashboardSalesPurchasesChart } from './DashboardSalesPurchasesChart';
 import { MonthlyChart } from '../common/charts/MonthlyChart';
 import { buildSalesVsPurchasesMonthlyChart } from '../../shared/monthlyChartBuilders';
@@ -135,6 +136,8 @@ export const DashboardView: React.FC = () => {
           onOpenRecurring={() => setIsRecurringOpen(true)}
         />
       </div>
+
+      <DashboardEwayWidget vouchers={vouchers} openTab={openTab} />
 
       {/* 3. Financial Summary Cards Focus Zone */}
       <div className="space-y-2.5" data-focus-zone="summary-cards">

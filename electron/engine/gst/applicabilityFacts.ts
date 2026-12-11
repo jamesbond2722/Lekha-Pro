@@ -1,4 +1,5 @@
 import type { SqliteDatabase } from '../../db/types';
+import { withAudit } from '../audit/withAudit';
 import {
   DEFAULT_GST_THRESHOLDS,
   resolveApplicability,
@@ -7,6 +8,7 @@ import {
   type GstDataFacts,
   type GstFilingFrequency,
   type GstRegistrationType,
+  type EinvoiceExemptCategory,
   type GstThresholdMap,
 } from '../../../src/shared/gstApplicability';
 
@@ -64,16 +66,34 @@ export function loadGstThresholds(db: SqliteDatabase): {
 
 export function saveGstThreshold(
   db: SqliteDatabase,
-  input: { key: string; valuePaiseOrInt: number; effectiveFrom?: string; note?: string }
+  input: { key: string; valuePaiseOrInt: number; effectiveFrom?: string; note?: string; sourceRef?: string; context?: any }
 ): { ok: boolean } {
-  db.prepare(`
-    UPDATE gst_thresholds
-    SET value_paise_or_int = ?,
-        effective_from = COALESCE(?, effective_from),
-        note = COALESCE(?, note)
-    WHERE key = ?
-  `).run(Math.round(input.valuePaiseOrInt), input.effectiveFrom ?? null, input.note ?? null, input.key);
-  return { ok: true };
+  return withAudit<{ ok: boolean }>({
+    db,
+    entityType: 'gst_threshold',
+    entityId: input.key,
+    action: 'ALTER',
+    loadBefore: () => db.prepare('SELECT * FROM gst_thresholds WHERE key = ?').get(input.key),
+    operation: () => {
+      db.prepare(`
+        UPDATE gst_thresholds
+        SET value_paise_or_int = ?,
+            effective_from = COALESCE(?, effective_from),
+            note = COALESCE(?, note),
+            source_ref = COALESCE(?, source_ref)
+        WHERE key = ?
+      `).run(
+        Math.round(input.valuePaiseOrInt),
+        input.effectiveFrom ?? null,
+        input.note ?? null,
+        input.sourceRef ?? null,
+        input.key
+      );
+      return { ok: true };
+    },
+    loadAfter: () => db.prepare('SELECT * FROM gst_thresholds WHERE key = ?').get(input.key),
+    context: input.context
+  });
 }
 
 export function gatherDataFacts(
@@ -189,6 +209,7 @@ export function evaluateCompanyGstApplicability(db: SqliteDatabase, onDate: stri
     dealsInExemptOrNil: Boolean(reg?.deals_in_exempt_or_nil),
     makesRcmPurchases: Boolean(reg?.makes_rcm_purchases),
     isEcommerceOperator: Boolean(reg?.is_ecommerce_operator),
+    exemptCategory: (reg?.exempt_category || (reg?.registration_type === 'sez_unit' ? 'sez_unit' : 'none')) as EinvoiceExemptCategory,
     eInvoiceOverride: reg?.e_invoice_override === null || reg?.e_invoice_override === undefined ? null : Boolean(reg?.e_invoice_override),
   };
 

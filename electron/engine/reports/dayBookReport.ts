@@ -5,9 +5,20 @@ export interface DayBookFilter {
   fromDate?: string;
   toDate?: string;
   voucherType?: string;
+  includeNonAccounting?: boolean;
   sortOrder?: 'date_asc' | 'date_desc';
   limit?: number;
 }
+
+export const NON_ACCOUNTING_DAYBOOK_TYPES = [
+  'Memorandum',
+  'Reversing Journal',
+  'Optional',
+  'Sales Order',
+  'Purchase Order',
+  'Quotation',
+  'Proforma Invoice'
+] as const;
 
 const SQLITE_IN_BATCH = 400;
 
@@ -34,9 +45,12 @@ export function generateDayBookReport(
   if (filter?.voucherType) {
     query += ' AND v.voucher_type = ?';
     params.push(filter.voucherType);
+  } else if (!filter?.includeNonAccounting) {
+    const ph = NON_ACCOUNTING_DAYBOOK_TYPES.map(() => '?').join(',');
+    query += ` AND COALESCE(v.is_optional, 0) = 0 AND v.voucher_type NOT IN (${ph})`;
+    params.push(...NON_ACCOUNTING_DAYBOOK_TYPES);
   }
 
-  // Option A default: chronological ascending (1st -> 31st), with optional Newest-first toggle
   const dir = filter?.sortOrder === 'date_desc' ? 'DESC' : 'ASC';
   query += ` ORDER BY v.date ${dir}, v.voucher_number ${dir}, v.id ${dir}`;
   if (filter?.limit && filter.limit > 0) {

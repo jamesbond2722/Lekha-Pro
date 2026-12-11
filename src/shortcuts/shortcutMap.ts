@@ -94,9 +94,20 @@ export const detectShortcutConflicts = (shortcuts: ShortcutDef[] = SHORTCUT_DEFI
     if (!GLOBAL_OVERLAPPING_SCOPES.has(s.scope)) continue;
     const signature = shortcutSignature(s);
     const globalDef = globalBySig.get(signature);
+    if (globalDef && s.overrides === globalDef.id) continue;
     if (globalDef) {
       conflicts.push(
         `Cross-scope shortcut conflict: "${s.id}" (${s.scope}) overlaps global "${globalDef.id}" on [${s.keyCombo}]`
+      );
+    }
+  }
+
+  for (const s of shortcuts) {
+    if (!s.overrides) continue;
+    const target = globalBySig.get(shortcutSignature(s));
+    if (!target || target.id !== s.overrides) {
+      conflicts.push(
+        `Invalid override: \"${s.id}\" says it replaces \"${s.overrides}\" but that is not the global shortcut on [${s.keyCombo}]`
       );
     }
   }

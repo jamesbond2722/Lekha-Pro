@@ -4,6 +4,9 @@ import { useApp } from '../../context/AppContext';
 import { gstService } from '../../services/gstService';
 import { getLekhaDb } from '../../services/storage';
 import { GstMastersSection } from '../gst/GstMastersSection';
+import { EinvoiceRulesSection } from '../gst/EinvoiceRulesSection';
+import { EinvoiceMissingDetailsCard } from '../gst/EinvoiceMissingDetailsCard';
+import { useGstApplicability } from '../gst/useGstApplicability';
 import { CompanyTaxFields } from './CompanyTaxFields';
 import { useTranslation } from '../../i18n/LanguageContext';
 import type { CompanyGstRegistration, GstRateRecord } from '../../../electron/engine/gst/types';
@@ -11,6 +14,7 @@ import type { CompanyGstRegistration, GstRateRecord } from '../../../electron/en
 export const SettingsTaxGstPanel: React.FC = () => {
   const { activeCompany, currentDate, pluginSettings, updatePluginSettings } = useApp();
   const { tr } = useTranslation();
+  const gstApp = useGstApplicability(activeCompany?.gstin, currentDate);
 
   const [companyTan, setCompanyTan] = useState(() => (pluginSettings?.tanNumber || '').toUpperCase());
   const [tanSaved, setTanSaved] = useState(false);
@@ -98,6 +102,16 @@ export const SettingsTaxGstPanel: React.FC = () => {
           {errorMsg}
         </div>
       )}
+
+      <EinvoiceRulesSection
+        thresholds={gstApp.thresholds}
+        exemptCategory={gstApp.profile.exemptCategory}
+        eInvoiceOverride={gstApp.profile.eInvoiceOverride}
+        onRefresh={() => { gstApp.refresh(); setNonce((n) => n + 1); }}
+        onError={(msg) => setErrorMsg(msg)}
+      />
+
+      <EinvoiceMissingDetailsCard />
 
       <GstMastersSection
         registrations={registrations}

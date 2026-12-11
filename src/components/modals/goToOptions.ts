@@ -2,9 +2,10 @@ import { AppView } from '../../context/AppContext';
 import { VoucherType, Ledger, StockItem } from '../../types';
 import { 
   FileSpreadsheet, BarChart3, Scale, Package, FileCheck, BookOpen, 
-  SlidersHorizontal, Database, FileText, History, Calendar, Lock, AlertTriangle 
+  SlidersHorizontal, Database, FileText, History, Calendar, Lock, AlertTriangle, Settings 
 } from 'lucide-react';
 import { buildVoucherOptions, buildEntityOptions, buildHubOptions, filterByReleaseScope } from './goToEntityOptions';
+import { keyHint } from '../../shortcuts/shortcutHints';
 
 export interface SearchOption {
   id: string;
@@ -101,6 +102,54 @@ export function buildGoToOptions({
       shortcut: 'Q',
       icon: BarChart3,
       action: () => openView('ratioAndCashFlow', 'Ratio & Cash Flow')
+    },
+    {
+      id: 'rep_stock_hub',
+      category: 'Report',
+      title: 'Stock Hub',
+      subtitle: 'Stock summary, godowns, batches, BOM, stock vouchers and price lists in one tab',
+      icon: Package,
+      action: () => openView('stockHub', 'Stock Hub')
+    },
+    {
+      id: 'rep_sales_hub',
+      category: 'Report',
+      title: 'Sales Hub',
+      subtitle: 'Sales invoices, quotations, orders, credit notes, receipts, customer outstanding and Sales Register in one tab',
+      icon: FileText,
+      action: () => openView('salesHub', 'Sales Hub')
+    },
+    {
+      id: 'rep_accounts_hub',
+      category: 'Report',
+      title: 'Accounts Hub',
+      subtitle: 'Day Book, ledger vouchers, Trial Balance, Profit and Loss, Balance Sheet, fixed assets, reconciliation and Year-End CA Pack in one place',
+      icon: BookOpen,
+      action: () => openView('accountsHub', 'Accounts Hub')
+    },
+    {
+      id: 'rep_tax_hub',
+      category: 'Report',
+      title: 'Tax and Compliance Hub',
+      subtitle: 'GST returns, blocked ITC, statutory updates, TDS and tax, banking and partners in one place',
+      icon: FileText,
+      action: () => openView('taxHub', 'Tax and Compliance Hub')
+    },
+    {
+      id: 'rep_data_hub',
+      category: 'Report',
+      title: 'Data and Settings Hub',
+      subtitle: 'Backup and restore, import and migration, AI Plugin Studio, voice entry and settings in one place',
+      icon: Settings,
+      action: () => openView('dataHub', 'Data and Settings Hub')
+    },
+    {
+      id: 'rep_purchase_hub',
+      category: 'Report',
+      title: 'Purchase Hub',
+      subtitle: 'Purchase bills, bill scanning, orders, debit notes, payments, supplier outstanding and Purchase Register in one tab',
+      icon: FileText,
+      action: () => openView('purchaseHub', 'Purchase Hub')
     },
     {
       id: 'rep_stock_summary',
@@ -217,7 +266,7 @@ export function buildGoToOptions({
       category: 'Utility',
       title: 'F12 Configure',
       subtitle: 'Voucher entry mode, auto-narration, Dr/Cr labels & printing preferences',
-      shortcut: 'F12',
+      shortcut: keyHint('f12_configure'),
       icon: SlidersHorizontal,
       action: () => {
         if (openTab) openTab('configure', 'Configure');
@@ -230,7 +279,7 @@ export function buildGoToOptions({
       category: 'Utility',
       title: 'F11 Plugins & Features',
       subtitle: 'Thermal POS receipts, WhatsApp invoices, columns',
-      shortcut: 'F11',
+      shortcut: keyHint('f11_features'),
       icon: SlidersHorizontal,
       action: () => { setActiveView('plugins'); closeModal(); }
     },

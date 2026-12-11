@@ -217,7 +217,7 @@ export const InvoiceHsnSummary: React.FC<{ voucher: Voucher }> = ({ voucher }) =
         </tfoot>
       </table>
       <div className="border-t border-black px-2 py-1 text-[11px] font-sans" data-testid="invoice-tax-words">
-        <span className="text-black/70">Tax Amount (in words) : </span>
+        <span className="text-black/70">HSN Tax Amount (in words) : </span>
         <strong className="text-black">{numberToIndianWords(totalTax)}</strong>
       </div>
     </div>

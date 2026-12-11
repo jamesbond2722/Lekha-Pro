@@ -29,6 +29,8 @@ export const CreateLedgerForm: React.FC<CreateLedgerFormProps> = ({
       ledgerToEdit &&
         (ledgerToEdit.phone ||
           ledgerToEdit.email ||
+          ledgerToEdit.city ||
+          ledgerToEdit.pinCode ||
           ledgerToEdit.address ||
           ledgerToEdit.bankAccountNo ||
           ledgerToEdit.bankIfsc ||
@@ -245,6 +247,8 @@ export const CreateLedgerForm: React.FC<CreateLedgerFormProps> = ({
             alias={form.alias} setAlias={form.setAlias}
             phone={form.phone} setPhone={form.setPhone}
             email={form.email} setEmail={form.setEmail}
+            city={form.city} setCity={form.setCity}
+            pinCode={form.pinCode} setPinCode={form.setPinCode}
             address={form.address} setAddress={form.setAddress}
             creditPeriodDays={form.creditPeriodDays} setCreditPeriodDays={form.setCreditPeriodDays}
             creditLimitRupees={form.creditLimitRupees} setCreditLimitRupees={form.setCreditLimitRupees}

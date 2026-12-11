@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { copyText } from '../../utils/copyText';
 import { BookOpen, Copy, Edit3, FileText, Printer, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { triggerReportPrint } from '../../utils/printHelper';
@@ -8,6 +7,7 @@ import { useTabScrollMemory } from '../../hooks/useTabScrollMemory';
 import { useStickyScrollPadding } from '../../hooks/useTableFit';
 import { useReportConfig } from '../../context/ReportConfigContext';
 import { useReportShortcuts } from '../../hooks/useReportShortcuts';
+import { keyHint } from '../../shortcuts/shortcutHints';
 import { formatDateToDisplay, formatPaise } from '../../utils/formatters';
 import { appConfirm } from '../../utils/appDialog';
 import { exportToCsv } from '../../services/tallyXml';
@@ -15,25 +15,21 @@ import { buildDayBookExportData } from '../../shared/registerExportBuilders';
 import { buildReportFilterSummary } from '../../shared/exportFilterSummary';
 import { DayBookFilterBar } from './DayBookFilterBar';
 import { ReportHeadingBar } from './ReportHeadingBar';
-import { MultiFilterModal } from './MultiFilterModal';
-import { ColumnarRegisterModal } from './ColumnarRegisterModal';
 import { ReportShortcutStrip } from './ReportShortcutStrip';
-import { VoucherTypeSwitcherModal } from '../vouchers/VoucherTypeSwitcherModal';
-import { EMPTY_DAYBOOK_ADVANCED, matchesDayBookAdvanced, type DayBookAdvancedCriteria } from '../../shared/reportFilterUtils';
-import { EMPTY_MULTI_FILTER, countActiveMultiFilters, matchesMultiFilter, type MultiFilterSpec } from '../../shared/reportMultiFilter';
+import { DayBookModalsAndMenus } from './DayBookModalsAndMenus';
+import { EMPTY_DAYBOOK_ADVANCED, type DayBookAdvancedCriteria } from '../../shared/reportFilterUtils';
+import { EMPTY_MULTI_FILTER, countActiveMultiFilters, type MultiFilterSpec } from '../../shared/reportMultiFilter';
+import { filterDayBookVouchers } from '../../shared/dayBookFilterHelpers';
 import { KeyboardList } from '../common/KeyboardList';
 import { getVoucherPrintMeta } from '../print/printDocumentConfig';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useHiddenRegisterRows } from '../../hooks/useHiddenRegisterRows';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { useRowMarking } from '../../hooks/useRowMarking';
-import { SelectionTray } from '../ui/SelectionTray';
-import { RowContextMenu } from '../ui/RowContextMenu';
-import { pushToast } from '../../services/notificationStore';
-import { compareVouchersChronological, computeDayBookTypedSummary } from '../../shared/voucherOrderingAndTotals';
+import { computeDayBookTypedSummary } from '../../shared/voucherOrderingAndTotals';
 import type { MarkColorSlot } from '../ui/DataTable';
 import { getVoucherTypePillClasses } from '../../shared/voucherTypeBadgeStyles';
-
+import { HUB_FOCUS_LIST_EVENT } from '../hub/hubTypes';
 const MARK_ROW_CLASSES: Record<MarkColorSlot, string> = {
   1: 'border-l-[3px] border-l-mark-1 bg-mark-1-soft font-semibold text-fg',
   2: 'border-l-[3px] border-l-mark-2 bg-mark-2-soft font-semibold text-fg',
@@ -41,23 +37,28 @@ const MARK_ROW_CLASSES: Record<MarkColorSlot, string> = {
   4: 'border-l-[3px] border-l-mark-4 bg-mark-4-soft font-semibold text-fg',
 };
 const DEBIT_VOUCHER_TYPES = new Set(['Sales', 'Receipt', 'Debit Note']);
-
-export const DayBookView: React.FC = () => {
+interface DayBookViewProps {
+  /** Opens filtered to one voucher type (used by the Sales and Purchase Registers). */
+  initialVoucherType?: string;
+  /** Inside a hub: Back and Esc return to the hub list instead of closing the tab. */
+  embedded?: boolean;
+}
+export const DayBookView: React.FC<DayBookViewProps> = ({ initialVoucherType, embedded = false }) => {
   const {
-    vouchers, ledgers = [], activeCompany, closeActiveTab, openVoucherModal, deleteVoucher,
+    vouchers, ledgers = [], activeCompany, closeActiveTab: closeTabNow, openVoucherModal, deleteVoucher,
     setPrintVoucher, setPrintMode, periodFrom, periodTo, setIsPeriodModalOpen, currentDate, activeTab,
   } = useApp();
+  const closeActiveTab = embedded ? () => window.dispatchEvent(new Event(HUB_FOCUS_LIST_EVENT)) : closeTabNow;
   const { config, openF12, updateSection } = useReportConfig();
   const { t, tr, tm } = useTranslation();
   const cfg = config.daybook;
-
   const initialFilterTerm = typeof activeTab?.metadata?.filterTerm === 'string' ? activeTab.metadata.filterTerm : '';
   const [searchTerm, setSearchTerm] = useState(initialFilterTerm);
   useEffect(() => {
     if (typeof activeTab?.metadata?.filterTerm === 'string') setSearchTerm(activeTab.metadata.filterTerm);
   }, [activeTab?.id, activeTab?.metadata?.filterTerm]);
-
-  const [selectedType, setSelectedType] = useState<string>('ALL');
+  const [selectedType, setSelectedType] = useState<string>(initialVoucherType ?? 'ALL');
+  const [includeNonAccounting, setIncludeNonAccounting] = useState<boolean>(false);
   const [auditPill, setAuditPill] = useState<'ALL' | 'CREATED' | 'ALTERED' | 'CANCELLED'>('ALL');
   const [advancedFilter, setAdvancedFilter] = useState<DayBookAdvancedCriteria>(EMPTY_DAYBOOK_ADVANCED);
   const [multiFilter, setMultiFilter] = useState<MultiFilterSpec>(EMPTY_MULTI_FILTER);
@@ -70,14 +71,12 @@ export const DayBookView: React.FC = () => {
   const didAutoScrollRef = useRef(false);
   useTabScrollMemory(scrollRef, activeTab?.id);
   useStickyScrollPadding(4, scrollRef);
-
   const [fromDate, setFromDate] = useState<string>(periodFrom || activeCompany?.financialYearStart || currentDate);
   const [toDate, setToDate] = useState<string>(periodTo || currentDate);
   useEffect(() => {
     if (periodFrom) setFromDate(periodFrom);
     if (periodTo) setToDate(periodTo);
   }, [periodFrom, periodTo]);
-
   const debouncedSearch = useDebouncedValue(searchTerm, 160);
   const searchIndex = useMemo(() => {
     const idx = new Map<string, string>();
@@ -86,28 +85,18 @@ export const DayBookView: React.FC = () => {
     }
     return idx;
   }, [vouchers]);
-
-  const filtered = useMemo(() => {
-    const q = debouncedSearch.trim().toLowerCase();
-    const list = vouchers.filter((v) => {
-      if (!cfg.showCancelled && v.isCancelled) return false;
-      if (selectedType !== 'ALL' && v.voucherType !== selectedType) return false;
-      if (v.date < fromDate || v.date > toDate) return false;
-      if (auditPill === 'CANCELLED' && !v.isCancelled) return false;
-      if (auditPill === 'CREATED' && (v.isCancelled || (v.updatedAt && v.createdAt && v.updatedAt !== v.createdAt))) return false;
-      if (auditPill === 'ALTERED' && (!v.updatedAt || v.updatedAt === v.createdAt || v.isCancelled)) return false;
-      if (q && !(searchIndex.get(v.id) || '').includes(q)) return false;
-      if (!matchesDayBookAdvanced(v, advancedFilter)) return false;
-      return matchesMultiFilter(v, multiFilter, (row) => ({ particulars: searchIndex.get(row.id) || row.partyName || '', voucherType: row.voucherType, voucherNo: row.voucherNumber, narration: row.narration, amountPaise: row.totalAmountPaise, isZero: row.totalAmountPaise === 0 }));
-    });
-    if (cfg.sortOrder === 'amount_desc') return list.sort((a, b) => b.totalAmountPaise - a.totalAmountPaise);
-    return list.sort((a, b) => compareVouchersChronological(a, b, cfg.sortOrder === 'date_desc' ? 'desc' : 'asc'));
-  }, [vouchers, searchIndex, cfg.showCancelled, cfg.sortOrder, selectedType, fromDate, toDate, auditPill, debouncedSearch, advancedFilter, multiFilter]);
-
+  const filtered = useMemo(
+    () =>
+      filterDayBookVouchers({
+        vouchers, searchIndex, showCancelled: cfg.showCancelled, sortOrder: cfg.sortOrder,
+        selectedType, includeNonAccounting, fromDate, toDate, auditPill,
+        debouncedSearch, advancedFilter, multiFilter
+      }),
+    [vouchers, searchIndex, cfg.showCancelled, cfg.sortOrder, selectedType, includeNonAccounting, fromDate, toDate, auditPill, debouncedSearch, advancedFilter, multiFilter]
+  );
   const { visibleRows: visibleFiltered, hiddenCount, restoreAll } = useHiddenRegisterRows(filtered, Math.max(0, selectedIdx));
   const totalFilteredPaise = useMemo(() => visibleFiltered.reduce((sum, v) => sum + v.totalAmountPaise, 0), [visibleFiltered]);
   const typedSummary = useMemo(() => computeDayBookTypedSummary(visibleFiltered), [visibleFiltered]);
-
   // Phase P1 (F4): Open at top (row 0 for Oldest, last row only for Newest); reset to top on sort/filter/period change
   useEffect(() => {
     if (visibleFiltered.length === 0) return;
@@ -124,13 +113,11 @@ export const DayBookView: React.FC = () => {
       });
     }
   }, [visibleFiltered.length, cfg.sortOrder, selectedType, fromDate, toDate, debouncedSearch]);
-
   const handleSelectIndex = (idx: number) => {
     setSelectedIdx(idx);
     setTabMemory(activeTab?.id, 'selectedIdx', idx);
   };
   const toggleDateSort = () => updateSection('daybook', { sortOrder: cfg.sortOrder === 'date_desc' ? 'date_asc' : 'date_desc' });
-
   const marking = useRowMarking(
     visibleFiltered,
     {
@@ -140,7 +127,6 @@ export const DayBookView: React.FC = () => {
     },
     handleSelectIndex,
   );
-
   useReportShortcuts({
     onToggleDetailed: () => updateSection('daybook', { isDetailed: !cfg.isDetailed }),
     onOpenMultiFilter: () => setIsMultiOpen(true),
@@ -156,15 +142,15 @@ export const DayBookView: React.FC = () => {
       });
     },
     onAddVoucher: () => openVoucherModal((selectedType !== 'ALL' ? selectedType : 'Sales') as any),
+    onOpenColumnar: () => setIsColumnarOpen(true),
+    onOpenVoucherTypes: () => setIsVchTypeOpen(true),
   });
-
   const appliedFilters = buildReportFilterSummary({ isDetailed: cfg.isDetailed, multiFilter, extra: [selectedType !== 'ALL' ? `Type: ${selectedType}` : '', `Order: ${cfg.sortOrder === 'date_desc' ? 'Newest First' : 'Oldest First'}`, searchTerm.trim() ? `Search: "${searchTerm.trim()}"` : ''] });
   const handleExportCsv = (onlyMarked = false) => {
     const source = onlyMarked ? visibleFiltered.filter((v) => marking.markedMap.has(v.id)) : visibleFiltered;
     const built = buildDayBookExportData({ filtered: source, cfg, totalFilteredPaise: source.reduce((s, v) => s + v.totalAmountPaise, 0), appliedFilterSummary: appliedFilters });
     exportToCsv(`DayBook_${activeCompany?.name}${onlyMarked ? '_Marked' : ''}.csv`, built.headers, built.rows, { columnTypes: built.columnTypes, rowKinds: built.rowKinds });
   };
-
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-3 md:p-4 gap-2.5 bg-app text-fg print:overflow-visible">
       <ReportHeadingBar
@@ -186,37 +172,26 @@ export const DayBookView: React.FC = () => {
         filterSummary={appliedFilters}
         extraControls={[
           { label: cfg.sortOrder === 'date_desc' ? 'Newest ↓' : 'Oldest ↑', onClick: toggleDateSort, title: 'One-click switch between Oldest First (1st -> 31st) and Newest First' },
-          { label: 'Columnar (F8)', onClick: () => setIsColumnarOpen(true), title: 'Open Audit Columnar Register & Pivot-Ready Excel' },
+          { label: `Columnar (${keyHint('report_columnar')})`, onClick: () => setIsColumnarOpen(true), title: 'Open Audit Columnar Register & Pivot-Ready Excel' },
           { label: '+ New Voucher', onClick: () => openVoucherModal('Sales'), active: true },
         ]}
       />
-
-      <ReportShortcutStrip
-        items={[
-          { keys: 'Ctrl+F', label: 'Quick Find', onClick: () => (document.querySelector('input[placeholder*="Search"]') as HTMLElement | null)?.focus() },
-          { keys: 'Alt+F12', label: 'Multi-Filter', active: countActiveMultiFilters(multiFilter) > 0, onClick: () => setIsMultiOpen(true) },
-          { keys: 'F4', label: 'Voucher Types', onClick: () => setIsVchTypeOpen(true) },
-          { keys: 'F8', label: 'Columnar', onClick: () => setIsColumnarOpen(true) },
-          { keys: 'Space', label: 'Mark Row' },
-          { keys: 'Alt+F1', label: cfg.isDetailed ? 'Summary' : 'Detailed', active: cfg.isDetailed, onClick: () => updateSection('daybook', { isDetailed: !cfg.isDetailed }) },
-          { keys: 'F12', label: 'Configure', onClick: () => openF12('daybook') }
-        ]}
-      />
+      <ReportShortcutStrip items={[
+        { keys: keyHint('report_search_focus'), label: 'Quick Find', onClick: () => (document.querySelector('input[placeholder*="Search"]') as HTMLElement | null)?.focus() },
+        { keys: keyHint('report_multi_filter'), label: 'Multi-Filter', active: countActiveMultiFilters(multiFilter) > 0, onClick: () => setIsMultiOpen(true) },
+        { keys: keyHint('report_voucher_types'), label: 'Voucher Types', onClick: () => setIsVchTypeOpen(true) },
+        { keys: keyHint('report_columnar'), label: 'Columnar', onClick: () => setIsColumnarOpen(true) },
+        { keys: keyHint('list_mark_space') || 'Space', label: 'Mark Row' },
+        { keys: keyHint('report_toggle_detailed'), label: cfg.isDetailed ? 'Summary' : 'Detailed', active: cfg.isDetailed, onClick: () => updateSection('daybook', { isDetailed: !cfg.isDetailed }) },
+        { keys: keyHint('f12_configure'), label: 'Configure', onClick: () => openF12('daybook') }
+      ]} />
       <DayBookFilterBar
-        searchTerm={searchTerm} setSearchTerm={setSearchTerm}
-        selectedType={selectedType} setSelectedType={setSelectedType}
-        fromDate={fromDate} setFromDate={setFromDate}
-        toDate={toDate} setToDate={setToDate}
-        auditPill={auditPill} setAuditPill={setAuditPill}
+        searchTerm={searchTerm} setSearchTerm={setSearchTerm} selectedType={selectedType} setSelectedType={setSelectedType}
+        fromDate={fromDate} setFromDate={setFromDate} toDate={toDate} setToDate={setToDate}
+        auditPill={auditPill} setAuditPill={setAuditPill} includeNonAccounting={includeNonAccounting} setIncludeNonAccounting={setIncludeNonAccounting}
         advanced={advancedFilter} setAdvanced={setAdvancedFilter}
-        rightSlot={
-          <div className="flex items-center gap-2 text-xs font-mono text-fg-muted">
-            {hiddenCount > 0 && <button type="button" onClick={restoreAll} className="px-2 py-0.5 rounded border border-warning text-warning font-mono">{tr('Restore')} ({hiddenCount}) Alt+U</button>}
-            <span>{tr('Showing {count} vouchers', { count: visibleFiltered.length })}</span>
-          </div>
-        }
+        rightSlot={<div className="flex items-center gap-2 text-xs font-mono text-fg-muted">{hiddenCount > 0 && <button type="button" onClick={restoreAll} className="px-2 py-0.5 rounded border border-warning text-warning font-mono">{tr('Restore')} ({hiddenCount}) Alt+U</button>}<span>{tr('Showing {count} vouchers', { count: visibleFiltered.length })}</span></div>}
       />
-
       <div className="flex-1 min-h-0 flex flex-col bg-surface border border-line rounded-lg overflow-hidden print:overflow-visible">
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-auto scroll-pt-10 print:overflow-visible">
           <table className="w-full text-left border-collapse text-xs">
@@ -289,50 +264,32 @@ export const DayBookView: React.FC = () => {
             </tfoot>
           </table>
         </div>
-
-        <SelectionTray
-          summary={marking.summary}
-          activeSlot={marking.activeSlot}
-          onChangeSlot={marking.setActiveSlot}
-          onExportMarked={() => handleExportCsv(true)}
-          onPrintMarked={triggerReportPrint}
-          onCopySummary={() => {
-            const text = `Marked ${marking.summary.count} vouchers | Dr: ${formatPaise(marking.summary.debitPaise)} | Cr: ${formatPaise(marking.summary.creditPaise)} | Net: ${formatPaise(marking.summary.netDiffPaise)} ${marking.summary.netSide}`;
-            void copyText(text);
-            pushToast({ tone: 'info', title: 'Marked summary copied', detail: text });
-          }}
-          onClear={marking.clearMarks}
-        />
       </div>
-
-      <RowContextMenu
-        position={ctxMenu?.pos || null}
-        onClose={() => setCtxMenu(null)}
-        actions={ctxMenu ? [
-          { id: 'open', label: 'Open Voucher (Summary)', shortcut: 'Enter', onSelect: () => openVoucherModal(ctxMenu.vch.voucherType, ctxMenu.vch) },
-          { id: 'alter', label: 'Alter Voucher', shortcut: 'Ctrl+E', onSelect: () => openVoucherModal(ctxMenu.vch.voucherType, { ...ctxMenu.vch, _alterMode: true } as any) },
-          { id: 'dup', label: 'Duplicate Voucher', shortcut: 'Alt+2', onSelect: () => openVoucherModal(ctxMenu.vch.voucherType, { ...ctxMenu.vch, _isDuplicate: true } as any) },
-          { id: 'print', label: 'Print Invoice / Slip', shortcut: 'Alt+P', onSelect: () => { setPrintVoucher(ctxMenu.vch); setPrintMode('taxInvoice'); } },
-          { id: 'mark', label: 'Mark / Unmark Row', shortcut: 'Space', onSelect: () => marking.toggleSpaceAt(ctxMenu.idx) },
-          { id: 'cancel', label: 'Cancel Voucher', shortcut: 'Alt+X', danger: true, onSelect: async () => { if (await appConfirm(`Void/cancel ${ctxMenu.vch.voucherType} ${ctxMenu.vch.voucherNumber}?`, 'Cancel Voucher')) await deleteVoucher(ctxMenu.vch.id); } },
-        ] : []}
-      />
-      <VoucherTypeSwitcherModal
-        isOpen={isVchTypeOpen}
-        onClose={() => setIsVchTypeOpen(false)}
+      <DayBookModalsAndMenus
+        marking={marking}
+        onExportMarked={() => handleExportCsv(true)}
+        onPrintMarked={triggerReportPrint}
+        ctxMenu={ctxMenu}
+        onCloseCtxMenu={() => setCtxMenu(null)}
+        openVoucherModal={openVoucherModal}
+        setPrintVoucher={setPrintVoucher}
+        setPrintMode={setPrintMode}
+        deleteVoucher={deleteVoucher}
+        isVchTypeOpen={isVchTypeOpen}
+        onCloseVchType={() => setIsVchTypeOpen(false)}
         onSelectType={(vt) => setSelectedType(vt)}
-        onPassType={(vt) => openVoucherModal(vt)}
-      />
-      <ColumnarRegisterModal
-        isOpen={isColumnarOpen}
-        onClose={() => setIsColumnarOpen(false)}
-        vouchers={visibleFiltered as any}
-        ledgers={ledgers as any}
+        isColumnarOpen={isColumnarOpen}
+        onCloseColumnar={() => setIsColumnarOpen(false)}
+        visibleFiltered={visibleFiltered}
+        ledgers={ledgers}
         fromDate={fromDate}
         toDate={toDate}
-        defaultVoucherType={selectedType}
+        selectedType={selectedType}
+        isMultiOpen={isMultiOpen}
+        multiFilter={multiFilter}
+        onApplyMultiFilter={setMultiFilter}
+        onCloseMultiFilter={() => setIsMultiOpen(false)}
       />
-      <MultiFilterModal isOpen={isMultiOpen} spec={multiFilter} onApply={setMultiFilter} onClose={() => setIsMultiOpen(false)} />
     </div>
   );
 };

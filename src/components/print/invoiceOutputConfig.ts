@@ -18,6 +18,7 @@ export interface InvoicePrintOptions {
   showBankAndQr: boolean;
   showPreviousBalance: boolean;
   showDeclarationAndSignatory: boolean;
+  irnMissingPrintMode?: 'WARN' | 'BLOCK';
 }
 
 export const INVOICE_PRINT_PREFS_KEY = 'invoice_print_prefs';
@@ -58,7 +59,8 @@ export function getPresetOptions(
       showTaxRateColumns: true,
       showBankAndQr: bankDefault,
       showPreviousBalance: true,
-      showDeclarationAndSignatory: true
+      showDeclarationAndSignatory: true,
+      irnMissingPrintMode: 'WARN'
     };
   }
   return {
@@ -71,7 +73,8 @@ export function getPresetOptions(
     showTaxRateColumns: true,
     showBankAndQr: bankDefault,
     showPreviousBalance: false,
-    showDeclarationAndSignatory: true
+    showDeclarationAndSignatory: true,
+    irnMissingPrintMode: 'WARN'
   };
 }
 
@@ -120,7 +123,9 @@ export async function loadInvoicePrintPrefs(
       showDeclarationAndSignatory:
         typeof parsed.showDeclarationAndSignatory === 'boolean'
           ? parsed.showDeclarationAndSignatory
-          : fallback.showDeclarationAndSignatory
+          : fallback.showDeclarationAndSignatory,
+      irnMissingPrintMode:
+        parsed.irnMissingPrintMode === 'BLOCK' ? 'BLOCK' : 'WARN'
     };
   } catch {
     return fallback;

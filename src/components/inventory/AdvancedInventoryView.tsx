@@ -26,7 +26,14 @@ type InventoryTab =
   | 'priceLevels'
   | 'manufacturing';
 
-export const AdvancedInventoryView: React.FC = () => {
+interface AdvancedInventoryViewProps {
+  /** Show this tab and nothing else (used inside a hub). */
+  forcedTab?: InventoryTab;
+  /** Hide the screen's own title bar and tab strip because a hub already provides them. */
+  embedded?: boolean;
+}
+
+export const AdvancedInventoryView: React.FC<AdvancedInventoryViewProps> = ({ forcedTab, embedded = false }) => {
   const {
     stockItems = [],
     godowns = [],
@@ -37,12 +44,12 @@ export const AdvancedInventoryView: React.FC = () => {
     openVoucherModal,
     setActiveView
   } = useApp();
-  const initialTab = (workspaceTab?.metadata?.initialTab as InventoryTab | undefined) || 'batches';
+  const initialTab = forcedTab || (workspaceTab?.metadata?.initialTab as InventoryTab | undefined) || 'batches';
   const [activeTab, setActiveTab] = useState<InventoryTab>(initialTab);
   useEffect(() => {
-    const requested = workspaceTab?.metadata?.initialTab as InventoryTab | undefined;
+    const requested = forcedTab || (workspaceTab?.metadata?.initialTab as InventoryTab | undefined);
     if (requested) setActiveTab(requested);
-  }, [workspaceTab?.metadata?.initialTab]);
+  }, [forcedTab, workspaceTab?.metadata?.initialTab]);
   const [batches, setBatches] = useState<BatchStock[]>([]);
   const [transfers, setTransfers] = useState<GodownTransferRecord[]>([]);
   const [engineAlerts, setEngineAlerts] = useState<ReorderAlert[]>([]);
@@ -158,6 +165,7 @@ export const AdvancedInventoryView: React.FC = () => {
 
   return (
     <div className="h-full min-h-0 bg-app text-fg overflow-y-auto p-4 space-y-4">
+      {!embedded && (
       <div className="flex flex-wrap items-center justify-between gap-3 bg-surface p-3.5 rounded border border-line">
         <div className="flex items-center space-x-3">
           <button
@@ -190,10 +198,12 @@ export const AdvancedInventoryView: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
 
       {statusMsg && <div className="p-2.5 rounded bg-surface border border-success text-success text-xs font-mono">{statusMsg}</div>}
       {errorMsg && <div className="p-2.5 rounded bg-surface border border-danger text-danger text-xs font-mono">{errorMsg}</div>}
 
+      {!embedded && (
       <div
         onKeyDown={(e) => handleHorizontalTabKeyDown(e, tabs.map((x) => x.id), activeTab, setActiveTab)}
         className="flex flex-wrap gap-2 border-b border-line pb-1 text-xs"
@@ -213,6 +223,7 @@ export const AdvancedInventoryView: React.FC = () => {
           </button>
         ))}
       </div>
+      )}
 
       {(activeTab === 'batches' || activeTab === 'transfers' || activeTab === 'reorder') && (
         <WarehouseTabsSection

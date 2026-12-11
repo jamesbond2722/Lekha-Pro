@@ -91,6 +91,10 @@ export const KeyboardManager: React.FC = () => {
         : openVoucherModal('Debit Note'),
     open_credit_note: () => openVoucherModal('Credit Note'),
     open_features: () => setActiveView('features'),
+    open_einvoice_center: () => (openTab ? openTab('einvoiceCenter', 'e-Invoice Center') : setActiveView('einvoiceCenter')),
+      open_eway_center: () => (openTab ? openTab('ewayCenter', 'E-Way Bill Center') : setActiveView('ewayCenter')),
+      open_party_item_analysis: () => (openTab ? openTab('partyItemAnalysis', 'Party-Item Analysis') : setActiveView('partyItemAnalysis')),
+      open_movement_analysis: () => (openTab ? openTab('movementAnalysis', 'Movement Analysis') : setActiveView('movementAnalysis')),
     configure: () => {
       const f12ReportViews = ['trialBalance', 'balanceSheet', 'pnl', 'ledgerStatement', 'daybook', 'stockSummary', 'billsOutstanding'] as const;
       if ((f12ReportViews as readonly string[]).includes(activeView)) {
@@ -121,6 +125,7 @@ export const KeyboardManager: React.FC = () => {
 
     // Global actions
     open_goto: () => setIsGoToModalOpen(true),
+    toggle_floating_voice: () => (openTab ? openTab('voiceAssistant', 'Voice & Quick Entry') : setActiveView('voiceAssistant')),
     toggle_calculator: () => {
       if (!isCalculatorOpen && document.activeElement instanceof HTMLInputElement) {
         if (document.activeElement.getAttribute('aria-label') !== 'Calculator expression') {

@@ -8,6 +8,7 @@
 import { SHORTCUT_DEFINITIONS } from '../../shortcuts/shortcutMap';
 import { CORE_HELP_TOPICS } from './helpTopicsCore';
 import { HOWTO_AND_TROUBLESHOOT_TOPICS } from './helpTopicsHowToAndTroubleshoot';
+import { PHASE10A_HELP_TOPICS } from './helpTopicsPhase10a';
 
 export type HelpTopicCategory = 'this_screen' | 'getting_started' | 'how_do_i' | 'fix_problem';
 
@@ -31,7 +32,8 @@ export interface HelpTopicEntry {
 
 export const HELP_TOPICS: HelpTopicEntry[] = [
   ...CORE_HELP_TOPICS,
-  ...HOWTO_AND_TROUBLESHOOT_TOPICS
+  ...HOWTO_AND_TROUBLESHOOT_TOPICS,
+  ...PHASE10A_HELP_TOPICS
 ];
 
 const SHORTCUT_KEY_MAP = new Map<string, string>(

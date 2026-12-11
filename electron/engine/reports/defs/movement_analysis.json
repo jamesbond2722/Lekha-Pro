@@ -1,0 +1,20 @@
+{
+  "id": "movement_analysis",
+  "title": "Stock Movement & Transfer Analysis",
+  "category": "inventory",
+  "source": "stock_movement_analysis",
+  "params": ["mode", "groupBy", "fromDate", "toDate", "godownId", "stockGroupId", "categoryId", "itemId", "voucherType", "useAlternateUnit"],
+  "columns": [
+    { "key": "name", "label": "Particulars", "type": "text", "align": "left", "width": 220 },
+    { "key": "openingQtyMilli", "label": "Opening Qty", "type": "qty", "align": "right", "width": 100 },
+    { "key": "inwardQtyMilli", "label": "Inward Qty", "type": "qty", "align": "right", "width": 100 },
+    { "key": "outwardQtyMilli", "label": "Outward Qty", "type": "qty", "align": "right", "width": 100 },
+    { "key": "closingQtyMilli", "label": "Closing Qty", "type": "qty", "align": "right", "width": 100 },
+    { "key": "closingValuePaise", "label": "Closing Value (₹)", "type": "money", "align": "right", "width": 130, "total": true }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "name", "direction": "asc" },
+  "filters": ["dateRange"],
+  "exports": ["xlsx", "csv", "pdf", "print"],
+  "printTemplate": "standard_inventory"
+}

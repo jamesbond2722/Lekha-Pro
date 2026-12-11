@@ -13,6 +13,7 @@ import { triggerReportPrint } from '../../utils/printHelper';
 import { buildPaymentReminderText, findPartyContact, openPaymentReminderWhatsApp } from '../../utils/ledgerReminderHelper';
 import { buildBillSettlementVoucher } from './billsOutstandingSettlement';
 import { KeyboardList } from '../common/KeyboardList';
+import { HUB_FOCUS_LIST_EVENT } from '../hub/hubTypes';
 import { ReportHeadingBar } from './ReportHeadingBar';
 import { OutstandingReminderModal, type OutstandingPartyCandidate } from './OutstandingReminderModal';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -47,8 +48,16 @@ const MARK_ROW_CLASSES: Record<MarkColorSlot, string> = {
   4: 'border-l-[3px] border-l-mark-4 bg-mark-4-soft font-semibold',
 };
 
-export const BillsOutstandingView: React.FC = () => {
-  const { activeCompany, activeTab, currentDate, periodTo, ledgers = [], openTab, openVoucherModal, closeActiveTab, setIsPeriodModalOpen } = useApp();
+interface BillsOutstandingViewProps {
+  /** Opens on receivables or payables (used by the Sales and Purchase hubs). */
+  initialTab?: 'receivable' | 'payable';
+  /** Inside a hub: Back and Esc return to the hub list instead of closing the tab. */
+  embedded?: boolean;
+}
+
+export const BillsOutstandingView: React.FC<BillsOutstandingViewProps> = ({ initialTab, embedded = false }) => {
+  const { activeCompany, activeTab, currentDate, periodTo, ledgers = [], openTab, openVoucherModal, closeActiveTab: closeTabNow, setIsPeriodModalOpen } = useApp();
+  const closeActiveTab = embedded ? () => window.dispatchEvent(new Event(HUB_FOCUS_LIST_EVENT)) : closeTabNow;
   const { config, openF12 } = useReportConfig();
   const billsCfg = config.billsOutstanding;
   const { t, tr, tm } = useTranslation();
@@ -57,7 +66,7 @@ export const BillsOutstandingView: React.FC = () => {
   const [rows, setRows] = useState<NativeOutstandingBillRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<OutstandingTab>('all');
+  const [tab, setTab] = useState<OutstandingTab>(initialTab ?? 'all');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [showReminderModal, setShowReminderModal] = useState(false);

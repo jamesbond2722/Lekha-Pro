@@ -5,6 +5,7 @@ import { buildPaymentReminderText, openPaymentReminderWhatsApp } from '../../uti
 import { useApp } from '../../context/AppContext';
 import { useReportConfig } from '../../context/ReportConfigContext';
 import { useReportShortcuts } from '../../hooks/useReportShortcuts';
+import { keyHint } from '../../shortcuts/shortcutHints';
 import { appConfirm } from '../../utils/appDialog';
 import { exportToCsv } from '../../services/tallyXml';
 import { buildLedgerStatementExportData } from '../../shared/registerExportBuilders';
@@ -32,7 +33,7 @@ import type { FullLedgerRow, FullLedgerStatementResult, LedgerMonthlyRow } from 
 
 export const LedgerStatementView: React.FC = () => {
   const {
-    activeCompany, ledgers, vouchers, activeTab, activeTabId, renameTab, closeActiveTab,
+    activeCompany, ledgers, vouchers, activeTab, activeTabId, openTab, renameTab, closeActiveTab,
     openVoucherModal, deleteVoucher, currentDate, periodFrom, periodTo, setIsPeriodModalOpen
   } = useApp();
   const { config, openF12, updateSection } = useReportConfig();
@@ -137,6 +138,7 @@ export const LedgerStatementView: React.FC = () => {
     onFocusSearch: () => searchRef.current?.focus(),
     onToggleDetailed: () => updateSection('ledgerStatement', { isDetailed: !cfg.isDetailed }),
     onOpenMultiFilter: () => setIsFilterOpen(true),
+    onOpenColumnar: () => setIsColumnarOpen(true),
     onDuplicateVoucher: () => {
       const row = visibleRows[selectedIdx];
       const found = row ? vouchers.find((v) => v.id === row.id) : undefined;
@@ -224,19 +226,20 @@ export const LedgerStatementView: React.FC = () => {
         filterSummary={appliedFilters}
         extraControls={[
           ...(cfg.viewMode === 'vouchers' ? [{ label: cfg.sortOrder === 'date_desc' ? 'Newest ↓' : 'Oldest ↑', onClick: toggleDateSort, title: 'One-click switch between Oldest First (1st -> 31st) and Newest First' }] : []),
-          { label: 'Columnar (F8)', onClick: () => setIsColumnarOpen(true), title: 'Open Audit Columnar Register & Pivot-Ready Excel' },
+          { label: `Columnar (${keyHint('report_columnar')})`, onClick: () => setIsColumnarOpen(true), title: 'Open Audit Columnar Register & Pivot-Ready Excel' },
           { label: cfg.viewMode === 'monthly' ? 'Show Vouchers' : 'Monthly Summary', active: cfg.viewMode === 'monthly', onClick: () => setTabViewMode(cfg.viewMode === 'monthly' ? 'vouchers' : 'monthly'), title: 'Switch between Voucher Register and Monthly Summary' },
+          ...(data?.ledger ? [{ label: 'Analyse', onClick: () => openTab('partyItemAnalysis', `Analyse: ${data.ledger!.name}`, { scope: 'ledger', targetId: data.ledger!.id }), title: 'Open Party-Item Analysis & Margin for this ledger' }] : []),
           ...((data?.closingPaise || 0) > 0 && data?.ledger ? [{ label: 'Payment Reminder', onClick: handleSendReminder, title: 'Copy & open WhatsApp payment reminder for closing balance' }] : [])
         ]}
       />
 
       <ReportShortcutStrip
         items={[
-          { keys: 'Ctrl+F', label: 'Quick Find', onClick: () => searchRef.current?.focus() },
-          { keys: 'Alt+F12', label: 'Multi-Filter', active: activeFilters > 0, onClick: () => setIsFilterOpen(true) },
-          { keys: 'F8', label: 'Columnar', onClick: () => setIsColumnarOpen(true) },
+          { keys: keyHint('report_search_focus'), label: 'Quick Find', onClick: () => searchRef.current?.focus() },
+          { keys: keyHint('report_multi_filter'), label: 'Multi-Filter', active: activeFilters > 0, onClick: () => setIsFilterOpen(true) },
+          { keys: keyHint('report_columnar'), label: 'Columnar', onClick: () => setIsColumnarOpen(true) },
           { keys: 'Ctrl+H', label: cfg.viewMode === 'monthly' ? 'Show Vouchers' : 'Monthly Summary', onClick: () => setTabViewMode(cfg.viewMode === 'monthly' ? 'vouchers' : 'monthly') },
-          { keys: 'F12', label: 'Configure', onClick: () => openF12('ledgerStatement') }
+          { keys: keyHint('f12_configure'), label: 'Configure', onClick: () => openF12('ledgerStatement') }
         ]}
       />
       <LedgerStatementFilterStrip

@@ -6,6 +6,7 @@ import { getLekhaDb } from '../../services/storage';
 import { buildVoucherVersionKey } from '../../shared/voucherVersionKey';
 import { FileCheck, Download, ArrowLeft, ShieldCheck, ArrowUpRight, ArrowDownLeft, AlertCircle } from 'lucide-react';
 import { GstHsnTable } from './GstHsnTable';
+import { GstTaxLedgersPeriodPanel } from './GstTaxLedgersPeriodPanel';
 
 interface GstReportState {
   outwardTaxablePaise: number;
@@ -244,6 +245,8 @@ export const GstSummaryView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <GstTaxLedgersPeriodPanel fromDate={fromDate || '2026-04-01'} toDate={toDate} />
 
       <GstHsnTable hsnSummary={gst.hsnSummary} onBack={() => setActiveView('dashboard')} />
     </div>

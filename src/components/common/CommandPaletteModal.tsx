@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Command, FileSpreadsheet, Package, Plus, Search, 
 import { useApp } from '../../context/AppContext';
 import { openLedger } from '../../utils/openLedger';
 import { ModalShell } from './ModalShell';
+import { keyHint } from '../../shortcuts/shortcutHints';
 
 export interface CommandPaletteItem {
   id: string;
@@ -20,11 +21,11 @@ export function buildCommandPaletteItems(ctx: {
   openVoucherModal?: (type: any) => void;
 }): CommandPaletteItem[] {
   const items: CommandPaletteItem[] = [
-    { id: 'act_sales', group: 'Action', label: 'New Sales Invoice', subLabel: 'F8', keywords: 'new sales invoice billing', onRun: () => ctx.openVoucherModal?.('Sales') },
-    { id: 'act_purchase', group: 'Action', label: 'New Purchase Bill', subLabel: 'F9', keywords: 'new purchase bill', onRun: () => ctx.openVoucherModal?.('Purchase') },
-    { id: 'act_receipt', group: 'Action', label: 'New Receipt', subLabel: 'F6', keywords: 'new receipt cash bank', onRun: () => ctx.openVoucherModal?.('Receipt') },
-    { id: 'act_payment', group: 'Action', label: 'New Payment', subLabel: 'F5', keywords: 'new payment expense', onRun: () => ctx.openVoucherModal?.('Payment') },
-    { id: 'act_journal', group: 'Action', label: 'New Journal Entry', subLabel: 'F7', keywords: 'new journal adjustment', onRun: () => ctx.openVoucherModal?.('Journal') },
+    { id: 'act_sales', group: 'Action', label: 'New Sales Invoice', subLabel: keyHint('f8_sales'), keywords: 'new sales invoice billing', onRun: () => ctx.openVoucherModal?.('Sales') },
+    { id: 'act_purchase', group: 'Action', label: 'New Purchase Bill', subLabel: keyHint('f9_purchase'), keywords: 'new purchase bill', onRun: () => ctx.openVoucherModal?.('Purchase') },
+    { id: 'act_receipt', group: 'Action', label: 'New Receipt', subLabel: keyHint('f6_receipt'), keywords: 'new receipt cash bank', onRun: () => ctx.openVoucherModal?.('Receipt') },
+    { id: 'act_payment', group: 'Action', label: 'New Payment', subLabel: keyHint('f5_payment'), keywords: 'new payment expense', onRun: () => ctx.openVoucherModal?.('Payment') },
+    { id: 'act_journal', group: 'Action', label: 'New Journal Entry', subLabel: keyHint('f7_journal'), keywords: 'new journal adjustment', onRun: () => ctx.openVoucherModal?.('Journal') },
     { id: 'act_scan', group: 'Action', label: 'Scan Purchase Bill (AI)', keywords: 'scan bill ocr pdf photo', onRun: () => ctx.openTab?.('scanBill', 'Scan Purchase Bill') },
     { id: 'act_chat', group: 'Action', label: 'Entry Chat & Voice (AI)', keywords: 'voice chat assistant ai', onRun: () => ctx.openTab?.('voiceAssistant', 'Voice & Quick Entry') },
     { id: 'act_bulk', group: 'Action', label: 'Bulk Excel Voucher Import', keywords: 'bulk excel import upload csv', onRun: () => ctx.openTab?.('xmlMigration', 'Import / Migration') },

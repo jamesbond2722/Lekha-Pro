@@ -8,11 +8,13 @@ import { getVoucherTypeConfig } from './vouchers/voucherMatrix';
 import {
   insertVoucherHeader,
   insertVoucherEntriesAndDimensions,
-  insertVoucherStockMovements
+  insertVoucherStockMovements,
+  insertVoucherOrderLines
 } from './vouchers/voucherInserters';
+import { isStockPostedSourceNote } from './vouchers/documentFlowEngine';
 import { recordTdsDeduction } from './tax/tdsCalculationEngine';
-import { recordVoucherGstLines, classifySupplyType } from './gst/voucherGstEngine';
-import { attributeHeaderTaxToLines } from './gst/voucherGstAttribution';
+import { recordAutoGstLinesForVoucher } from './vouchers/postVoucherGstHelper';
+import { assertEinvoiceNotLockedForEdit } from './gst/einvoiceLockAndCancel';
 import type { PostVoucherInput, PostVoucherResult } from './types';
 
 export { cancelVoucher };
@@ -62,6 +64,10 @@ export function postVoucher(
 
       if (existing && existing.is_cancelled === 1) {
         throw new Error('Cancelled vouchers are immutable and cannot be edited.');
+      }
+
+      if (existing) {
+        assertEinvoiceNotLockedForEdit(db, voucherId, input);
       }
 
       // Period Lock Date Enforcement (Task 6.6)
@@ -120,99 +126,18 @@ export function postVoucher(
       const executeWrite = () => {
         const totalPaise = insertVoucherHeader(db, input, voucherId, assignedNumber, vTypeConfig, !!existing, vType.id, totalDr);
         insertVoucherEntriesAndDimensions(db, voucherId, input.date, input);
-        insertVoucherStockMovements(db, voucherId, input.date, input);
 
-        // Auto-record GST line items for GST-bearing regular vouchers
-        const GST_VOUCHER_TYPES = new Set(['Sales', 'Purchase', 'Credit Note', 'Debit Note', 'Sales Return', 'Purchase Return']);
-        if (GST_VOUCHER_TYPES.has(input.voucherType) && !input.isOptional) {
-          const partyMeta = input.partyLedgerId
-            ? (db.prepare('SELECT gstin FROM ledgers WHERE id = ?').get(input.partyLedgerId) as { gstin?: string | null } | undefined)
-            : undefined;
-          const supplyType = classifySupplyType({
-            partyGstin: partyMeta?.gstin,
-            isInterState: Boolean(input.isInterState),
-            invoiceValuePaise: totalPaise,
-            isRcm: Boolean(input.isRcm)
-          });
-          if (input.stockMovements && input.stockMovements.length > 0) {
-            const hsnRows = db.prepare('SELECT id, hsn_code FROM stock_items').all() as Array<{ id: string; hsn_code: string }>;
-            const hsnMap = new Map(hsnRows.map((r) => [r.id, r.hsn_code]));
-            const itemLines = input.stockMovements.map((sm, i) => {
-              const rateBp = Math.round((sm.gstRatePercent || 0) * 100);
-              return {
-                lineNo: i + 1,
-                hsn: hsnMap.get(sm.itemId) || '9999',
-                taxable_paise: Math.round(sm.amountPaise || 0),
-                rate_bp: rateBp,
-                cgst_paise: Math.round(sm.cgstPaise || 0),
-                sgst_paise: Math.round(sm.sgstPaise || 0),
-                igst_paise: Math.round(sm.igstPaise || 0),
-                supply_type: rateBp === 0 && !input.isRcm ? 'NIL' : supplyType
-              };
-            });
-            const chargeLines = ((input as any).charges || [])
-              .filter((c: any) => Math.round(c.amountPaise || 0) !== 0)
-              .map((c: any, idx: number) => {
-                const cAmt = Math.round(c.amountPaise || 0);
-                const cRateBp = c.isGstApplicable ? Math.round((c.gstRatePercent || 0) * 100) : 0;
-                const cTax = cRateBp > 0 ? Math.round((cAmt * cRateBp) / 10000) : 0;
-                const halfTax = Math.floor(cTax / 2);
-                return {
-                  lineNo: itemLines.length + idx + 1,
-                  hsn: '9965',
-                  taxable_paise: cAmt,
-                  rate_bp: cRateBp,
-                  cgst_paise: input.isInterState ? 0 : halfTax,
-                  sgst_paise: input.isInterState ? 0 : cTax - halfTax,
-                  igst_paise: input.isInterState ? cTax : 0,
-                  supply_type: cRateBp === 0 && !input.isRcm ? 'NIL' : supplyType
-                };
-              });
-            const rawLines = [...itemLines, ...chargeLines];
-            const attributed = attributeHeaderTaxToLines(
-              rawLines,
-              {
-                cgstPaise: input.cgstPaise || 0,
-                sgstPaise: input.sgstPaise || 0,
-                igstPaise: input.igstPaise || 0
-              },
-              supplyType
-            );
-            recordVoucherGstLines(
-              db,
-              voucherId,
-              attributed.map((l) => ({
-                lineNo: l.lineNo!,
-                hsn: l.hsn!,
-                taxablePaise: l.taxable_paise,
-                rateBp: l.rate_bp,
-                cgstPaise: l.cgst_paise,
-                sgstPaise: l.sgst_paise,
-                igstPaise: l.igst_paise,
-                supplyType: (l.supply_type as any) || supplyType
-              }))
-            );
-          } else {
-            const sub = Math.round(input.subtotalPaise || 0);
-            const cgst = Math.round(input.cgstPaise || 0);
-            const sgst = Math.round(input.sgstPaise || 0);
-            const igst = Math.round(input.igstPaise || 0);
-            if (sub > 0 || cgst > 0 || sgst > 0 || igst > 0) {
-              const totTax = cgst + sgst + igst;
-              const rateBp = sub > 0 && totTax > 0 ? Math.round((totTax * 10000) / sub) : 0;
-              recordVoucherGstLines(db, voucherId, [{
-                lineNo: 1,
-                hsn: '9999',
-                taxablePaise: sub,
-                rateBp,
-                cgstPaise: cgst,
-                sgstPaise: sgst,
-                igstPaise: igst,
-                supplyType: totTax === 0 && !input.isRcm ? 'NIL' : supplyType
-              }]);
-            }
-          }
+        // Phase 11: Orders, Quotations, Proforma, Memorandums & Reversing Journals NEVER pollute stock_movements;
+        // linked Purchase/Sales invoices against a Receipt Note / Delivery Note skip duplicate stock_movements.
+        const isOrderOrMemo = Boolean(vTypeConfig.is_order || vTypeConfig.is_optional || input.isOptional);
+        const linkedToStockNote = isStockPostedSourceNote(db, input.sourceVoucherId);
+        if (vTypeConfig.is_order) {
+          insertVoucherOrderLines(db, voucherId, input.date, input);
+        } else if (!isOrderOrMemo && vTypeConfig.affects_stock && !linkedToStockNote) {
+          insertVoucherStockMovements(db, voucherId, input.date, input);
         }
+
+        recordAutoGstLinesForVoucher(db, voucherId, input, totalPaise);
 
         // Record or refresh statutory TDS deduction atomically with this voucher
         if (existing) {

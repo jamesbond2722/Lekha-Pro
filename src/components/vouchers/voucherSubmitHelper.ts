@@ -52,7 +52,7 @@ async function executeVoucherSaveWorkflow(opts: {
   const isNonAccountingStock = NON_ACCOUNTING_STOCK_TYPES.includes(draft.activeType);
 
   if (isNonAccountingStock) {
-    if (!draft.stockEntries.some((se) => se.qty > 0)) {
+    if (!draft.stockEntries.some((se) => se.qty > 0 || (se.amountPaise || 0) > 0)) {
       await appAlert('Please add at least one stock item with positive quantity.', 'Validation Error');
       return;
     }

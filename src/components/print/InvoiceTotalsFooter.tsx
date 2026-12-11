@@ -28,7 +28,7 @@ export const InvoiceTotalsFooter: React.FC<InvoiceTotalsFooterProps> = ({
   return (
     <div className="grid grid-cols-2 divide-x divide-black border border-black p-3 text-xs">
       <div>
-        <div className="font-bold uppercase text-black/75 mb-1">Total in Words:</div>
+        <div className="font-bold uppercase text-black/75 mb-1">Amount Chargeable (in words):</div>
         <div className="font-semibold italic text-black">{numberToIndianWords(vch.totalAmountPaise)}</div>
         {activeCompany?.panNumber && (
           <div className="mt-1.5 text-[11px] font-mono">

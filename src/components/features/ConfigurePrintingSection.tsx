@@ -1,5 +1,6 @@
 import React from 'react';
 import { Printer, FileText } from 'lucide-react';
+import { saveInvoicePrintPrefs } from '../print/invoiceOutputConfig';
 import type { PluginSettings } from '../../types';
 import { OptionRow } from '../reports/ReportF12OptionRow';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -75,6 +76,32 @@ export const ConfigurePrintingSection: React.FC<ConfigurePrintingSectionProps> =
             description="Print company NEFT / RTGS bank account details on A4 Tax Invoices"
             checked={pluginSettings.showBankOnInvoice !== false}
             onToggle={() => onToggle('showBankOnInvoice', 'Bank details on invoice')}
+          />
+
+          <OptionRow<'WARN' | 'BLOCK'>
+            label="Missing IRN on Mandatory e-Invoice"
+            hint="Warn before printing or block final printing/PDF when IRN is not yet generated"
+            value={((pluginSettings as any).irnMissingPrintMode === 'BLOCK' ? 'BLOCK' : 'WARN') as 'WARN' | 'BLOCK'}
+            options={[
+              { value: 'WARN', label: 'Warn (Allow Print)' },
+              { value: 'BLOCK', label: 'Block Print / PDF' }
+            ]}
+            onChange={(mode) => {
+              onUpdate({ ...(pluginSettings as any), irnMissingPrintMode: mode }, `Missing IRN print mode set to ${mode}`);
+              void saveInvoicePrintPrefs({
+                preset: 'standard_gst',
+                templateStyle: 'classic_gst',
+                pageSize: 'a4_standard',
+                showConsignee: true,
+                showEmptyDispatchBoxes: false,
+                showHsnSummary: true,
+                showTaxRateColumns: true,
+                showBankAndQr: pluginSettings.showBankOnInvoice !== false,
+                showPreviousBalance: false,
+                showDeclarationAndSignatory: true,
+                irnMissingPrintMode: mode
+              });
+            }}
           />
 
           <ConfigureToggleRow

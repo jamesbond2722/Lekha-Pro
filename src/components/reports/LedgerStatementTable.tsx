@@ -75,14 +75,7 @@ export const LedgerStatementTable: React.FC<Props> = ({
 
 
   if (cfg.viewMode === 'monthly') {
-    return (
-      <LedgerMonthlySummaryView
-        monthly={monthly}
-        openingPaise={openingPaise}
-        closingPaise={closingPaise}
-        onDrillMonth={onDrillMonth}
-      />
-    );
+    return <LedgerMonthlySummaryView />;
   }
 
   return (

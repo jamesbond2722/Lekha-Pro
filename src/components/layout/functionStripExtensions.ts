@@ -14,6 +14,8 @@
  * ---------------------------------------------------------------------------
  */
 
+import { keyHint } from '../../shortcuts/shortcutHints';
+
 export interface FunctionStripItem {
   id: string;
   label: string;
@@ -30,13 +32,13 @@ export interface FunctionStripItem {
  * shortcuts.
  */
 export const SALES_FUNCTION_STRIP_ITEMS: FunctionStripItem[] = [
-  { id: 'strip.sales.contra',    label: 'Contra',     shortcut: 'F4',      targetView: 'contra',      voucherType: 'Sales' },
-  { id: 'strip.sales.payment',   label: 'Payment',    shortcut: 'F5',      targetView: 'payment',     voucherType: 'Sales' },
-  { id: 'strip.sales.receipt',   label: 'Receipt',    shortcut: 'F6',      targetView: 'receipt',     voucherType: 'Sales' },
-  { id: 'strip.sales.journal',   label: 'Journal',    shortcut: 'F7',      targetView: 'journal',     voucherType: 'Sales' },
-  { id: 'strip.sales.purchase',  label: 'Purchase',   shortcut: 'F9',      targetView: 'purchase',    voucherType: 'Sales' },
-  { id: 'strip.sales.cn',        label: 'Credit Note',shortcut: 'Alt+F6',  targetView: 'credit-note', voucherType: 'Sales' },
-  { id: 'strip.sales.dn',        label: 'Debit Note', shortcut: 'Alt+F5',  targetView: 'debit-note',  voucherType: 'Sales' },
+  { id: 'strip.sales.contra',    label: 'Contra',     shortcut: keyHint('f4_contra'),      targetView: 'contra',      voucherType: 'Sales' },
+  { id: 'strip.sales.payment',   label: 'Payment',    shortcut: keyHint('f5_payment'),      targetView: 'payment',     voucherType: 'Sales' },
+  { id: 'strip.sales.receipt',   label: 'Receipt',    shortcut: keyHint('f6_receipt'),      targetView: 'receipt',     voucherType: 'Sales' },
+  { id: 'strip.sales.journal',   label: 'Journal',    shortcut: keyHint('f7_journal'),      targetView: 'journal',     voucherType: 'Sales' },
+  { id: 'strip.sales.purchase',  label: 'Purchase',   shortcut: keyHint('f9_purchase'),      targetView: 'purchase',    voucherType: 'Sales' },
+  { id: 'strip.sales.cn',        label: 'Credit Note',shortcut: keyHint('alt_f6_credit_note'),  targetView: 'credit-note', voucherType: 'Sales' },
+  { id: 'strip.sales.dn',        label: 'Debit Note', shortcut: keyHint('alt_f5_debit_note'),  targetView: 'debit-note',  voucherType: 'Sales' },
 ];
 
 /**
@@ -45,13 +47,13 @@ export const SALES_FUNCTION_STRIP_ITEMS: FunctionStripItem[] = [
  * complaint was Sales-only but the fix should be symmetric).
  */
 export const PURCHASE_FUNCTION_STRIP_ITEMS: FunctionStripItem[] = [
-  { id: 'strip.purchase.contra',    label: 'Contra',      shortcut: 'F4',      targetView: 'contra',      voucherType: 'Purchase' },
-  { id: 'strip.purchase.payment',   label: 'Payment',     shortcut: 'F5',      targetView: 'payment',     voucherType: 'Purchase' },
-  { id: 'strip.purchase.receipt',   label: 'Receipt',     shortcut: 'F6',      targetView: 'receipt',     voucherType: 'Purchase' },
-  { id: 'strip.purchase.journal',   label: 'Journal',     shortcut: 'F7',      targetView: 'journal',     voucherType: 'Purchase' },
-  { id: 'strip.purchase.sales',     label: 'Sales',       shortcut: 'F8',      targetView: 'sales',       voucherType: 'Purchase' },
-  { id: 'strip.purchase.cn',        label: 'Credit Note', shortcut: 'Alt+F6',  targetView: 'credit-note', voucherType: 'Purchase' },
-  { id: 'strip.purchase.dn',        label: 'Debit Note',  shortcut: 'Alt+F5',  targetView: 'debit-note',  voucherType: 'Purchase' },
+  { id: 'strip.purchase.contra',    label: 'Contra',      shortcut: keyHint('f4_contra'),      targetView: 'contra',      voucherType: 'Purchase' },
+  { id: 'strip.purchase.payment',   label: 'Payment',     shortcut: keyHint('f5_payment'),      targetView: 'payment',     voucherType: 'Purchase' },
+  { id: 'strip.purchase.receipt',   label: 'Receipt',     shortcut: keyHint('f6_receipt'),      targetView: 'receipt',     voucherType: 'Purchase' },
+  { id: 'strip.purchase.journal',   label: 'Journal',     shortcut: keyHint('f7_journal'),      targetView: 'journal',     voucherType: 'Purchase' },
+  { id: 'strip.purchase.sales',     label: 'Sales',       shortcut: keyHint('f8_sales'),      targetView: 'sales',       voucherType: 'Purchase' },
+  { id: 'strip.purchase.cn',        label: 'Credit Note', shortcut: keyHint('alt_f6_credit_note'),  targetView: 'credit-note', voucherType: 'Purchase' },
+  { id: 'strip.purchase.dn',        label: 'Debit Note',  shortcut: keyHint('alt_f5_debit_note'),  targetView: 'debit-note',  voucherType: 'Purchase' },
 ];
 
 /**

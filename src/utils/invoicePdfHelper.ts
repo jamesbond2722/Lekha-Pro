@@ -29,10 +29,26 @@ export async function saveVoucherAsPdf(
     window.print();
     return { statusMessage: null };
   }
+  const embeddedFonts = typeof document !== 'undefined'
+    ? Array.from(document.styleSheets)
+        .filter((s) => !s.href || s.href.startsWith(window.location.origin))
+        .map((s) => {
+          try {
+            return Array.from(s.cssRules).map((r) => r.cssText).join('\n');
+          } catch {
+            return '';
+          }
+        })
+        .filter(Boolean)
+        .join('\n')
+    : '';
+
   const res = await api.savePdf({
     suggestedFileName: buildSmartInvoicePdfFilename(vch),
     pageSize,
-    landscape: false
+    landscape: false,
+    embedFonts: true,
+    fontCss: embeddedFonts
   });
   if (res?.success) return { statusMessage: 'PDF saved successfully', filePath: res.filePath };
   if (res?.canceled) return { statusMessage: null };

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useShortcut } from '../shortcuts/useShortcut';
 import { getTabMemory, setTabMemory } from '../shared/tabViewMemory';
 
 /**
@@ -45,7 +46,17 @@ export function useReportEvents(opts: {
   onGroupMode?: () => void;
   onLedgerMode?: () => void;
   onMonthlyMode?: () => void;
+  onShowProfit?: () => void;
 }): void {
+  // Keys come from the shortcut registry; only modes this report handles take the key.
+  const keyHandlers: Record<string, (() => void) | undefined> = {};
+  if (opts.onGroupMode) keyHandlers.report_group_mode = opts.onGroupMode;
+  if (opts.onLedgerMode) keyHandlers.report_ledger_mode = opts.onLedgerMode;
+  if (opts.onMonthlyMode) keyHandlers.report_monthly_mode = opts.onMonthlyMode;
+  if (opts.onShowProfit) keyHandlers.report_show_profit = opts.onShowProfit;
+  if (opts.onToggleDetailed) keyHandlers.report_detailed_alt = opts.onToggleDetailed;
+  useShortcut({ scope: 'report', includeGlobal: false, handlers: keyHandlers });
+
   useEffect(() => {
     const onDet = () => opts.onToggleDetailed?.();
     const onView = () => opts.onChangeView?.();

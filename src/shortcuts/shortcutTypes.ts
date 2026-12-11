@@ -26,4 +26,10 @@ export interface ShortcutDef {
   allowInInputs?: boolean;
   /** Allowed while a dialog is open (Esc, function keys and Ctrl/Alt commands). */
   allowInModalOpen?: boolean;
+  /**
+   * Id of a global shortcut this screen-scope key deliberately replaces while the screen is
+   * active (for example F4 is Contra everywhere but Group view inside a report). Without this
+   * declaration the same key in two overlapping scopes is reported as a clash.
+   */
+  overrides?: string;
 }

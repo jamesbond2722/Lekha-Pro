@@ -36,9 +36,8 @@ export function syncSettingsFromTallyProfile(
         trade_name = COALESCE(NULLIF(?, ''), trade_name),
         gstin = COALESCE(NULLIF(?, ''), gstin),
         pan_number = COALESCE(NULLIF(?, ''), pan_number),
-        state = COALESCE(NULLIF(?, ''), state),
-        state_code = COALESCE(NULLIF(?, ''), state_code),
-        address = COALESCE(NULLIF(?, ''), address),
+        state = COALESCE(NULLIF(?, ''), state), state_code = COALESCE(NULLIF(?, ''), state_code),
+        pincode = COALESCE(NULLIF(?, ''), pincode), address = COALESCE(NULLIF(?, ''), address),
         phone = COALESCE(NULLIF(?, ''), phone),
         email = COALESCE(NULLIF(?, ''), email),
         books_beginning_from = COALESCE(NULLIF(?, ''), books_beginning_from),
@@ -49,9 +48,7 @@ export function syncSettingsFromTallyProfile(
     profile.mailingName?.trim() || '',
     gstin || '',
     profile.pan?.trim() || '',
-    profile.state?.trim() || '',
-    stateCode || '',
-    profile.address?.trim() || '',
+    profile.state?.trim() || '', stateCode || '', profile.pincode?.trim() || '', profile.address?.trim() || '',
     profile.phone?.trim() || '',
     profile.email?.trim() || '',
     profile.booksFrom || fallbackBooksFrom || ''
@@ -138,12 +135,12 @@ export function upsertParsedLedger(
         rate_bp = COALESCE(?, rate_bp), tax_rate_percent = COALESCE(?, tax_rate_percent),
         opening_balance_paise = ?, opening_balance_type = ?,
         gstin = COALESCE(?, gstin), state = COALESCE(?, state), state_code = COALESCE(?, state_code),
-        pan = COALESCE(?, pan), address = COALESCE(?, address), phone = COALESCE(?, phone),
+        city = COALESCE(?, city), pincode = COALESCE(?, pincode), pan = COALESCE(?, pan), address = COALESCE(?, address), phone = COALESCE(?, phone),
         email = COALESCE(?, email), updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(
       groupRow.id, isBankOrCash, isTaxLedger, resolvedRateBp, resolvedTaxPct, opPaise, opType, gstin, ledger.state || null, stateCode,
-      ledger.pan || null, ledger.address || null, ledger.phone || null, ledger.email || null, existing.id
+      ledger.city || null, ledger.pincode || null, ledger.pan || null, ledger.address || null, ledger.phone || null, ledger.email || null, existing.id
     );
     if (openingFyId && opPaise > 0) {
       db.prepare('INSERT INTO ledger_fy_opening (ledger_id, fy_id, amount_paise, dr_cr) VALUES (?, ?, ?, ?) ON CONFLICT(ledger_id, fy_id) DO UPDATE SET amount_paise = excluded.amount_paise, dr_cr = excluded.dr_cr').run(existing.id, openingFyId, opPaise, opType);
@@ -155,12 +152,12 @@ export function upsertParsedLedger(
   db.prepare(`
     INSERT INTO ledgers (
       id, name, alias, group_id, opening_balance_paise, opening_balance_type,
-      is_bank_or_cash, is_tax_ledger, rate_bp, tax_rate_percent, gstin, state, state_code, pan, address, phone, email, is_active
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+      is_bank_or_cash, is_tax_ledger, rate_bp, tax_rate_percent, gstin, state, state_code, city, pincode, pan, address, phone, email, is_active
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
   `).run(
     id, cleanName, ledger.alias?.trim() || null, groupRow.id, opPaise, opType,
     isBankOrCash, isTaxLedger, resolvedRateBp, resolvedTaxPct, gstin, ledger.state || null, stateCode,
-    ledger.pan || null, ledger.address || null, ledger.phone || null, ledger.email || null
+    ledger.city || null, ledger.pincode || null, ledger.pan || null, ledger.address || null, ledger.phone || null, ledger.email || null
   );
 
   if (openingFyId && opPaise > 0) {
@@ -235,7 +232,7 @@ export function buildStockMovementsFromTally(
   const movementType: 'IN' | 'OUT' = isOut ? 'OUT' : 'IN';
 
   return (voucher.inventoryEntries || [])
-    .filter((entry: TallyParsedInventoryEntry) => Boolean(entry.itemName) && (entry.qtyMilli > 0 || (entry.amountPaise || 0) > 0))
+    .filter((entry: TallyParsedInventoryEntry) => entry.itemName && entry.qtyMilli > 0)
     .map((entry: TallyParsedInventoryEntry) => {
       const itemRes = upsertParsedStockItem(
         db,

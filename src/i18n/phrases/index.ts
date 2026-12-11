@@ -6,6 +6,20 @@ import { KN_MODAL_UI_PHRASES } from './kn_modals';
 import { KN_EXTRA_PHRASES } from './kn_extra';
 import { KN_ICAI_EXTRA_PHRASES } from './kn_icai_extra';
 import { KN_UI_EXTRA_PHRASES } from './kn_ui_extra';
+import { KN_PHASE1_PHRASES } from './kn_phase1';
+import { HI_PHASE1_PHRASES } from './hi_phase1';
+import { KN_PHASE2_PHRASES } from './kn_phase2';
+import { HI_PHASE2_PHRASES } from './hi_phase2';
+import { KN_PHASE3A_PHRASES } from './kn_phase3a';
+import { HI_PHASE3A_PHRASES } from './hi_phase3a';
+import { KN_PHASE3B_PHRASES } from './kn_phase3b';
+import { HI_PHASE3B_PHRASES } from './hi_phase3b';
+import { KN_PHASE3C_PHRASES } from './kn_phase3c';
+import { HI_PHASE3C_PHRASES } from './hi_phase3c';
+import { KN_PHASE5A_PHRASES } from './kn_phase5a';
+import { HI_PHASE5A_PHRASES } from './hi_phase5a';
+import { KN_PHASE10A_PHRASES } from './kn_phase10a';
+import { HI_PHASE10A_PHRASES } from './hi_phase10a';
 import { HI_CORE_PHRASES } from './hi_core';
 import { HI_VOUCHER_MASTER_PHRASES } from './hi_vouchers';
 import { HI_REPORT_HUB_PHRASES } from './hi_reports';
@@ -23,7 +37,14 @@ const KN_DICT: Record<string, string> = {
   ...KN_MODAL_UI_PHRASES,
   ...KN_EXTRA_PHRASES,
   ...KN_ICAI_EXTRA_PHRASES,
-  ...KN_UI_EXTRA_PHRASES
+  ...KN_UI_EXTRA_PHRASES,
+  ...KN_PHASE1_PHRASES,
+  ...KN_PHASE2_PHRASES,
+  ...KN_PHASE3A_PHRASES,
+  ...KN_PHASE3B_PHRASES,
+  ...KN_PHASE3C_PHRASES,
+  ...KN_PHASE5A_PHRASES,
+  ...KN_PHASE10A_PHRASES
 };
 
 const HI_DICT: Record<string, string> = {
@@ -33,7 +54,14 @@ const HI_DICT: Record<string, string> = {
   ...HI_MODAL_UI_PHRASES,
   ...HI_EXTRA_PHRASES,
   ...HI_ICAI_EXTRA_PHRASES,
-  ...HI_UI_EXTRA_PHRASES
+  ...HI_UI_EXTRA_PHRASES,
+  ...HI_PHASE1_PHRASES,
+  ...HI_PHASE2_PHRASES,
+  ...HI_PHASE3A_PHRASES,
+  ...HI_PHASE3B_PHRASES,
+  ...HI_PHASE3C_PHRASES,
+  ...HI_PHASE5A_PHRASES,
+  ...HI_PHASE10A_PHRASES
 };
 
 export const PHRASE_DICTIONARIES: Partial<Record<AppLanguage, Record<string, string>>> = {

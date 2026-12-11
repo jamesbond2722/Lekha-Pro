@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { PeriodBucketsPanel } from './PeriodBucketsPanel';
 import { Package, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatDateToDisplay, formatPaise, formatQty } from '../../utils/formatters';
@@ -16,7 +17,8 @@ const EXCLUDED_ORDER_TYPES = new Set(['Sales Order', 'Purchase Order', 'Quotatio
 const INWARD_VOUCHER_TYPES = new Set(['Purchase', 'Credit Note', 'Sales Return', 'Receipt Note', 'Material In']);
 
 export const StockItemVouchersModal: React.FC<Props> = ({ item, fromDate, toDate, godownId, onClose }) => {
-  const { vouchers, openVoucherModal } = useApp();
+  const { activeCompany, vouchers, openVoucherModal } = useApp();
+  const [tab, setTab] = useState<'vouchers' | 'period'>('vouchers');
 
   if (!item) return null;
 
@@ -70,7 +72,27 @@ export const StockItemVouchersModal: React.FC<Props> = ({ item, fromDate, toDate
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {movements.length === 0 ? (
+              <div className="flex items-center gap-2 pb-3 border-b border-line mb-3">
+        <button type="button" onClick={() => setTab('vouchers')} className={`px-3 py-1 rounded text-xs font-semibold ${tab === 'vouchers' ? 'bg-accent text-accent-fg' : 'bg-app border border-line text-fg-secondary'}`}>
+          Vouchers ({movements.length})
+        </button>
+        <button type="button" onClick={() => setTab('period')} className={`px-3 py-1 rounded text-xs font-semibold ${tab === 'period' ? 'bg-accent text-accent-fg' : 'bg-app border border-line text-fg-secondary'}`}>
+          Period Summary (Change View)
+        </button>
+      </div>
+
+      {tab === 'period' ? (
+        <PeriodBucketsPanel
+          reportKey="stockItemPeriodSummary"
+          targetKind="stock"
+          title={`${item.name} — Stock Period Summary`}
+          companyName={activeCompany?.name}
+          itemId={item.id}
+          fromDate={fromDate || activeCompany?.financialYearStart || '2026-04-01'}
+          toDate={toDate || activeCompany?.financialYearEnd || '2027-03-31'}
+          onDrillDown={() => setTab('vouchers')}
+        />
+      ) : movements.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-fg-muted font-mono">
                     No inward or outward voucher movements recorded for this item.

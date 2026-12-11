@@ -1,0 +1,74 @@
+{
+  "Version": "1.1",
+  "TranDtls": {
+    "TaxSch": "GST",
+    "SupTyp": "B2B",
+    "RegRev": "N",
+    "EcmGstin": null,
+    "IgstOnIntra": "N"
+  },
+  "DocDtls": {
+    "Typ": "INV",
+    "No": "SHB/456/25-26",
+    "Dt": "20/12/2025"
+  },
+  "SellerDtls": {
+    "Gstin": "29AACCT3705E1Z5",
+    "LglNm": "Surabhi Hardwares Private Limited",
+    "TrdNm": "Surabhi Hardwares",
+    "Addr1": "No. 24, 14th Main, HSR Layout Sector 2",
+    "Addr2": "Bengaluru South",
+    "Loc": "Bengaluru",
+    "Pin": 560102,
+    "Stcd": "29",
+    "Ph": "08025721234",
+    "Em": "accounts@surabhihardwares.in"
+  },
+  "BuyerDtls": {
+    "Gstin": "29AAFFC8126N1ZZ",
+    "LglNm": "Kiran Enterprises",
+    "TrdNm": "Kiran Enterprises",
+    "Pos": "29",
+    "Addr1": "No. 18, 12th Cross, Malleshwaram",
+    "Loc": "Bengaluru",
+    "Pin": 560003,
+    "Stcd": "29"
+  },
+  "ItemList": [
+    {
+      "SlNo": "1",
+      "PrdDesc": "12MM Bright Steel Bar",
+      "IsServc": "N",
+      "HsnCd": "721420",
+      "Qty": 7,
+      "Unit": "NOS",
+      "UnitPrice": 500.0,
+      "TotAmt": 3500.0,
+      "Discount": 0,
+      "AssAmt": 3500.0,
+      "GstRt": 18,
+      "IgstAmt": 0,
+      "CgstAmt": 315.0,
+      "SgstAmt": 315.0,
+      "CesRt": 0,
+      "CesAmt": 0,
+      "CesNonAdvlAmt": 0,
+      "StateCesRt": 0,
+      "StateCesAmt": 0,
+      "OthChrg": 0,
+      "TotItemVal": 4130.0
+    }
+  ],
+  "ValDtls": {
+    "AssVal": 3500.0,
+    "CgstVal": 315.0,
+    "SgstVal": 315.0,
+    "IgstVal": 0,
+    "CesVal": 0,
+    "StCesVal": 0,
+    "Discount": 0,
+    "OthChrg": 0,
+    "RndOffAmt": 0,
+    "TotInvVal": 4130.0
+  }
+}

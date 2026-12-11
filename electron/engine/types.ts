@@ -63,8 +63,15 @@ export interface PostVoucherInput {
   bankName?: string;
   acPayee?: boolean;
   transporterId?: string;
+  transporterName?: string;
+  transportMode?: string;
   vehicleNumber?: string;
+  vehicleType?: string;
+  transportDocNo?: string;
+  transportDocDate?: string;
   distanceKm?: number;
+  ewaySubSupplyType?: string;
+  ewayTransactionType?: number;
   ewayBillNo?: string;
   ewayBillDate?: string;
   currencyCode?: string;

@@ -31,19 +31,19 @@ export const VOUCHER_TYPE_MATRIX: Record<string, VoucherTypeConfig> = {
   'Purchase Return': { name: 'Purchase Return', category: 'Purchase', affects_stock: true, affects_accounts: true, is_order: false, needs_party: true, is_optional: false },
   'Stock Journal': { name: 'Stock Journal', category: 'Journal', affects_stock: true, affects_accounts: false, is_order: false, needs_party: false, is_optional: false, feature_key: 'inventory' },
   'Physical Stock': { name: 'Physical Stock', category: 'Journal', affects_stock: true, affects_accounts: false, is_order: false, needs_party: false, is_optional: false, feature_key: 'inventory' },
-  'Delivery Note': { name: 'Delivery Note', category: 'Sales', affects_stock: true, affects_accounts: false, is_order: false, needs_party: true, is_optional: false, feature_key: 'inventory' },
-  'Receipt Note': { name: 'Receipt Note', category: 'Purchase', affects_stock: true, affects_accounts: false, is_order: false, needs_party: true, is_optional: false, feature_key: 'inventory' },
-  'Rejections In': { name: 'Rejections In', category: 'Sales', affects_stock: true, affects_accounts: false, is_order: false, needs_party: true, is_optional: false, feature_key: 'inventory' },
-  'Rejections Out': { name: 'Rejections Out', category: 'Purchase', affects_stock: true, affects_accounts: false, is_order: false, needs_party: true, is_optional: false, feature_key: 'inventory' },
+  'Delivery Note': { name: 'Delivery Note', category: 'Sales', affects_stock: true, affects_accounts: false, is_order: false, needs_party: true, is_optional: false, feature_key: 'orders_and_challans' },
+  'Receipt Note': { name: 'Receipt Note', category: 'Purchase', affects_stock: true, affects_accounts: false, is_order: false, needs_party: true, is_optional: false, feature_key: 'orders_and_challans' },
+  'Rejections In': { name: 'Rejections In', category: 'Sales', affects_stock: true, affects_accounts: false, is_order: false, needs_party: true, is_optional: false, feature_key: 'orders_and_challans' },
+  'Rejections Out': { name: 'Rejections Out', category: 'Purchase', affects_stock: true, affects_accounts: false, is_order: false, needs_party: true, is_optional: false, feature_key: 'orders_and_challans' },
 
   // Orders & Quotes
-  'Sales Order': { name: 'Sales Order', category: 'Sales', affects_stock: false, affects_accounts: false, is_order: true, needs_party: true, is_optional: false, feature_key: 'sales_orders' },
-  'Purchase Order': { name: 'Purchase Order', category: 'Purchase', affects_stock: false, affects_accounts: false, is_order: true, needs_party: true, is_optional: false, feature_key: 'purchase_orders' },
-  'Proforma Invoice': { name: 'Proforma Invoice', category: 'Sales', affects_stock: false, affects_accounts: false, is_order: true, needs_party: true, is_optional: false },
-  'Quotation': { name: 'Quotation', category: 'Sales', affects_stock: false, affects_accounts: false, is_order: true, needs_party: true, is_optional: false },
-  'Delivery Challan': { name: 'Delivery Challan', category: 'Sales', affects_stock: true, affects_accounts: false, is_order: true, needs_party: true, is_optional: false },
-  'Material In': { name: 'Material In', category: 'Purchase', affects_stock: true, affects_accounts: false, is_order: false, needs_party: false, is_optional: false, feature_key: 'inventory' },
-  'Material Out': { name: 'Material Out', category: 'Sales', affects_stock: true, affects_accounts: false, is_order: false, needs_party: false, is_optional: false, feature_key: 'inventory' }
+  'Sales Order': { name: 'Sales Order', category: 'Sales', affects_stock: false, affects_accounts: false, is_order: true, needs_party: true, is_optional: false, feature_key: 'orders_and_challans' },
+  'Purchase Order': { name: 'Purchase Order', category: 'Purchase', affects_stock: false, affects_accounts: false, is_order: true, needs_party: true, is_optional: false, feature_key: 'orders_and_challans' },
+  'Proforma Invoice': { name: 'Proforma Invoice', category: 'Sales', affects_stock: false, affects_accounts: false, is_order: true, needs_party: true, is_optional: false, feature_key: 'orders_and_challans' },
+  'Quotation': { name: 'Quotation', category: 'Sales', affects_stock: false, affects_accounts: false, is_order: true, needs_party: true, is_optional: false, feature_key: 'orders_and_challans' },
+  'Delivery Challan': { name: 'Delivery Challan', category: 'Sales', affects_stock: true, affects_accounts: false, is_order: true, needs_party: true, is_optional: false, feature_key: 'orders_and_challans' },
+  'Material In': { name: 'Material In', category: 'Purchase', affects_stock: true, affects_accounts: false, is_order: false, needs_party: false, is_optional: false, feature_key: 'orders_and_challans' },
+  'Material Out': { name: 'Material Out', category: 'Sales', affects_stock: true, affects_accounts: false, is_order: false, needs_party: false, is_optional: false, feature_key: 'orders_and_challans' }
 };
 
 export function getVoucherTypeConfig(name: string): VoucherTypeConfig {

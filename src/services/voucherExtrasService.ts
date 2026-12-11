@@ -65,6 +65,16 @@ export async function autoAllocateReceipt(ledgerId: string, receiptAmountPaise: 
   return [];
 }
 
+export async function fetchPendingLinkableDocs(targetVoucherType: string, partyLedgerId?: string): Promise<any[]> {
+  const db = getDbBridge();
+  if (!db) return [];
+  try {
+    return (await db.query('voucher:listPendingLinkable', { targetVoucherType, partyLedgerId })) || [];
+  } catch {
+    return [];
+  }
+}
+
 export async function linkVouchers(fromVoucherId: string, toVoucherId: string, qtyMilliMap?: Record<string, number>): Promise<any> {
   const db = getDbBridge();
   if (db) {

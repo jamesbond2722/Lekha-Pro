@@ -106,7 +106,7 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
     { id: 'journal', label: t('keyJournal'), voucherType: 'Journal', hotkey: comboFor('f7_journal') || 'F7', icon: BookOpen },
     { id: 'credit_note', label: t('dashCreditNote'), voucherType: 'Credit Note', hotkey: comboFor('alt_f6_credit_note') || 'Alt+F6', icon: FileMinus },
     { id: 'debit_note', label: t('dashDebitNote'), voucherType: 'Debit Note', hotkey: comboFor('alt_f5_debit_note') || 'Alt+F5', icon: FilePlus },
-    { id: 'stock_journal', label: t('dashStockJournal'), voucherType: 'Stock Journal', hotkey: 'Alt+F7', icon: PackageOpen }
+    { id: 'stock_journal', label: t('dashStockJournal'), voucherType: 'Stock Journal', hotkey: comboFor('alt_f7_stock_journal') || '', icon: PackageOpen }
   ];
 
   return (

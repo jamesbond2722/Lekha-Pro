@@ -36,21 +36,39 @@ import {
   getGstr2bReconciliations
 } from '../../engine/gst/gstr2bEngine';
 import {
-  generateEwayBillJson,
   generateEinvoiceJson,
-  recordEinvoiceResponse,
-  recordEwayBillDetails
+  exportSingleEinvoiceJson,
+  recordEinvoiceResponse
 } from '../../engine/gst/ewayAndEinvoiceEngine';
+import { executeEwayDomainQuery } from './ewayDomainHandlers';
 import { runGstHealthChecks } from '../../engine/gst/gstHealthCheckEngine';
 import { repairVoucherGstMismatches } from '../../engine/gst/voucherGstAttribution';
 import { getGstVarianceDrilldown, repairSingleVoucherGstLines } from '../../engine/gst/gstVarianceEngine';
 import { evaluateCompanyGstApplicability, saveGstThreshold } from '../../engine/gst/applicabilityFacts';
+import { adviseEinvoiceForCompany } from '../../engine/gst/einvoiceApplicabilityAdvisor';
+import { adviseEwayForCompany } from '../../engine/gst/ewayApplicabilityAdvisor';
+import { checkEinvoiceReadiness } from '../../engine/gst/einvoiceReadinessChecker';
+import { loadEinvoiceInputFromDb } from '../../engine/gst/einvoiceDbLoader';
+import { validateEinvoiceInv01Json } from '../../engine/gst/einvoiceJsonValidator';
+import {
+  listEinvoiceCenterItems,
+  bulkExportEinvoiceCenter,
+  listEinvoiceExportHistory,
+  redownloadEinvoiceExport,
+  undoEinvoiceWaitingStatus,
+  markEinvoiceProblemStatus
+} from '../../engine/gst/einvoiceCenterEngine';
+import { importEinvoicePortalResult } from '../../engine/gst/einvoiceResultImporter';
+import { cancelEinvoiceIrn } from '../../engine/gst/einvoiceLockAndCancel';
 
 export function executeGstDomainQuery(
   db: SqliteDatabase,
   queryName: string,
   params?: any
 ): any {
+  const eway = executeEwayDomainQuery(db, queryName, params);
+  if (eway.handled) return eway.result;
+
   switch (queryName) {
     // Masters & Rates
     case 'gst:saveRate':
@@ -103,14 +121,30 @@ export function executeGstDomainQuery(
       return getGstr2bReconciliations(db, params?.filingPeriod, params?.status);
 
     // E-Way & E-Invoice
-    case 'gst:generateEwayBill':
-      return generateEwayBillJson(db, params?.voucherId);
     case 'gst:generateEinvoice':
-      return generateEinvoiceJson(db, params?.voucherId);
+      return generateEinvoiceJson(db, params?.voucherId, params?.asOfDate);
+    case 'gst:exportEinvoiceJson':
+      return exportSingleEinvoiceJson(db, params?.voucherId, { asOfDate: params?.asOfDate, context: params?.context });
+    case 'gst:validateEinvoiceJson':
+      return validateEinvoiceInv01Json(params?.payload);
+    case 'gst:listEinvoiceCenter':
+      return listEinvoiceCenterItems(db, params);
+    case 'gst:bulkExportEinvoice':
+      return bulkExportEinvoiceCenter(db, params);
+    case 'gst:listEinvoiceExportHistory':
+      return listEinvoiceExportHistory(db);
+    case 'gst:redownloadEinvoiceExport':
+      return redownloadEinvoiceExport(db, params?.historyId, params?.context);
+    case 'gst:undoEinvoiceWaiting':
+      return undoEinvoiceWaitingStatus(db, params?.voucherIds || [], params?.context);
+    case 'gst:markEinvoiceProblem':
+      return markEinvoiceProblemStatus(db, params);
+    case 'gst:importEinvoiceResult':
+      return importEinvoicePortalResult(db, params);
+    case 'gst:cancelEinvoiceIrn':
+      return cancelEinvoiceIrn(db, params);
     case 'gst:recordEinvoiceResponse':
       return recordEinvoiceResponse(db, params);
-    case 'gst:recordEwayDetails':
-      return recordEwayBillDetails(db, params);
 
     // Health Checks & Audit Comparison
     case 'gst:runHealthChecks':
@@ -164,6 +198,8 @@ export function executeGstDomainQuery(
           p.hasExports ? 1 : 0,
           p.hasSezSupplies ? 1 : 0,
           p.dealsInExemptOrNil ? 1 : 0,
+          p.exemptCategory || 'none',
+          p.eInvoiceOverride === null || p.eInvoiceOverride === undefined ? null : (p.eInvoiceOverride ? 1 : 0),
           now,
           now
         );
@@ -172,6 +208,14 @@ export function executeGstDomainQuery(
     }
     case 'gst:saveThreshold':
       return saveGstThreshold(db, params);
+    case 'gst:adviseEinvoice':
+      return adviseEinvoiceForCompany(db, params?.profile, params?.voucher);
+    case 'gst:adviseEway':
+      return adviseEwayForCompany(db, params);
+    case 'gst:checkEinvoiceReadiness': {
+      const input = params?.input || loadEinvoiceInputFromDb(db, params?.voucherId, params?.asOfDate);
+      return checkEinvoiceReadiness(input);
+    }
     case 'gst:getPeriodFilingStatus': {
       try {
         return db.prepare('SELECT * FROM gst_period_filing_status WHERE filing_period = ?').get(params?.filingPeriod) || null;

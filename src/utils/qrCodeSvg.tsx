@@ -9,14 +9,18 @@ interface VersionSpec {
   align: number[];
 }
 
-// ISO/IEC 18004 Versions 1-6, Error Correction Level L (up to 134 UTF-8 bytes)
+// ISO/IEC 18004 Versions 1-10, Error Correction Level L (covers UPI URIs & e-Invoice signed QR strings)
 const VERSIONS: VersionSpec[] = [
   { size: 21, totalCodewords: 26, dataPerBlock: 19, ecPerBlock: 7, blocks: 1, align: [] },
   { size: 25, totalCodewords: 44, dataPerBlock: 34, ecPerBlock: 10, blocks: 1, align: [6, 18] },
   { size: 29, totalCodewords: 70, dataPerBlock: 55, ecPerBlock: 15, blocks: 1, align: [6, 22] },
   { size: 33, totalCodewords: 100, dataPerBlock: 80, ecPerBlock: 20, blocks: 1, align: [6, 26] },
   { size: 37, totalCodewords: 134, dataPerBlock: 108, ecPerBlock: 26, blocks: 1, align: [6, 30] },
-  { size: 41, totalCodewords: 172, dataPerBlock: 68, ecPerBlock: 18, blocks: 2, align: [6, 20, 34] }
+  { size: 41, totalCodewords: 172, dataPerBlock: 68, ecPerBlock: 18, blocks: 2, align: [6, 20, 34] },
+  { size: 45, totalCodewords: 210, dataPerBlock: 97, ecPerBlock: 22, blocks: 2, align: [6, 22, 38] },
+  { size: 49, totalCodewords: 252, dataPerBlock: 120, ecPerBlock: 24, blocks: 2, align: [6, 24, 42] },
+  { size: 53, totalCodewords: 294, dataPerBlock: 140, ecPerBlock: 28, blocks: 2, align: [6, 26, 46] },
+  { size: 57, totalCodewords: 342, dataPerBlock: 114, ecPerBlock: 30, blocks: 3, align: [6, 28, 46] }
 ];
 
 const GF_EXP = new Uint8Array(512);
@@ -82,7 +86,9 @@ function encodeBytesToCodewords(bytes: Uint8Array, spec: VersionSpec): number[] 
     for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
   };
   pushBits(0b0100, 4); // Byte mode
-  pushBits(bytes.length, 8);
+  const sizeNum = spec.size;
+  const ver = Math.round((sizeNum - 17) / 4);
+  pushBits(bytes.length, ver >= 10 ? 16 : 8);
   for (const b of bytes) pushBits(b, 8);
   const maxBits = totalDataCw * 8;
   for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
@@ -191,7 +197,7 @@ function writeFormat(modules: Int8Array[], size: number, maskId: number) {
 /** Generates a 2D boolean matrix (`true` = dark module) for any string up to 154 bytes. */
 export function buildQrMatrix(text: string): boolean[][] {
   let bytes = new TextEncoder().encode(text);
-  const maxBytes = VERSIONS[VERSIONS.length - 1].dataPerBlock * VERSIONS[VERSIONS.length - 1].blocks - 2;
+  const maxBytes = VERSIONS[VERSIONS.length - 1].dataPerBlock * VERSIONS[VERSIONS.length - 1].blocks - 3;
   if (bytes.length > maxBytes) bytes = bytes.slice(0, maxBytes);
 
   const spec =
@@ -278,7 +284,7 @@ export const QrCodeSvg: React.FC<{ value: string; size?: number; label?: string 
       role="img"
       aria-label={label}
       shapeRendering="crispEdges"
-      className="bg-white text-black border border-black shrink-0"
+      className="bg-white text-black border border-black shrink-0 print:color-adjust-exact"
     >
       <rect width={dim} height={dim} fill="white" />
       {matrix.map((row, r) =>

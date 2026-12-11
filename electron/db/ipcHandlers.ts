@@ -13,6 +13,7 @@ import { registerExportHandlers } from './exportHandlers';
 import { registerPrintHandlers } from './printHandlers';
 import { registerCompanyPrefsHandlers } from './companyPrefsHandlers';
 import { requirePermission } from '../engine/auth/session';
+import { checkVoucherFeatureGate } from '../engine/vouchers/voucherFeatureGate';
 import { permissionForQuery } from '../engine/auth/queryPermissions';
 
 export function registerDbIpcHandlers(): void {
@@ -108,7 +109,10 @@ export function registerDbIpcHandlers(): void {
     try {
       const session = requirePermission('voucher.create');
       // The real signed-in user is stored, never a name typed by a screen.
-      return postVoucher(getCompanyDb(), { ...voucherInput, performedBy: session.userId });
+      const db = getCompanyDb();
+      const blocked = checkVoucherFeatureGate(db, voucherInput);
+      if (blocked) return { success: false, error: blocked };
+      return postVoucher(db, { ...voucherInput, performedBy: session.userId });
     } catch (err: any) {
       return { success: false, error: err?.message || String(err) };
     }

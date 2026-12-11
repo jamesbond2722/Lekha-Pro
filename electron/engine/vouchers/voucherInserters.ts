@@ -48,7 +48,7 @@ export function insertVoucherHeader(
         subtotal_paise = ?, cgst_paise = ?, sgst_paise = ?, igst_paise = ?,
         round_off_paise = ?, total_paise = ?, is_optional = ?, is_post_dated = ?,
         instrument_type = ?, cheque_no = ?, cheque_date = ?, bank_name = ?, ac_payee = ?,
-        transporter_id = ?, vehicle_number = ?, distance_km = ?, eway_bill_no = ?,
+        transporter_id = ?, transporter_name = ?, transport_mode = ?, vehicle_number = ?, vehicle_type = ?, transport_doc_no = ?, transport_doc_date = ?, distance_km = ?, eway_sub_supply_type = ?, eway_transaction_type = ?, eway_bill_no = ?,
         currency_code = ?, exchange_rate_paise = ?, foreign_total_cents = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(
@@ -57,7 +57,7 @@ export function insertVoucherHeader(
       isRcm, isTaxInclusive, input.narration ?? null,
       subtotalPaise, cgstPaise, sgstPaise, igstPaise, roundOffPaise, totalPaise, isOpt, isPdc,
       input.instrumentType ?? null, input.chequeNo ?? null, input.chequeDate ?? null, input.bankName ?? null, acPayee,
-      input.transporterId ?? null, input.vehicleNumber ?? null, input.distanceKm ?? null, input.ewayBillNo ?? null,
+      input.transporterId ?? null, input.transporterName ?? null, input.transportMode ?? null, input.vehicleNumber ?? null, input.vehicleType ?? null, input.transportDocNo ?? null, input.transportDocDate ?? null, input.distanceKm ?? null, input.ewaySubSupplyType ?? null, input.ewayTransactionType ?? null, input.ewayBillNo ?? null,
       input.currencyCode || 'INR', Math.round(input.exchangeRatePaise || 100), Math.round(input.foreignTotalCents || 0), voucherId
     );
 
@@ -77,16 +77,16 @@ export function insertVoucherHeader(
         is_rcm, is_tax_inclusive, narration, subtotal_paise, cgst_paise, sgst_paise, igst_paise,
         round_off_paise, total_paise, is_optional, is_post_dated,
         instrument_type, cheque_no, cheque_date, bank_name, ac_payee,
-        transporter_id, vehicle_number, distance_km, eway_bill_no,
+        transporter_id, transporter_name, transport_mode, vehicle_number, vehicle_type, transport_doc_no, transport_doc_date, distance_km, eway_sub_supply_type, eway_transaction_type, eway_bill_no,
         currency_code, exchange_rate_paise, foreign_total_cents, is_cancelled, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     `).run(
       voucherId, typeId, input.voucherType, input.seriesId ?? null, assignedNumber, input.date,
       input.referenceNo ?? null, input.referenceDate ?? null, input.partyLedgerId ?? null, input.sourceVoucherId ?? null, isInterState,
       isRcm, isTaxInclusive, input.narration ?? null, subtotalPaise, cgstPaise, sgstPaise, igstPaise,
       roundOffPaise, totalPaise, isOpt, isPdc,
       input.instrumentType ?? null, input.chequeNo ?? null, input.chequeDate ?? null, input.bankName ?? null, acPayee,
-      input.transporterId ?? null, input.vehicleNumber ?? null, input.distanceKm ?? null, input.ewayBillNo ?? null,
+      input.transporterId ?? null, input.transporterName ?? null, input.transportMode ?? null, input.vehicleNumber ?? null, input.vehicleType ?? null, input.transportDocNo ?? null, input.transportDocDate ?? null, input.distanceKm ?? null, input.ewaySubSupplyType ?? null, input.ewayTransactionType ?? null, input.ewayBillNo ?? null,
       input.currencyCode || 'INR', Math.round(input.exchangeRatePaise || 100), Math.round(input.foreignTotalCents || 0)
     );
   }
@@ -240,5 +240,51 @@ export function insertVoucherStockMovements(
         }
       }
     }
+  });
+}
+
+
+export function insertVoucherOrderLines(
+  db: SqliteDatabase,
+  voucherId: string,
+  date: string,
+  input: PostVoucherInput
+): void {
+  try {
+    db.prepare('DELETE FROM voucher_order_lines WHERE voucher_id = ?').run(voucherId);
+  } catch {
+    return;
+  }
+  if (!input.stockMovements || input.stockMovements.length === 0) return;
+
+  const stmt = db.prepare(`
+    INSERT INTO voucher_order_lines (
+      id, voucher_id, line_no, item_id, godown_id, qty_milli, free_qty_milli,
+      rate_paise, amount_paise, discount_percent, gst_rate_percent,
+      cgst_paise, sgst_paise, igst_paise, total_paise, is_tax_inclusive, inclusive_rate_paise, voucher_date
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  input.stockMovements.forEach((sm, idx) => {
+    stmt.run(
+      sm.id || `vol_${crypto.randomUUID()}`,
+      voucherId,
+      idx + 1,
+      sm.itemId,
+      sm.godownId ?? null,
+      Math.round(sm.qtyMilli || 0),
+      Math.round((sm as any).freeQtyMilli || 0),
+      Math.round(sm.ratePaise || 0),
+      Math.round(sm.amountPaise || 0),
+      sm.discountPercent || 0,
+      sm.gstRatePercent || 0,
+      Math.round(sm.cgstPaise || 0),
+      Math.round(sm.sgstPaise || 0),
+      Math.round(sm.igstPaise || 0),
+      Math.round(sm.totalPaise || sm.amountPaise || 0),
+      sm.isTaxInclusive ? 1 : 0,
+      Math.round(sm.inclusiveRatePaise || 0),
+      date
+    );
   });
 }

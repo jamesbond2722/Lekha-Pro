@@ -4,6 +4,7 @@ import { generateId } from '../../utils/formatters';
 import { Check } from 'lucide-react';
 import { CompanySecurityBox } from './CompanySecurityBox';
 import { appAlert } from '../../utils/appDialog';
+import { validateGstinAndStateMatch, validateIndianPinCode } from '../../shared/pinCodeValidator';
 
 interface CompanyFormProps {
   initialCompany: Company | null;
@@ -23,6 +24,8 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
   const [gstin, setGstin] = useState(isCreatingNew ? '' : (initialCompany?.gstin || ''));
   const [state, setState] = useState(isCreatingNew ? 'Maharashtra' : (initialCompany?.state || 'Maharashtra'));
   const [stateCode, setStateCode] = useState(isCreatingNew ? '27' : (initialCompany?.stateCode || '27'));
+  const [city, setCity] = useState(isCreatingNew ? '' : (initialCompany?.city || ''));
+  const [pinCode, setPinCode] = useState(isCreatingNew ? '' : (initialCompany?.pinCode || ''));
   const [address, setAddress] = useState(isCreatingNew ? '' : (initialCompany?.address || ''));
   const [phone, setPhone] = useState(isCreatingNew ? '' : (initialCompany?.phone || ''));
   const [email, setEmail] = useState(isCreatingNew ? '' : (initialCompany?.email || ''));
@@ -57,6 +60,18 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
       await appAlert('Company Name is required', 'Validation Error');
       return;
     }
+    const gstCheck = validateGstinAndStateMatch(gstin, stateCode);
+    if (!gstCheck.valid) {
+      await appAlert(gstCheck.error || 'Invalid GSTIN or State mismatch.', 'Validation Error');
+      return;
+    }
+    if (pinCode.trim()) {
+      const pinCheck = validateIndianPinCode(pinCode, stateCode);
+      if (!pinCheck.valid) {
+        await appAlert(pinCheck.error || 'Invalid 6-digit PIN code.', 'Validation Error');
+        return;
+      }
+    }
 
     const companyToSave: Company = {
       id: isCreatingNew ? generateId('comp') : (initialCompany?.id || generateId('comp')),
@@ -65,6 +80,8 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
       gstin: gstin.trim(),
       state,
       stateCode,
+      city: city.trim() || undefined,
+      pinCode: pinCode.trim() || undefined,
       address: address.trim(),
       phone: phone.trim(),
       email: email.trim(),
@@ -154,6 +171,36 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+91 98765 43210"
             className="w-full bg-app border border-line rounded px-3 py-1.5 text-xs text-fg focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-semibold text-fg-muted mb-1">
+            City / Location (e-Invoice Loc)
+          </label>
+          <input
+            type="text"
+            maxLength={50}
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="e.g. Bengaluru"
+            className="w-full bg-app border border-line rounded px-3 py-1.5 text-xs text-fg focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-fg-muted mb-1">
+            6-Digit PIN Code (e-Invoice Pin)
+          </label>
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            value={pinCode}
+            onChange={(e) => setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            placeholder="e.g. 560102"
+            className="w-full bg-app border border-line rounded px-3 py-1.5 text-xs font-mono text-fg focus:outline-none"
           />
         </div>
       </div>

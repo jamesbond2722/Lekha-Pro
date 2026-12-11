@@ -28,6 +28,9 @@ export const VIEW_SCOPE: ViewScope[] = [
   { view: 'vouchers', title: 'Voucher entry', release: 'v1.0', enabled: true, reason: 'All core voucher types' },
   { view: 'daybook', title: 'Day Book', release: 'v1.0', enabled: true, reason: 'Engine report' },
   { view: 'ledgerStatement', title: 'Ledger Vouchers', release: 'v1.0', enabled: true, reason: 'Full ledger vouchers and monthly summary' },
+  { view: 'ledgerMonthlySummary', title: 'Ledger Monthly Summary', release: 'v1.0', enabled: true, reason: 'Period bucket summary with Change View and clickable SVG chart' },
+  { view: 'partyItemAnalysis', title: 'Party-Item Analysis', release: 'v1.0', enabled: true, reason: 'Party & group item movement with effective rates and margin' },
+  { view: 'movementAnalysis', title: 'Movement Analysis', release: 'v1.0', enabled: true, reason: 'Stock movement by group/category/item/ledger & godown transfers' },
   { view: 'trialBalance', title: 'Trial Balance', release: 'v1.0', enabled: true, reason: 'Engine report' },
   { view: 'pnl', title: 'Profit & Loss', release: 'v1.0', enabled: true, reason: 'ICAI + T-format' },
   { view: 'balanceSheet', title: 'Balance Sheet', release: 'v1.0', enabled: true, reason: 'ICAI + T-format' },
@@ -42,6 +45,8 @@ export const VIEW_SCOPE: ViewScope[] = [
   { view: 'configure', title: 'Configure', release: 'v1.0', enabled: true, reason: 'Voucher entry, display and print settings (F12)' },
   { view: 'editLog', title: 'Edit Log', release: 'v1.0', enabled: true, reason: 'Audit trail with hash chain' },
   { view: 'gstHub', title: 'GST Returns', release: 'v1.0', enabled: true, reason: 'GSTR-1 and GSTR-3B screens' },
+  { view: 'einvoiceCenter', title: 'e-Invoice Center', release: 'v1.0', enabled: true, reason: 'Bulk e-Invoice preparation, validation, export & history' },
+  { view: 'ewayCenter', title: 'E-Way Bill Center', release: 'v1.0', enabled: true, reason: 'Bulk E-Way Bill preparation, validation, export & tracking' },
   { view: 'backupRestore', title: 'Backup & Restore', release: 'v1.0', enabled: true, reason: 'Backup and restore' },
   { view: 'universalReport', title: 'Report viewer', release: 'v1.0', enabled: true, reason: 'Cash book, bank book, ageing' },
   { view: 'systemCheck', title: 'System Check', release: 'v1.0', enabled: true, reason: 'Diagnostics' },
@@ -54,6 +59,12 @@ export const VIEW_SCOPE: ViewScope[] = [
   { view: 'taxCenter', title: 'TDS & Tax Center', release: 'v1.0', enabled: true, reason: 'TDS Challan 281, Form 26Q & Advance Tax backed by SQLite' },
   { view: 'compliance', title: 'Due Dates Calendar', release: 'v1.0', enabled: true, reason: 'Statutory FY calendar & filing tracker in SQLite' },
   { view: 'inventoryHub', title: 'Warehouse & Batches', release: 'v1.0', enabled: true, reason: 'Godown transfers, batches & expiry' },
+  { view: 'stockHub', title: 'Stock Hub', release: 'v1.0', enabled: true, reason: 'One tab for stock summary, godowns, batches, BOM, stock vouchers and price lists' },
+  { view: 'salesHub', title: 'Sales Hub', release: 'v1.0', enabled: true, reason: 'One tab for sales invoices, quotations, orders, credit notes, receipts, customer outstanding and the Sales Register' },
+  { view: 'purchaseHub', title: 'Purchase Hub', release: 'v1.0', enabled: true, reason: 'One tab for purchase bills, bill scanning, orders, debit notes, payments, supplier outstanding and the Purchase Register' },
+  { view: 'accountsHub', title: 'Accounts Hub', release: 'v1.0', enabled: true, reason: 'One tab for Day Book, ledgers, Trial Balance, Profit and Loss, Balance Sheet, fixed assets, reconciliation, drafts and the Year-End CA Pack' },
+  { view: 'taxHub', title: 'Tax and Compliance Hub', release: 'v1.0', enabled: true, reason: 'One tab for GST returns, blocked ITC, statutory updates, TDS and tax, banking and partners' },
+  { view: 'dataHub', title: 'Data and Settings Hub', release: 'v1.0', enabled: true, reason: 'One tab for backup, import, AI Plugin Studio, voice entry and settings' },
   { view: 'institution', title: 'School / Trust DCB', release: 'v1.0', enabled: true, reason: 'School DCB Fee Register, Fund Accounting & Sec 133 (80G) Donations backed by SQLite' },
   { view: 'scanBill', title: 'Scan Purchase Bill', release: 'v1.0', enabled: true, reason: 'Offline purchase bill analyzer & review screen' },
   { view: 'voiceAssistant', title: 'Voice & Quick Entry', release: 'v1.0', enabled: true, reason: 'Offline voice/text query and Receipt/Payment draft assistant' },
@@ -91,7 +102,7 @@ export function enabledViews(): AppView[] {
  * Feature flags that are actually implemented and tested. The F11 screen and
  * the wizard module list must show only these (KILO_MASTER_PROMPT 3.9).
  */
-export const IMPLEMENTED_FEATURE_KEYS = ['gst', 'inventory', 'multi_godown', 'audit_trail', 'cost_centres', 'bill_wise', 'student_fees', 'fixed_assets'] as const;
+export const IMPLEMENTED_FEATURE_KEYS = ['gst', 'inventory', 'orders_and_challans', 'multi_godown', 'audit_trail', 'cost_centres', 'bill_wise', 'student_fees', 'fixed_assets'] as const;
 
 export function isFeatureImplemented(key: string): boolean {
   return (IMPLEMENTED_FEATURE_KEYS as readonly string[]).includes(key);

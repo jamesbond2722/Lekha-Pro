@@ -83,6 +83,22 @@ export const gstService = {
     return executeQuery<{ applicable: boolean; thresholdPaise: number }>('gst:checkEinvoiceApplicability', { annualTurnoverPaise });
   },
 
+  async adviseEinvoice(profile: any, voucher: any) {
+    return executeQuery<import('../../electron/engine/gst/einvoiceApplicabilityAdvisor').EinvoiceAdvisorDecision>('gst:adviseEinvoice', { profile, voucher });
+  },
+
+  async adviseEway(input: import('../../electron/engine/gst/ewayApplicabilityAdvisor').EwayAdvisorInput) {
+    return executeQuery<import('../../electron/engine/gst/ewayApplicabilityAdvisor').EwayAdvisorDecision>('gst:adviseEway', input);
+  },
+
+  async checkEinvoiceReadiness(params: { voucherId?: string; input?: any; asOfDate?: string }) {
+    return executeQuery<import('../../electron/engine/gst/einvoiceTypes').EinvoiceReadinessResult>('gst:checkEinvoiceReadiness', params);
+  },
+
+  async saveGstThresholdRule(input: { key: string; valuePaiseOrInt: number; effectiveFrom?: string; note?: string }) {
+    return executeQuery<{ ok: boolean }>('gst:saveThreshold', input);
+  },
+
   // Voucher Lines & Calculations
   computeBreakup(taxablePaise: number, rateBp: number, isInterState: boolean, cessBp?: number) {
     const taxable = Math.round(taxablePaise);
@@ -172,12 +188,68 @@ export const gstService = {
   },
 
   // E-Way & E-Invoice
+  async checkEwayReadiness(voucherId: string) {
+    return executeQuery<import('../../electron/engine/gst/ewayTypes').EwayReadinessResult>('gst:checkEwayReadiness', { voucherId });
+  },
+
+  async validateEwayJson(payload: unknown) {
+    return executeQuery<import('../../electron/engine/gst/ewayJsonValidator').EwayValidationResult>('gst:validateEwayJson', { payload });
+  },
+
   async generateEwayBill(voucherId: string) {
     return executeQuery('gst:generateEwayBill', { voucherId });
   },
 
+  async exportEwayJson(voucherId: string) {
+    return executeQuery<{ json: Record<string, any>; jsonText: string; suggestedFileName: string }>('gst:exportEwayJson', { voucherId });
+  },
+
+  async saveEwayTransport(input: import('../../electron/engine/gst/ewayAndEinvoiceEngine').SaveEwayTransportInput) {
+    return executeQuery<{ ok: boolean }>('gst:saveEwayTransport', input);
+  },
+
   async generateEinvoice(voucherId: string) {
     return executeQuery('gst:generateEinvoice', { voucherId });
+  },
+
+  async exportEinvoiceJson(voucherId: string, asOfDate?: string) {
+    return executeQuery<{ json: Record<string, any>; jsonText: string; suggestedFileName: string }>('gst:exportEinvoiceJson', { voucherId, asOfDate });
+  },
+
+  async validateEinvoiceJson(payload: unknown) {
+    return executeQuery<import('../../electron/engine/gst/einvoiceJsonValidator').Inv01ValidationResult>('gst:validateEinvoiceJson', { payload });
+  },
+
+  async listEinvoiceCenter(params?: { fromDate?: string; toDate?: string; asOfDate?: string }) {
+    return executeQuery<import('../../electron/engine/gst/einvoiceCenterEngine').EinvoiceCenterRow[]>('gst:listEinvoiceCenter', params);
+  },
+
+  async bulkExportEinvoice(params: { voucherIds: string[]; companyName?: string; asOfDate?: string }) {
+    return executeQuery<{ files: import('../../electron/engine/gst/einvoiceCenterEngine').BulkExportFileResult[]; exportedCount: number }>('gst:bulkExportEinvoice', params);
+  },
+
+  async listEinvoiceExportHistory() {
+    return executeQuery<import('../../electron/engine/gst/einvoiceCenterEngine').EinvoiceExportHistoryRecord[]>('gst:listEinvoiceExportHistory');
+  },
+
+  async redownloadEinvoiceExport(historyId: string) {
+    return executeQuery<{ fileName: string; jsonText: string }>('gst:redownloadEinvoiceExport', { historyId });
+  },
+
+  async undoEinvoiceWaiting(voucherIds: string[]) {
+    return executeQuery<{ updatedCount: number }>('gst:undoEinvoiceWaiting', { voucherIds });
+  },
+
+  async markEinvoiceProblem(params: { voucherId: string; problemCode?: string; problemMsg: string; clearToPending?: boolean }) {
+    return executeQuery<{ ok: boolean }>('gst:markEinvoiceProblem', params);
+  },
+
+  async importEinvoiceResult(params: { content: string; fileName?: string; isBase64?: boolean }) {
+    return executeQuery<import('../../electron/engine/gst/einvoiceResultImporter').PortalImportSummary>('gst:importEinvoiceResult', params);
+  },
+
+  async cancelEinvoiceIrn(params: { voucherId: string; reasonCode: '1' | '2' | '3' | '4'; reason: string; cancelledAtIso?: string }) {
+    return executeQuery<{ success: boolean; voucherId: string; irn: string; cancelledAt: string }>('gst:cancelEinvoiceIrn', params);
   },
 
   async recordEinvoiceResponse(input: { voucherId: string; irn: string; ackNo?: string; ackDate?: string; signedQrCode?: string }) {

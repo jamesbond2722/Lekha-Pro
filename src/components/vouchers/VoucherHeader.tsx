@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { VoucherFormReturn } from './useVoucherForm';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { Link2, SlidersHorizontal, X } from 'lucide-react';
+import { LinkPendingNoteModal, type LinkableDocRow } from './LinkPendingNoteModal';
 import { useApp } from '../../context/AppContext';
 import { VoucherBankInstrumentBar } from './VoucherBankInstrumentBar';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -35,6 +36,8 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({ form }) => {
   const showTypeBar = !isDisplayMode && !editingVoucherId;
 
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [linkModalOpen, setLinkModalOpen] = useState(false);
+  const canLinkNoteOrOrder = !isDisplayMode && (activeType === 'Sales' || activeType === 'Purchase');
   const optionsRef = useRef<HTMLDivElement>(null);
   const optionsMenuRef = useRef<HTMLDivElement>(null);
   const { handleKeyDown: handleOptionsKeyDown } = useConfigKeyNavigation({
@@ -105,9 +108,29 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({ form }) => {
               {flag}
             </span>
           ))}
+          {form.sourceVoucherId && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent shrink-0">
+              <Link2 className="w-3 h-3" />
+              <span>Linked Note/Order</span>
+              {!isDisplayMode && (
+                <button type="button" onClick={() => form.setSourceVoucherId?.(undefined)} aria-label="Unlink source document" className="hover:text-danger ml-0.5">×</button>
+              )}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {canLinkNoteOrOrder && (
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={() => setLinkModalOpen(true)}
+              className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-lg bg-accent-soft hover:opacity-90 border border-accent/40 text-accent font-semibold transition"
+            >
+              <Link2 className="w-3 h-3" />
+              <span>{tr('Link Note / Order')}</span>
+            </button>
+          )}
           {supportsDebitFirstToggle ? (
             <button
               type="button"
@@ -241,6 +264,22 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({ form }) => {
         />
         <VoucherBankInstrumentBar form={form} />
       </fieldset>
+      {canLinkNoteOrOrder && (
+        <LinkPendingNoteModal
+          isOpen={linkModalOpen}
+          targetVoucherType={activeType}
+          partyLedgerId={form.partyLedgerId}
+          isInterState={isInterState}
+          defaultGodownId={form.godowns?.[0]?.id || 'godown_main'}
+          onClose={() => setLinkModalOpen(false)}
+          onSelectDocument={(doc: LinkableDocRow, mappedEntries) => {
+            form.setSourceVoucherId?.(doc.id);
+            if (!form.referenceNo) setReferenceNo(doc.voucherNumber);
+            if (!form.partyLedgerId && doc.partyLedgerId) form.setPartyLedgerId?.(doc.partyLedgerId);
+            form.setStockEntries?.(mappedEntries);
+          }}
+        />
+      )}
     </>
   );
 };

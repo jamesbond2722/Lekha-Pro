@@ -90,8 +90,8 @@ test.describe('Phases 20-25: Tally Parity, Ergonomics, Safe Display & A4 Tax Inv
       await expect(page.getByText(/Gateway of LekhaPro|Quick actions/i).first()).toBeVisible({ timeout: 5_000 });
 
       // 5. Open Day Book: confirm zero viewport clipping of tfoot + WorkspaceFooter and Read-Only Display on Enter
-      const dayBookBtn = page.getByRole('button', { name: 'Day Book' }).first();
-      await dayBookBtn.click();
+      // Day Book is no longer a sidebar button (Phase 3D). Gateway key D opens it as its own tab.
+      await page.keyboard.press('d');
       await expect(page.getByRole('heading', { name: /Day Book/i })).toBeVisible({ timeout: 5_000 });
       const totalFooterBox = await page.locator('tfoot').first().boundingBox();
       expect(totalFooterBox).toBeTruthy();

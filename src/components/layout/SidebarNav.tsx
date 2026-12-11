@@ -10,7 +10,7 @@ import { useFocusZone } from '../../hooks/useFocusZone';
 
 export const SidebarNav: React.FC = () => {
   const { activeView, setActiveView, openTab, openVoucherModal, activeCompany, activeTab } = useApp();
-  const { t, language } = useTranslation();
+  const { t, tr, language } = useTranslation();
   const [manualCollapsed, setManualCollapsed] = useState<boolean | null>(null);
   const { zoneProps } = useFocusZone({ zoneId: 'sidebar', tabId: activeTab?.id });
 
@@ -37,11 +37,13 @@ export const SidebarNav: React.FC = () => {
     openTab,
     openVoucherModal,
     t,
+    tr,
   });
 
   return (
     <aside
       aria-label="Primary navigation"
+      data-tour-anchor="tour-sidebar-gateway"
       {...zoneProps}
       className={`print:hidden shrink-0 bg-surface border-r border-line flex flex-col select-none transition-all duration-150 ${
         collapsed ? 'w-14' : language === 'en' ? 'w-56' : 'w-[17rem]'
@@ -51,6 +53,7 @@ export const SidebarNav: React.FC = () => {
         <button
           type="button"
           data-focus-item="true"
+          data-tour-anchor="tour-create-voucher-btn"
           tabIndex={0}
           onClick={() => openVoucherModal('Sales')}
           title="Create new Sales Invoice"
@@ -90,6 +93,7 @@ export const SidebarNav: React.FC = () => {
                   key={item.id}
                   type="button"
                   data-focus-item="true"
+                  data-tour-anchor={`tour-sidebar-${item.id}`}
                   tabIndex={0}
                   onClick={item.onClick}
                   title={hint ? `${item.label} (${hint})` : item.label}

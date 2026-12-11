@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Layers } from 'lucide-react';
 import { VoucherType } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
-import { comboFor } from '../../shortcuts/shortcutHints';
+import { comboFor, keyHint } from '../../shortcuts/shortcutHints';
+import { useShortcut } from '../../shortcuts/useShortcut';
 import { VoucherTypeSwitcherModal } from './VoucherTypeSwitcherModal';
 
 export const VOUCHER_TYPES: VoucherType[] = [
@@ -20,13 +21,6 @@ const TYPE_SHORTCUT_ID: Partial<Record<VoucherType, string>> = {
   'Credit Note': 'alt_f6_credit_note'
 };
 
-const CHALLAN_TYPES: VoucherType[] = [
-  'Stock Journal', 'Delivery Note', 'Receipt Note', 'Rejections In', 'Rejections Out', 'Physical Stock'
-];
-const ORDER_TYPES: VoucherType[] = [
-  'Sales Order', 'Purchase Order', 'Quotation', 'Proforma Invoice'
-];
-
 interface VoucherTypeBarProps {
   activeType: VoucherType;
   onChangeType: (vt: VoucherType) => void;
@@ -38,18 +32,13 @@ export const VoucherTypeBar: React.FC<VoucherTypeBarProps> = ({ activeType, onCh
   const [otherOpen, setOtherOpen] = useState(false);
   const isOtherActive = !VOUCHER_TYPES.includes(activeType);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F10' && !e.altKey && !e.ctrlKey && !e.metaKey) {
-        if (document.querySelector('[role="dialog"]')) return;
-        e.preventDefault();
-        e.stopPropagation();
-        setOtherOpen(true);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, []);
+  // F10 is read from the shortcut registry (id voucher_type_switcher), never hard-coded here.
+  useShortcut({
+    scope: 'voucher',
+    includeGlobal: false,
+    handlers: { open_voucher_type_switcher: () => setOtherOpen(true) }
+  });
+  const switcherKey = keyHint('voucher_type_switcher');
 
   return (
     <div
@@ -90,7 +79,7 @@ export const VoucherTypeBar: React.FC<VoucherTypeBarProps> = ({ activeType, onCh
           type="button"
           tabIndex={-1}
           onClick={() => setOtherOpen(true)}
-          title="Switch to Stock Journal, Delivery Note, Sales Order, Memorandum, etc. (F10)"
+          title={`Switch to Stock Journal, Delivery Note, Sales Order, Memorandum, etc. (${switcherKey})`}
           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold transition ${
             isOtherActive
               ? 'bg-accent text-accent-fg border-accent shadow-sm'
@@ -98,7 +87,7 @@ export const VoucherTypeBar: React.FC<VoucherTypeBarProps> = ({ activeType, onCh
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
-          <span>{isOtherActive ? `${tr(activeType)} (F10)` : tr('F10: Other Vouchers')}</span>
+          <span>{isOtherActive ? `${tr(activeType)} (${switcherKey})` : `${switcherKey}: ${tr('Other Vouchers')}`}</span>
         </button>
       </div>
 
@@ -106,6 +95,8 @@ export const VoucherTypeBar: React.FC<VoucherTypeBarProps> = ({ activeType, onCh
         isOpen={otherOpen}
         onClose={() => setOtherOpen(false)}
         onSelectType={(vt) => onChangeType(vt)}
+        title={`Voucher Types (${switcherKey})`}
+        gateByFeatures
       />
     </div>
   );

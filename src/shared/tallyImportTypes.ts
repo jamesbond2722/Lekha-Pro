@@ -52,6 +52,8 @@ export interface TallyParsedLedger {
   rateBp?: number;
   gstin?: string;
   state?: string;
+  city?: string;
+  pincode?: string;
   address?: string;
   phone?: string;
   email?: string;

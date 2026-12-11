@@ -238,5 +238,35 @@
     "voucherTypes": [],
     "reports": ["audit_edit_log", "altered_vouchers"],
     "widgets": ["audit_chain_status"]
+  },
+  {
+    "key": "sales_orders",
+    "label": "Sales Orders & Quotations",
+    "group": "Inventory",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Vouchers > Sales Order"],
+    "voucherTypes": ["Sales Order"],
+    "reports": ["sales_order_pending"],
+    "widgets": []
+  },
+  {
+    "key": "purchase_orders",
+    "label": "Purchase Orders",
+    "group": "Inventory",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Vouchers > Purchase Order"],
+    "voucherTypes": ["Purchase Order"],
+    "reports": ["purchase_order_pending"],
+    "widgets": []
+  },
+  {
+    "key": "orders_and_challans",
+    "label": "Orders, Challans & Rejections",
+    "group": "Inventory",
+    "dependsOn": ["inventory"],
+    "menuEntries": ["Gateway > Vouchers > Orders & Challans"],
+    "voucherTypes": ["Sales Order", "Purchase Order", "Quotation", "Proforma Invoice", "Delivery Challan", "Delivery Note", "Receipt Note", "Rejections In", "Rejections Out", "Material In", "Material Out"],
+    "reports": ["sales_order_pending", "purchase_order_pending"],
+    "widgets": []
   }
 ]

@@ -4,3 +4,8 @@ import { SHORTCUT_DEFINITIONS } from './shortcutMap';
 export function comboFor(id: string): string | undefined {
   return SHORTCUT_DEFINITIONS.find((d) => d.id === id)?.keyCombo;
 }
+
+/** Like comboFor, but always returns text. An unknown id gives '' so a screen never shows 'undefined'. */
+export function keyHint(id: string): string {
+  return comboFor(id) ?? '';
+}

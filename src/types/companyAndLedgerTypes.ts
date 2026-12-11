@@ -1,0 +1,90 @@
+export interface Company {
+  id: string;
+  name: string;
+  tradeName?: string;
+  gstin: string;
+  state: string;
+  stateCode: string;
+  city?: string;
+  pinCode?: string;
+  address: string;
+  phone: string;
+  email: string;
+  financialYearStart: string;
+  financialYearEnd: string;
+  booksBeginningFrom: string;
+  baseCurrencySymbol: string;
+  panNumber: string;
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankIfsc?: string;
+  bankBranch?: string;
+  filePath?: string;
+  fileName?: string;
+  readable?: boolean;
+  hasPassword?: boolean;
+  passwordHint?: string | null;
+  entityType?: string;
+  businessType?: string;
+  icaiLevel?: string;
+  gstScheme?: string;
+  currencySymbol?: string;
+  defaultValuationMethod?: string;
+  negativeStockMode?: string;
+}
+
+export interface AccountGroup {
+  id: string;
+  name: string;
+  localName?: string;
+  alias?: string;
+  parentGroupId?: string;
+  nature: 'Asset' | 'Liability' | 'Income' | 'Expense';
+  affectsGrossProfit: boolean;
+  behavesLikeSubledger?: boolean;
+  nettDebitCredit?: boolean;
+  isDefault?: boolean;
+  isSystem?: boolean;
+  isTemplate?: boolean;
+  fsLineCode?: string | null;
+  maturityClass?: string;
+}
+
+export interface Ledger {
+  id: string;
+  companyId: string;
+  name: string;
+  localName?: string;
+  alias?: string;
+  groupId: string;
+  groupName?: string;
+  openingBalancePaise: number;
+  openingBalanceType: 'Dr' | 'Cr';
+  gstin?: string;
+  state?: string;
+  stateCode?: string;
+  city?: string;
+  pinCode?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  creditPeriodDays?: number;
+  creditLimitPaise?: number;
+  bankAccountNo?: string;
+  bankIfsc?: string;
+  bankName?: string;
+  bankBranch?: string;
+  isTaxLedger?: boolean;
+  taxRatePercent?: number;
+  isBankOrCash?: boolean;
+  fsLineOverride?: string | null;
+  maturity?: 'CURRENT' | 'NON_CURRENT' | 'NA';
+  msmeStatus?: 'NONE' | 'MICRO' | 'SMALL' | 'MEDIUM';
+  udyamNo?: string;
+  partnerId?: string | null;
+  partnerRole?: 'NONE' | 'CAPITAL' | 'CURRENT' | 'DRAWINGS' | 'INTEREST' | 'REMUNERATION' | 'LOAN';
+  isReserved?: boolean;
+  pan?: string;
+  panStatus?: string;
+  deducteeType?: 'individual' | 'huf' | 'company' | 'firm' | 'other';
+}

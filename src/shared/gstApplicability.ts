@@ -12,6 +12,16 @@ export type GstRegistrationType =
 
 export type GstFilingFrequency = 'monthly' | 'quarterly_qrmp';
 
+export type EinvoiceExemptCategory =
+  | 'none'
+  | 'sez_unit'
+  | 'bank_nbfc_insurer'
+  | 'gta'
+  | 'passenger_transport'
+  | 'multiplex_cinema'
+  | 'govt_local_authority'
+  | 'oidar_rule14';
+
 export type GstFeatureKey =
   | 'gstr1'
   | 'gstr3b'
@@ -44,6 +54,7 @@ export interface GstCompanyProfileInput {
   dealsInExemptOrNil?: boolean;
   makesRcmPurchases?: boolean;
   isEcommerceOperator?: boolean;
+  exemptCategory?: EinvoiceExemptCategory;
   eInvoiceOverride?: boolean | null;
 }
 
@@ -63,6 +74,9 @@ export interface GstThresholdMap {
   HSN_6_DIGIT_TURNOVER_PAISE: number;
   RULE_37_UNPAID_DAYS: number;
   B2CL_INTERSTATE_PAISE: number;
+  EINVOICE_REPORTING_WINDOW_DAYS: number;
+  EINVOICE_REPORTING_WINDOW_TURNOVER_PAISE: number;
+  EINVOICE_CANCEL_WINDOW_HOURS: number;
 }
 
 export const DEFAULT_GST_THRESHOLDS: GstThresholdMap = {
@@ -73,6 +87,9 @@ export const DEFAULT_GST_THRESHOLDS: GstThresholdMap = {
   HSN_6_DIGIT_TURNOVER_PAISE: 500_000_000,
   RULE_37_UNPAID_DAYS: 180,
   B2CL_INTERSTATE_PAISE: 25_000_000,
+  EINVOICE_REPORTING_WINDOW_DAYS: 30,
+  EINVOICE_REPORTING_WINDOW_TURNOVER_PAISE: 1_000_000_000,
+  EINVOICE_CANCEL_WINDOW_HOURS: 24,
 };
 
 export interface FeatureApplicabilityDecision {
@@ -187,10 +204,14 @@ export function resolveApplicability(
     regType === 'sez_developer' ||
     regType === 'non_resident';
 
+  const isExemptEntity =
+    regType === 'sez_unit' ||
+    (profile.exemptCategory !== undefined && profile.exemptCategory !== 'none');
+
   const eInvoiceEnabled =
     profile.eInvoiceOverride !== null && profile.eInvoiceOverride !== undefined
       ? Boolean(profile.eInvoiceOverride)
-      : profile.aggregateTurnoverPaise >= th.EINVOICE_TURNOVER_PAISE;
+      : !isExemptEntity && profile.aggregateTurnoverPaise > th.EINVOICE_TURNOVER_PAISE;
 
   const hasExports = Boolean(profile.hasExports || facts.hasExportOrSezParties);
   const hasSez = Boolean(profile.hasSezSupplies || facts.hasExportOrSezParties || regType === 'sez_unit' || regType === 'sez_developer');

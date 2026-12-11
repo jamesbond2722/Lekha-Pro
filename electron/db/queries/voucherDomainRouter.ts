@@ -3,6 +3,7 @@ import {
   linkVouchers,
   getVoucherLinks,
   getPendingOrdersReport,
+  listPendingLinkableDocuments,
   closeOrderShort
 } from '../../engine/vouchers/documentFlowEngine';
 import {
@@ -65,6 +66,8 @@ export function executeVoucherDomainQuery(db: SqliteDatabase, queryName: string,
       return getVoucherLinks(db, params?.voucherId);
     case 'voucher:getPendingOrders':
       return getPendingOrdersReport(db, params);
+    case 'voucher:listPendingLinkable':
+      return listPendingLinkableDocuments(db, params || {});
     case 'voucher:closeShort':
       return closeOrderShort(db, params);
 

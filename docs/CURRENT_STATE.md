@@ -67,3 +67,17 @@ Version: 1.0.0-prototype
 6. Missing Stock Groups tree, Categories, Godowns (Phase 5).
 7. Missing Credit Notes, Debit Notes, and Stock Journals (Phase 6).
 8. No automated test harness (Vitest) yet (Phase 0, Task 0.4).
+
+
+---
+
+## Current State Update (2026-12-11 — Post V3 Phases 1 through 10A)
+- **Schema Version:** `PRAGMA user_version = 57` (`050`–`057` add e-Invoice rules/PIN/center/IRN cancellation, E-Way state thresholds/Part-A transport/center/Part-B history).
+- **Implemented Modules (Code Built; Awaiting Local PC Test Run):**
+  - Six Workspace Hubs (`Sales`, `Purchase`, `Stock`, `Accounts`, `Tax and Compliance`, `Data and Settings`) with SQLite remembered sections.
+  - Full offline **e-Invoice (Form GST INV-01 v1.1)** lifecycle: editable rules, PIN validation, readiness checker, JSON builder/validator, bulk export with portal splitting, result import, IRN locks, 24-hour cancellation, A4 layout, signed QR SVG, and PDF embedding.
+  - Full offline **E-Way Bill (NIC EWB-01)** lifecycle: per-state intra-state thresholds, explicit non-default distance & vehicle/transporter validation, Part-A JSON + `EwbDtls` link, E-Way Center (`Alt+W`), portal result import, Part-B vehicle updates, IST expiry tracker & Dashboard widget.
+  - **Period Buckets & Change View (`Ctrl+H`):** Daily-to-Yearly buckets, clickable SVG chart, Ledger Monthly Summary, Stock Item Period Summary, Sales/Purchase Registers, CGST/SGST/IGST ledgers, and matching `.xlsx` exports.
+  - **Analyses:** Party-Item Margin Analysis (`Alt+Y`) and Stock Movement & Godown/Branch Transfer Analysis (`Alt+Shift+M`, unlocked in Stock Hub).
+  - **Onboarding & i18n:** Updated Guided Tour, EN/HI/KN Help Topics, and 19-term multilingual GST/Accounting Glossary.
+- **Verification Status:** All Phase 4A–10A changes were authored in a Python-only sandbox without Node/Vitest; run `npm run typecheck`, `npm run test`, `npm run build`, `npm run lint`, and `npm run check` on PC before the final Integration session.

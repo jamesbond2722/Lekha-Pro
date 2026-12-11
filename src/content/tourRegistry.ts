@@ -48,7 +48,7 @@ export const FIRST_RUN_TOUR: TourDefinition = {
       anchorId: 'tour-sidebar-gateway',
       placement: 'right',
       title: 'Gateway Menu & Sidebar',
-      body: 'Navigate every accounting screen with arrow keys, single-letter hotkeys, or mouse clicks.',
+      body: 'The left bar has Home and six hubs: Sales, Purchase, Stock, Accounts, Tax and Compliance, and Data and Settings. Open a hub, then pick a section from its list. Arrow keys, single-letter hotkeys, or mouse clicks all work.',
       shortcutIds: []
     },
     {
@@ -69,10 +69,10 @@ export const FIRST_RUN_TOUR: TourDefinition = {
     },
     {
       id: 'step_06_reports_export',
-      anchorId: 'tour-reports-menu',
+      anchorId: 'tour-sidebar-accountsHub',
       placement: 'right',
       title: 'Registers, Reports & One Export Menu',
-      body: 'Open Day Book, Trial Balance, Profit & Loss, or Balance Sheet, and export to Excel, PDF, or CSV with a folder picker.',
+      body: 'Open the Accounts Hub for Day Book, Trial Balance, Profit & Loss, Balance Sheet, Cash Book and more, and export to Excel, PDF, or CSV with a folder picker.',
       shortcutIds: ['alt_f2_period']
     },
     {
@@ -85,19 +85,19 @@ export const FIRST_RUN_TOUR: TourDefinition = {
     },
     {
       id: 'step_08_gst_compliance',
-      anchorId: 'tour-gst-hub-link',
+      anchorId: 'tour-sidebar-taxHub',
       placement: 'right',
       title: 'GST Returns & Compliance Calendar',
-      body: 'Prepare GSTR-1, reconcile GSTR-2B, check ITC eligibility, and track filing due dates.',
+      body: 'Open the Tax and Compliance Hub to prepare GSTR-1, reconcile GSTR-2B, check ITC eligibility, and track filing due dates.',
       shortcutIds: [],
       requiresFeature: 'gst'
     },
     {
       id: 'step_09_smart_tools',
-      anchorId: 'tour-smart-tools-link',
+      anchorId: 'tour-sidebar-purchaseHub',
       placement: 'right',
       title: 'Scan Bill, Voice & AI Chatbot Import',
-      body: 'Scan bills offline, speak entries aloud, or paste JSON from any AI chatbot into a draft voucher.',
+      body: 'Scan bills offline from the Purchase Hub, speak entries aloud from Data and Settings, or paste JSON from any AI chatbot into a draft voucher.',
       shortcutIds: []
     },
     {
@@ -115,6 +115,24 @@ export const FIRST_RUN_TOUR: TourDefinition = {
       title: 'Context-Aware Help Center',
       body: 'Press F1 on any screen for a plain-English guide in English, Hindi, or Kannada, or restart this tour anytime.',
       shortcutIds: ['f1_help']
+    }
+,
+    {
+      id: 'step_12_einvoice_eway_centers',
+      anchorId: 'tour-sidebar-taxHub',
+      placement: 'right',
+      title: 'E-Invoice & E-Way Bill Centers',
+      body: 'Open Tax and Compliance Hub (or press Alt+N / Alt+W) to validate, bulk-export NIC JSON, import portal results, update Part-B vehicles, and track IST E-Way expiry.',
+      shortcutIds: ['alt_n_einvoice_center', 'alt_w_eway_center'],
+      requiresFeature: 'gst'
+    },
+    {
+      id: 'step_13_change_view_and_analyses',
+      anchorId: 'tour-sidebar-stockHub',
+      placement: 'right',
+      title: 'Change View, Margins & Stock Movement',
+      body: 'Press Ctrl+H in reports to switch Daily-to-Yearly views with clickable charts, or open Party-Item Margin (Alt+Y) and Stock Movement & Transfers (Alt+Shift+M).',
+      shortcutIds: ['report_change_view', 'alt_y_party_item_analysis', 'alt_shift_m_movement_analysis']
     }
   ]
 };

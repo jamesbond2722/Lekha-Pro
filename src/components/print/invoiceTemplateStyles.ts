@@ -11,7 +11,7 @@ import type { PreviewZoom } from './PrintPreviewToolbar';
 import type { IndexedStockLine } from './InvoiceItemsTable';
 import type { InvoicePageSize } from './invoiceOutputConfig';
 
-export const ITEMS_PER_A4_PAGE = 10;
+export const ITEMS_PER_A4_PAGE = 25;
 export const ITEMS_PER_A4_COMPACT_PAGE = 24;
 export const ITEMS_PER_A5_PAGE = 8;
 
@@ -73,7 +73,7 @@ export function getInvoicePageClass(
   if (style === 'compact_retail') {
     return `bg-white p-3.5 border border-black shadow-sm print:shadow-none space-y-1.5 text-[11px] leading-tight ${sizeClass}`;
   }
-  return `bg-white p-5 border-2 border-black shadow-md print:shadow-none space-y-2.5 ${sizeClass}`;
+  return `bg-white p-5 border-2 border-black shadow-md print:shadow-none space-y-2.5 print:break-inside-avoid ${sizeClass}`;
 }
 
 export function getInvoiceBannerClass(style: InvoiceTemplateStyle): string {

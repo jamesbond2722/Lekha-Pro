@@ -1,0 +1,71 @@
+{
+  "id": "period_buckets",
+  "title": "Period Buckets Summary",
+  "category": "accounting",
+  "source": "period_buckets",
+  "params": [
+    "targetKind",
+    "ledgerId",
+    "itemId",
+    "voucherType",
+    "granularity",
+    "weekStart",
+    "fromDate",
+    "toDate"
+  ],
+  "columns": [
+    {
+      "key": "bucketLabel",
+      "label": "Period",
+      "type": "text",
+      "align": "left",
+      "width": 170
+    },
+    {
+      "key": "openingPaise",
+      "label": "Opening (\u20b9)",
+      "type": "money",
+      "align": "right",
+      "width": 130
+    },
+    {
+      "key": "debitPaise",
+      "label": "Debit / Inward",
+      "type": "money",
+      "align": "right",
+      "width": 130,
+      "total": true
+    },
+    {
+      "key": "creditPaise",
+      "label": "Credit / Outward",
+      "type": "money",
+      "align": "right",
+      "width": 130,
+      "total": true
+    },
+    {
+      "key": "closingPaise",
+      "label": "Closing (\u20b9)",
+      "type": "money",
+      "align": "right",
+      "width": 140
+    }
+  ],
+  "groupBy": [],
+  "defaultSort": {
+    "column": "fromDate",
+    "direction": "asc"
+  },
+  "filters": [
+    "dateRange"
+  ],
+  "exports": [
+    "xlsx",
+    "csv",
+    "pdf",
+    "json",
+    "print"
+  ],
+  "printTemplate": "standard_ledger"
+}

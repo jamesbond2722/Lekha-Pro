@@ -15,6 +15,9 @@ import {
 } from './specializedGenerators';
 import { getBillsOutstandingReport } from '../vouchers/billTrackingEngine';
 import { getCostCentreSummary } from '../vouchers/costCentreEngine';
+import { executePeriodBucketsReport } from './periodBucketsEngine';
+import { generatePartyItemAnalysis } from './partyItemAnalysisEngine';
+import { generateStockMovementAnalysis, generateTransferAnalysis } from './stockMovementAnalysisEngine';
 
 export function executeReport(
   db: SqliteDatabase,
@@ -216,6 +219,37 @@ export function executeReport(
       });
       raw = data;
       rows = data;
+      break;
+    }
+
+    case 'period_buckets': {
+      const out = executePeriodBucketsReport(db, params);
+      raw = out.raw;
+      rows = out.rows;
+      break;
+    }
+    case 'party_item_analysis': {
+      const res = generatePartyItemAnalysis(db, {
+        scope: params.scope === 'group' ? 'group' : 'ledger',
+        targetId: params.targetId ? String(params.targetId) : undefined,
+        fromDate: params.fromDate, toDate: params.toDate,
+        voucherType: params.voucherType ? String(params.voucherType) : undefined,
+        useAlternateUnit: Boolean(params.useAlternateUnit)
+      });
+      raw = res;
+      rows = res.rows.map((r) => ({ id: r.itemId, ...r }));
+      break;
+    }
+    case 'stock_movement_analysis': {
+      if (params.mode === 'transfer') {
+        const res = generateTransferAnalysis(db, { fromDate: params.fromDate, toDate: params.toDate, godownId: params.godownId ? String(params.godownId) : undefined, itemId: params.itemId ? String(params.itemId) : undefined });
+        raw = res;
+        rows = res.rows.map((r, idx) => ({ id: `${r.voucherId}_${idx}`, ...r }));
+      } else {
+        const res = generateStockMovementAnalysis(db, { groupBy: (params.groupBy as any) || 'group', fromDate: params.fromDate, toDate: params.toDate, godownId: params.godownId ? String(params.godownId) : undefined, stockGroupId: params.stockGroupId ? String(params.stockGroupId) : undefined, categoryId: params.categoryId ? String(params.categoryId) : undefined, itemId: params.itemId ? String(params.itemId) : undefined, voucherType: params.voucherType ? String(params.voucherType) : undefined, useAlternateUnit: Boolean(params.useAlternateUnit) });
+        raw = res;
+        rows = res.rows.map((r) => ({ ...r }));
+      }
       break;
     }
 

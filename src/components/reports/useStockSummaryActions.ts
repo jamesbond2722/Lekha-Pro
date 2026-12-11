@@ -43,6 +43,14 @@ export function useStockSummaryActions({
                   itemId: selectedItem.id,
                   itemName: selectedItem.name
                 })
+            },
+            {
+              label: 'Analyse',
+              onClick: () =>
+                openTab('movementAnalysis', `Analyse: ${selectedItem.name}`, {
+                  itemId: selectedItem.id,
+                  itemName: selectedItem.name
+                })
             }
           ]
         : []),

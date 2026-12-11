@@ -7,7 +7,8 @@ import type { InvoicePageSize } from './invoiceOutputConfig';
 const COPY_OPTIONS = [
   'Original for Recipient',
   'Duplicate for Transporter',
-  'Triplicate for Supplier'
+  'Triplicate for Supplier',
+  'Extra Copy'
 ];
 
 interface TaxInvoiceControlsBarProps {

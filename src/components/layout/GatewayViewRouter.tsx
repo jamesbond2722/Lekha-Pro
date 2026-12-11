@@ -9,6 +9,9 @@ import { DashboardView } from '../dashboard/DashboardView';
 import { VoucherView } from '../vouchers/VoucherView';
 import { DayBookView } from '../reports/DayBookView';
 import { LedgerStatementView } from '../reports/LedgerStatementView';
+import { LedgerMonthlySummaryView } from '../reports/LedgerMonthlySummaryView';
+import { PartyItemAnalysisView } from '../reports/PartyItemAnalysisView';
+import { MovementAnalysisView } from '../reports/MovementAnalysisView';
 import { TrialBalanceView } from '../reports/TrialBalanceView';
 import { ProfitAndLossView } from '../reports/ProfitAndLossView';
 import { BalanceSheetView } from '../reports/BalanceSheetView';
@@ -32,10 +35,18 @@ import { UniversalReportView } from '../reports/UniversalReportView';
 import { SystemCheckView } from '../utilities/SystemCheckView';
 import { BankingBrsView } from '../banking/BankingBrsView';
 import { GstHubView } from '../gst/GstHubView';
+import { EinvoiceCenterView } from '../gst/EinvoiceCenterView';
+import { EwayCenterView } from '../gst/EwayCenterView';
 import { TaxCenterView } from '../tax/TaxCenterView';
 import { BackupRestoreView } from '../utilities/BackupRestoreView';
 import { ComplianceCalendarView } from '../compliance/ComplianceCalendarView';
 import { AdvancedInventoryView } from '../inventory/AdvancedInventoryView';
+import { StockHubView } from '../hub/StockHubView';
+import { SalesHubView } from '../hub/SalesHubView';
+import { PurchaseHubView } from '../hub/PurchaseHubView';
+import { AccountsHubView } from '../hub/AccountsHubView';
+import { TaxHubView } from '../hub/TaxHubView';
+import { DataHubView } from '../hub/DataHubView';
 import { TrustSchoolView } from '../institution/TrustSchoolView';
 import { ScanBillView } from '../scan/ScanBillView';
 import { VoiceAssistantView } from '../voice/VoiceAssistantView';
@@ -81,6 +92,12 @@ export const GatewayViewRouter: React.FC<GatewayViewRouterProps> = ({
         return <DayBookView />;
       case 'ledgerStatement':
         return <LedgerStatementView />;
+      case 'ledgerMonthlySummary':
+        return <LedgerMonthlySummaryView />;
+      case 'partyItemAnalysis':
+        return <PartyItemAnalysisView />;
+      case 'movementAnalysis':
+        return <MovementAnalysisView />;
       case 'trialBalance':
         return <TrialBalanceView />;
       case 'pnl':
@@ -121,6 +138,10 @@ export const GatewayViewRouter: React.FC<GatewayViewRouterProps> = ({
         return <BankingBrsView />;
       case 'gstHub':
         return <GstHubView />;
+      case 'einvoiceCenter':
+        return <EinvoiceCenterView />;
+      case 'ewayCenter':
+        return <EwayCenterView />;
       case 'taxCenter':
         return <TaxCenterView />;
       case 'backupRestore':
@@ -129,6 +150,18 @@ export const GatewayViewRouter: React.FC<GatewayViewRouterProps> = ({
         return <ComplianceCalendarView />;
       case 'inventoryHub':
         return <AdvancedInventoryView />;
+      case 'stockHub':
+        return <StockHubView />;
+      case 'salesHub':
+        return <SalesHubView />;
+      case 'purchaseHub':
+        return <PurchaseHubView />;
+      case 'accountsHub':
+        return <AccountsHubView />;
+      case 'taxHub':
+        return <TaxHubView />;
+      case 'dataHub':
+        return <DataHubView />;
       case 'institution':
         return <TrustSchoolView />;
       case 'scanBill':

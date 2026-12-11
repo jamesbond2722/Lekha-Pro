@@ -177,6 +177,9 @@ export function buildBundleFromSpreadsheet(
         openingBalanceType,
         gstin: cell(row, 'gstin') || undefined,
         state: cell(row, 'state') || undefined,
+        city: cell(row, 'city') || undefined,
+        pincode: cell(row, 'pincode') || undefined,
+        address: cell(row, 'address') || undefined,
         phone: cell(row, 'phone') || undefined,
         email: cell(row, 'email') || undefined,
         pan: cell(row, 'pan') || undefined

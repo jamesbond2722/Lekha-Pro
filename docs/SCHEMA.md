@@ -129,3 +129,18 @@ SQLite transaction.
 3. Every voucher balances: total debit = total credit, enforced in one transaction.
 4. Posted vouchers are cancelled, never deleted.
 5. Foreign keys are on. A migration that drops data needs the owner's approval.
+
+
+---
+
+## Schema Migrations 050–057 (V3 Phases 4A–7B, Latest `PRAGMA user_version = 57`)
+| Migration | Phase | Changes |
+|---|---|---|
+| `050_einvoice_rules_and_exemptions.sql` | 4A-1 | Seeds editable dated e-Invoice turnover, HSN-digit & reporting-window rules in `gst_thresholds` and exemption/override columns on `company_gst_registrations`. |
+| `051_pin_code_and_city_fields.sql` | 4A-2 | Adds `city` and `pincode` columns to `settings` and `ledgers`. |
+| `052_einvoice_center_and_history.sql` | 5A | Adds `einvoice_status`, `einvoice_problem_code/msg`, `einvoice_exported_at`, `einvoice_export_batch_id` on `vouchers`; creates `einvoice_export_history` table; seeds bulk portal limits. |
+| `053_einvoice_irn_cancellation.sql` | 5B | Adds `irn_cancelled_at`, `irn_cancel_reason_code`, `irn_cancel_reason` on `vouchers` for 24-hour IRN cancellation audit trail. |
+| `054_eway_state_thresholds_and_validity.sql` | 7A-1 | Seeds per-state intra-state E-Way Bill limits (`EWAY_INTRASTATE_STATE_<CODE>_PAISE`) and Rule 138(10) km/day validity parameters in `gst_thresholds`. |
+| `055_eway_part_a_transport_details.sql` | 7A-2 | Adds `transporter_name`, `transport_mode`, `vehicle_type`, `transport_doc_no`, `transport_doc_date`, `eway_sub_supply_type`, `eway_transaction_type` to `vouchers`. |
+| `056_eway_center_and_history.sql` | 7A-3 | Adds `eway_status`, `eway_valid_upto`, `eway_problem_code/msg`, `eway_exported_at`, `eway_export_batch_id` to `vouchers`; creates `eway_export_history`; seeds E-Way bulk limits. |
+| `057_eway_part_b_and_import_history.sql` | 7B-1 | Creates `eway_part_b_updates` table recording every Part-B vehicle change JSON, old/new vehicle, place, state, reason code, and actor. |
