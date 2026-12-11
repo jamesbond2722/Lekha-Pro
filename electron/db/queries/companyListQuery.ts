@@ -19,10 +19,21 @@ export interface CompanyFileInfo {
   financialYearEnd: string | null;
   lastModifiedMs: number;
   readable: boolean;
+  hasPassword?: boolean;
+  passwordHint?: string | null;
 }
 
 function friendlyNameFromFile(fileName: string): string {
   return fileName.replace(/\.lekha$/i, '').replace(/_/g, ' ');
+}
+
+function sanitizeFyStart(start: string | null, end: string | null): string | null {
+  if (!end || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return start || null;
+  if (start && start <= end) return start;
+  const year = parseInt(end.slice(0, 4), 10);
+  const month = parseInt(end.slice(5, 7), 10);
+  const fyStartYear = month >= 4 ? year : year - 1;
+  return `${fyStartYear}-04-01`;
 }
 
 export function describeCompanyFile(filePath: string): CompanyFileInfo {
@@ -55,6 +66,31 @@ export function describeCompanyFile(filePath: string): CompanyFileInfo {
 
     if (!row?.company_name) throw new Error('No company name in this file.');
 
+    const fyEnd = row.financial_year_end || null;
+    const fyStart = sanitizeFyStart(row.financial_year_start || null, fyEnd);
+
+    let hasPassword = false;
+    let passwordHint: string | null = null;
+    try {
+      const hasSec = db
+        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='company_security'")
+        .get();
+      if (hasSec) {
+        const sec = db
+          .prepare('SELECT password_hash, password_hint FROM company_security WHERE id = ?')
+          .get('current') as { password_hash?: string | null; password_hint?: string | null } | undefined;
+        hasPassword = Boolean(sec?.password_hash);
+        passwordHint = sec?.password_hint || null;
+      }
+      const hasUsersTable = db
+        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='company_users'")
+        .get();
+      if (hasUsersTable) {
+        const cnt = db.prepare('SELECT COUNT(*) as c FROM company_users WHERE is_active = 1').get() as { c: number };
+        if ((cnt?.c || 0) > 0) hasPassword = true;
+      }
+    } catch {}
+
     return {
       id: fileName,
       name: row.company_name,
@@ -62,10 +98,12 @@ export function describeCompanyFile(filePath: string): CompanyFileInfo {
       fileName,
       gstin: row.gstin || null,
       state: row.state || null,
-      financialYearStart: row.financial_year_start || null,
-      financialYearEnd: row.financial_year_end || null,
+      financialYearStart: fyStart,
+      financialYearEnd: fyEnd,
       lastModifiedMs,
-      readable: true
+      readable: true,
+      hasPassword,
+      passwordHint
     };
   } catch {
     return {
@@ -78,7 +116,9 @@ export function describeCompanyFile(filePath: string): CompanyFileInfo {
       financialYearStart: null,
       financialYearEnd: null,
       lastModifiedMs,
-      readable: false
+      readable: false,
+      hasPassword: false,
+      passwordHint: null
     };
   } finally {
     try {

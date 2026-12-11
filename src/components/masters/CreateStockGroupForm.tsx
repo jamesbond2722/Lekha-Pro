@@ -55,14 +55,14 @@ export const CreateStockGroupForm: React.FC<CreateStockGroupFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div className="p-2.5 bg-rose-950/80 border border-rose-500 rounded text-rose-200 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+        <div className="p-2.5 bg-app border border-danger rounded text-danger text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-danger shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       <div>
-        <label className="block text-xs font-bold uppercase text-amber-300 font-mono mb-1">
+        <label className="block text-xs font-bold uppercase text-accent font-mono mb-1">
           Stock Group Name *
         </label>
         <input
@@ -72,18 +72,18 @@ export const CreateStockGroupForm: React.FC<CreateStockGroupFormProps> = ({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Electronics, Mobiles, Smartphones"
-          className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-2 text-sm text-white focus:outline-none"
+          className="w-full bg-app border border-line focus:border-accent rounded px-3 py-2 text-sm text-fg focus:outline-none"
         />
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-slate-300 mb-1">
+        <label className="block text-xs font-semibold text-fg-muted mb-1">
           Under (Parent Stock Group)
         </label>
         <select
           value={parentGroupId}
           onChange={(e) => setParentGroupId(e.target.value)}
-          className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-2 text-xs text-white focus:outline-none"
+          className="w-full bg-app border border-line focus:border-accent rounded px-3 py-2 text-xs text-fg focus:outline-none"
         >
           <option value="">Primary (Top Level / Root)</option>
           {availableParents.map((g) => (
@@ -92,22 +92,22 @@ export const CreateStockGroupForm: React.FC<CreateStockGroupFormProps> = ({
             </option>
           ))}
         </select>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-fg-muted mt-1">
           Supports unlimited nesting (e.g. Electronics → Mobiles → Smartphones).
         </p>
       </div>
 
-      <div className="flex justify-end space-x-2 pt-3 border-t border-[#1C3E60]">
+      <div className="flex justify-end space-x-2 pt-3 border-t border-line">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+          className="px-4 py-2 rounded bg-surface hover:bg-surface text-fg-muted text-xs font-semibold"
         >
           Cancel (Esc)
         </button>
         <button
           type="submit"
-          className="px-5 py-2 rounded bg-[#107C41] hover:bg-[#149950] text-white text-xs font-bold flex items-center space-x-1.5 shadow-md"
+          className="px-5 py-2 rounded bg-surface hover:bg-surface text-fg text-xs font-bold flex items-center space-x-1.5 shadow-md"
         >
           <Check className="w-3.5 h-3.5" />
           <span>{initialGroup ? 'Update Stock Group' : 'Save Stock Group'}</span>

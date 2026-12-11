@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertCircle, Broom, Tag, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { requireDbBridge } from '../../services/dbBridge';
+import { appConfirm } from '../../utils/appDialog';
 
 interface LedgerRename {
   id: string;
@@ -66,7 +67,12 @@ export const LedgerCleanupPanel: React.FC = () => {
   const applyNames = () =>
     run(async () => {
       if (!plan || plan.renames.length === 0) return;
-      if (!window.confirm(`Rename ${plan.renames.length} ledger(s) and keep the short code in the Alias field?`)) {
+      if (
+        !(await appConfirm(
+          `Rename ${plan.renames.length} ledger(s) and keep the short code in the Alias field?`,
+          'Rename Ledgers'
+        ))
+      ) {
         return;
       }
       const result = (await requireDbBridge().query('ledger:applyRenames', {
@@ -100,9 +106,10 @@ export const LedgerCleanupPanel: React.FC = () => {
     run(async () => {
       if (selectedIds.length === 0) return;
       if (
-        !window.confirm(
-          `Remove ${selectedIds.length} ledger(s) that have no balance and no voucher? The change history keeps a record.`
-        )
+        !(await appConfirm(
+          `Remove ${selectedIds.length} ledger(s) that have no balance and no voucher? The change history keeps a record.`,
+          'Remove Unused Ledgers'
+        ))
       ) {
         return;
       }

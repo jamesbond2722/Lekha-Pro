@@ -2,16 +2,20 @@ import React from 'react';
 import { StockItem } from '../../types';
 import { Package, ArrowUpRight, AlertTriangle } from 'lucide-react';
 import { AppView } from '../../context/AppContext';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 interface DashboardLowStockProps {
   lowStockItems: StockItem[];
+  hasStockItems: boolean;
   openTab: (view: AppView, customTitle?: string) => void;
 }
 
 export const DashboardLowStock: React.FC<DashboardLowStockProps> = ({
   lowStockItems,
+  hasStockItems,
   openTab
 }) => {
+  const { tr, tm } = useTranslation();
   const handleClick = () => {
     openTab('stockSummary', 'Stock Summary');
   };
@@ -20,6 +24,7 @@ export const DashboardLowStock: React.FC<DashboardLowStockProps> = ({
     <div
       role="button"
       tabIndex={0}
+      data-focus-item="true"
       onClick={handleClick}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -27,27 +32,30 @@ export const DashboardLowStock: React.FC<DashboardLowStockProps> = ({
           handleClick();
         }
       }}
-      className="group cursor-pointer bg-[#0D2137] hover:bg-[#122A46] border border-[#1F4166] hover:border-amber-400 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/50 rounded-2xl p-5 shadow-sm transition flex flex-col justify-between"
-      title="Click or press Enter to view Stock Summary in a new tab"
+      className="group cursor-pointer bg-surface hover:bg-surface-subtle border border-line hover:border-accent shadow-sm hover:shadow-md focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent rounded-xl p-5 transition flex flex-col justify-between"
+      title={tr('Click or press Enter to view Stock Summary')}
     >
       <div>
-        <div className="flex items-center justify-between pb-2 border-b border-[#183454]">
+        <div className="flex items-center justify-between pb-2.5 border-b border-line">
           <div className="flex items-center space-x-2">
-            <div className="p-1.5 rounded-lg bg-amber-950 text-amber-400 border border-amber-800">
+            <span className="p-1.5 rounded-lg bg-accent-soft text-accent">
               <Package className="w-4 h-4" />
-            </div>
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-200 font-mono">
-              Low Stock Alerts
+            </span>
+            <span className="text-sm font-semibold text-fg">
+              {tr('Low stock items')}
             </span>
           </div>
-          <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-amber-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+          <ArrowUpRight className="w-4 h-4 text-fg-muted group-hover:text-accent transition-colors" />
         </div>
 
-        {/* Low Stock Items List */}
-        <div className="mt-3 divide-y divide-[#152E4A]">
-          {lowStockItems.length === 0 ? (
-            <div className="py-6 text-center text-xs text-emerald-400 font-mono flex items-center justify-center gap-1.5">
-              <span>✓ All inventory items well-stocked!</span>
+        <div className="mt-3 divide-y divide-line">
+          {!hasStockItems ? (
+            <div className="py-6 text-center text-xs text-fg-muted">
+              {tr('No stock items yet.')}
+            </div>
+          ) : lowStockItems.length === 0 ? (
+            <div className="py-6 text-center text-xs text-success">
+              {tr('No items below minimum stock level.')}
             </div>
           ) : (
             lowStockItems.map((item) => {
@@ -57,27 +65,25 @@ export const DashboardLowStock: React.FC<DashboardLowStockProps> = ({
               return (
                 <div
                   key={item.id}
-                  className="py-2 flex items-center justify-between text-xs font-mono"
+                  className="py-2 flex items-center justify-between text-xs"
                 >
                   <div className="min-w-0 pr-2">
-                    <div className="text-white font-medium truncate max-w-[190px]">
-                      {item.name}
+                    <div className="text-fg font-medium truncate max-w-[190px]">
+                      {tm(item.name, item.localName)}
                     </div>
-                    <div className="text-xs text-slate-400">
-                      HSN: {item.hsnCode} • Min: {minLevel} {item.unitSymbol}
+                    <div className="text-xs text-fg-muted">
+                      HSN: {item.hsnCode} · Min: {minLevel} {tm(item.unitSymbol)}
                     </div>
                   </div>
 
-                  <div className="text-right shrink-0">
+                  <div className="text-right shrink-0 tabular-nums">
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold ${
-                        isCritical
-                          ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                          : 'bg-amber-950 text-amber-300 border border-amber-800'
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold border border-line bg-app ${
+                        isCritical ? 'text-danger' : 'text-warning'
                       }`}
                     >
-                      {isCritical && <AlertTriangle className="w-3 h-3 text-rose-400" />}
-                      {item.currentQty} {item.unitSymbol}
+                      {isCritical && <AlertTriangle className="w-3 h-3 text-danger" />}
+                      {item.currentQty} {tm(item.unitSymbol)}
                     </span>
                   </div>
                 </div>
@@ -87,9 +93,9 @@ export const DashboardLowStock: React.FC<DashboardLowStockProps> = ({
         </div>
       </div>
 
-      <div className="mt-4 pt-2.5 border-t border-[#183454] text-xs text-amber-400 font-mono flex items-center justify-between">
-        <span>View Inventory Summary</span>
-        <span>↵ Enter</span>
+      <div className="mt-4 pt-2.5 border-t border-line text-xs text-accent flex items-center justify-between">
+        <span>{tr('View Stock Summary')}</span>
+        <span>Enter</span>
       </div>
     </div>
   );

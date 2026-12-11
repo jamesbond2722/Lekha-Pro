@@ -4,7 +4,18 @@
  * Rule: Zero float money (all integer paise), all quantities integer thousandths (qty_milli).
  */
 
-export type ValuationMethod = 'FIFO' | 'WEIGHTED_AVG' | 'LAST_PURCHASE' | 'STANDARD';
+export type ValuationMethod =
+  | 'DEFAULT'
+  | 'FIFO'
+  | 'LIFO'
+  | 'WEIGHTED_AVG'
+  | 'LAST_PURCHASE'
+  | 'STANDARD'
+  | 'AT_ZERO_COST';
+
+export type ConcreteValuationMethod = Exclude<ValuationMethod, 'DEFAULT'>;
+
+export type NegativeStockMode = 'ALLOW' | 'WARN' | 'BLOCK';
 
 export type SerialStatus = 'in_stock' | 'sold' | 'returned' | 'scrap';
 

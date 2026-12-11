@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.1",
+  "name": "GST Rate-wise Sales Summary",
+  "version": "1.0.0",
+  "author": "LekhaPro Library",
+  "description": "Breaks down outward Sales by GST rate slab.",
+  "whatItDoes": "Groups posted Sales item lines by GST slab percentage.",
+  "dataItReads": "Stock movements and Sales vouchers",
+  "capability": "custom_report",
+  "payload": {
+    "capability": "custom_report",
+    "sql": "SELECT sm.gst_rate_percent AS gst_pct, COUNT(DISTINCT v.id) AS invoice_count, SUM(sm.amount_paise) AS taxable_paise FROM stock_movements sm JOIN vouchers v ON v.id = sm.voucher_id WHERE v.voucher_type = 'Sales' AND v.is_cancelled = 0 AND v.is_optional = 0 GROUP BY sm.gst_rate_percent ORDER BY gst_pct ASC",
+    "columns": [
+      {
+        "key": "gst_pct",
+        "label": "GST Rate %",
+        "align": "right",
+        "format": "number"
+      },
+      {
+        "key": "invoice_count",
+        "label": "Invoices",
+        "align": "right",
+        "format": "number"
+      },
+      {
+        "key": "taxable_paise",
+        "label": "Taxable Value",
+        "align": "right",
+        "format": "paise"
+      }
+    ]
+  }
+}

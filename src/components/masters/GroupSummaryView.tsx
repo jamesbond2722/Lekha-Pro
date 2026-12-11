@@ -1,204 +1,100 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { formatPaise } from '../../utils/formatters';
 import { getLekhaDb } from '../../services/storage';
-import { ChevronRight, ChevronDown, Folder, Plus, Trash2, Edit3, AlertCircle } from 'lucide-react';
+import { ChevronRight, ChevronDown, Folder, FileText, Plus, Trash2, Edit3, FolderInput, AlertCircle } from 'lucide-react';
+import { KeyboardList } from '../common/KeyboardList';
+import { useApp } from '../../context/AppContext';
+import {
+  flattenGroupSummaryTree,
+  type GroupSummaryNode,
+  type VisibleGroupTreeRow
+} from '../../shared/groupSummaryRows';
+import { MoveGroupParentModal } from './MoveGroupParentModal';
+import { buildExpandedRecord, useReportExpansion } from '../../hooks/useReportExpansion';
+import { useReportEvents } from '../../hooks/useTabState';
+import { useShortcut } from '../../shortcuts/useShortcut';
 
-export interface GroupSummaryNode {
-  id: string;
-  name: string;
-  parentGroupId: string | null;
-  nature: string;
-  affectsGrossProfit: boolean;
-  isSystem: boolean;
-  fsLineCode: string | null;
-  ledgerCount: number;
-  closingDebitPaise: number;
-  closingCreditPaise: number;
-  netBalancePaise: number;
-  balanceType: 'Dr' | 'Cr';
-  children: GroupSummaryNode[];
-}
+export type { GroupSummaryNode };
 
 interface GroupSummaryViewProps {
   onAlterGroup?: (group: GroupSummaryNode) => void;
   onAddSubGroup?: (parentGroup: GroupSummaryNode) => void;
+  onNewPrimaryGroup?: () => void;
   onDeleteGroup?: (group: GroupSummaryNode) => void;
+  onOpenLedger?: (ledger: { id: string; name: string }) => void;
 }
 
 export const GroupSummaryView: React.FC<GroupSummaryViewProps> = ({
   onAlterGroup,
   onAddSubGroup,
-  onDeleteGroup
+  onNewPrimaryGroup,
+  onDeleteGroup,
+  onOpenLedger
 }) => {
+  const { groups } = useApp();
   const [tree, setTree] = useState<GroupSummaryNode[]>([]);
   const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isDetailed, setIsDetailed] = useState(false);
+  const { expandedKeys, setExpandedKeys, toggleKey: toggleExpand } = useReportExpansion(
+    undefined,
+    'groupSummary',
+    isDetailed
+  );
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [movingGroup, setMovingGroup] = useState<GroupSummaryNode | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchTree = async () => {
+  useShortcut({ scope: 'report', handlers: { toggle_report_detailed: () => setIsDetailed((d) => !d) } });
+  useReportEvents({ onToggleDetailed: () => setIsDetailed((d) => !d) });
+
+  const fetchTree = useCallback(async () => {
     setLoading(true);
     try {
       const db = getLekhaDb();
-      if (!db) return;
+      if (!db?.query) return;
       const data = await db.query('group:getSummaryTree');
-      setTree(data || []);
-
-      // Auto-expand top primary groups initially
-      const initExp: Record<string, boolean> = {};
-      for (const node of data || []) {
-        if (node.children?.length > 0) initExp[node.id] = true;
-      }
-      setExpanded(initExp);
-      if (data && data.length > 0) setSelectedId(data[0].id);
+      const rows = Array.isArray(data) ? data : [];
+      setTree(rows);
+      setExpandedKeys((prev) => {
+        if (prev.size > 0) return prev;
+        const init = new Set<string>();
+        for (const node of rows) {
+          if (node.children?.length > 0 || node.ledgers?.length > 0) init.add(node.id);
+        }
+        return init;
+      });
     } catch (err: any) {
       setError(err?.message || 'Failed to load group summary tree.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [setExpandedKeys]);
 
   useEffect(() => {
     fetchTree();
-  }, []);
+  }, [fetchTree, groups]);
 
-  const toggleExpand = (id: string) => {
-    setExpanded(prev => ({ ...prev, [id]: !prev[id] }));
-  };
+  const expanded = useMemo(
+    () => buildExpandedRecord(isDetailed, expandedKeys, tree),
+    [isDetailed, expandedKeys, tree]
+  );
 
-  const renderNode = (node: GroupSummaryNode, depth: number = 0) => {
-    const isExp = !!expanded[node.id];
-    const hasChildren = node.children && node.children.length > 0;
-    const isSelected = selectedId === node.id;
-
-    return (
-      <React.Fragment key={node.id}>
-        <tr
-          onClick={() => setSelectedId(node.id)}
-          className={`cursor-pointer transition select-none ${
-            isSelected
-              ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white'
-              : 'hover:bg-[#142C48] text-slate-200'
-          }`}
-        >
-          <td className="py-2 px-3 flex items-center">
-            <span style={{ width: `${depth * 20}px` }} className="shrink-0" />
-            {hasChildren ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleExpand(node.id);
-                }}
-                className="p-1 hover:text-amber-400 text-slate-400 mr-1.5 focus:outline-none"
-              >
-                {isExp ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-              </button>
-            ) : (
-              <span className="w-5 mr-1.5 inline-block text-slate-600 text-center">•</span>
-            )}
-            <Folder className={`w-3.5 h-3.5 mr-1.5 shrink-0 ${node.isSystem ? 'text-amber-400' : 'text-sky-400'}`} />
-            <span className="font-sans font-medium text-white">{node.name}</span>
-            {node.isSystem && (
-              <span className="ml-2 text-[9px] font-mono uppercase bg-slate-800 text-slate-400 px-1 py-0.2 rounded">
-                System
-              </span>
-            )}
-          </td>
-
-          <td className="py-2 px-2">
-            <span className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold uppercase ${
-              node.nature === 'Asset' ? 'bg-sky-950 text-sky-300' :
-              node.nature === 'Liability' ? 'bg-amber-950 text-amber-300' :
-              node.nature === 'Income' ? 'bg-emerald-950 text-emerald-300' :
-              'bg-rose-950 text-rose-300'
-            }`}>
-              {node.nature}
-            </span>
-          </td>
-
-          <td className="py-2 px-2 font-mono text-xs text-slate-400">
-            {node.fsLineCode || '—'}
-          </td>
-
-          <td className="py-2 px-2 text-center font-mono text-slate-300">
-            {node.ledgerCount}
-          </td>
-
-          <td className="py-2 px-3 text-right font-mono font-bold text-white">
-            {node.netBalancePaise > 0 ? (
-              <span>
-                {formatPaise(node.netBalancePaise)} <span className="text-amber-300 text-xs">{node.balanceType}</span>
-              </span>
-            ) : (
-              <span className="text-slate-500">-</span>
-            )}
-          </td>
-
-          <td className="py-2 px-2 text-right">
-            <div className="flex items-center justify-end space-x-1">
-              {onAddSubGroup && (
-                <button
-                  type="button"
-                  title="Add Sub-group"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onAddSubGroup(node);
-                  }}
-                  className="p-1 hover:text-white text-slate-400 hover:bg-slate-700 rounded"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              )}
-              {onAlterGroup && !node.isSystem && (
-                <button
-                  type="button"
-                  title="Alter Group"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onAlterGroup(node);
-                  }}
-                  className="p-1 hover:text-amber-300 text-slate-400 hover:bg-slate-700 rounded"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                </button>
-              )}
-              {onDeleteGroup && !node.isSystem && (
-                <button
-                  type="button"
-                  title="Delete Group"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDeleteGroup(node);
-                  }}
-                  className="p-1 hover:text-rose-400 text-slate-400 hover:bg-slate-700 rounded"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </td>
-        </tr>
-
-        {isExp && hasChildren && node.children.map(child => renderNode(child, depth + 1))}
-      </React.Fragment>
-    );
-  };
+  const visibleRows = useMemo<VisibleGroupTreeRow[]>(() => flattenGroupSummaryTree(tree, expanded), [tree, expanded]);
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden text-xs">
       {error && (
-        <div className="p-2.5 m-3 bg-red-950/80 border border-red-500 text-red-200 rounded flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+        <div className="p-2.5 m-3 bg-app border border-danger text-danger rounded flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-danger shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="overflow-x-auto flex-1">
+      <div className="overflow-auto min-h-0 flex-1 scroll-pt-10">
         <table className="w-full text-left border-collapse">
-          <thead className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase sticky top-0 z-10">
+          <thead className="bg-surface border-b border-line text-xs font-mono text-fg-muted uppercase sticky top-0 z-10">
             <tr>
-              <th className="py-2.5 px-3">Account Group Hierarchy</th>
+              <th className="py-2.5 px-3">Account Group &amp; Ledger Hierarchy</th>
               <th className="py-2.5 px-2">Nature</th>
               <th className="py-2.5 px-2">Statement Line</th>
               <th className="py-2.5 px-2 text-center">Ledgers</th>
@@ -206,37 +102,197 @@ export const GroupSummaryView: React.FC<GroupSummaryViewProps> = ({
               <th className="py-2.5 px-2 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#17304D]">
-            {loading ? (
-              <tr>
-                <td colSpan={6} className="p-6 text-center text-slate-400">
-                  Loading Group Summary tree...
-                </td>
-              </tr>
-            ) : tree.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="p-6 text-center text-slate-400">
-                  No groups found.
-                </td>
-              </tr>
-            ) : (
-              tree.map(node => renderNode(node, 0))
-            )}
-          </tbody>
+          <KeyboardList
+            as="tbody"
+            className="divide-y divide-line"
+            items={loading ? [] : visibleRows}
+            selectedIndex={selectedIdx}
+            onSelectIndex={setSelectedIdx}
+            getKey={(row) => row.key}
+            getText={(row) => (row.kind === 'group' ? row.node.name : row.ledger.name)}
+            onEnter={(row) => {
+              if (row.kind === 'ledger') onOpenLedger?.(row.ledger);
+              else if (row.hasChildren) toggleExpand(row.node.id);
+              else onAlterGroup?.(row.node);
+            }}
+            onSpace={(row) => {
+              if (row.kind === 'group' && row.hasChildren) toggleExpand(row.node.id);
+            }}
+            onArrowRight={(row, idx) => {
+              if (row.kind !== 'group' || !row.hasChildren) return;
+              if (!row.isExpanded) toggleExpand(row.node.id);
+              else if (idx + 1 < visibleRows.length) setSelectedIdx(idx + 1);
+            }}
+            onArrowLeft={(row) => {
+              if (row.kind === 'group' && row.hasChildren && row.isExpanded) {
+                toggleExpand(row.node.id);
+              } else if (row.parentKey) {
+                const pIdx = visibleRows.findIndex((r) => r.key === row.parentKey);
+                if (pIdx !== -1) setSelectedIdx(pIdx);
+              }
+            }}
+            emptyMessage={loading ? 'Loading Group Summary tree...' : 'No groups found.'}
+            renderItem={(row, _idx, isSelected) => {
+              if (row.kind === 'ledger') {
+                return (
+                  <tr
+                    key={row.key}
+                    onClick={() => onOpenLedger?.(row.ledger)}
+                    className={`cursor-pointer transition select-none ${
+                      isSelected ? 'bg-accent-soft ring-1 ring-inset ring-accent font-semibold text-fg' : 'hover:bg-surface text-fg-secondary'
+                    }`}
+                  >
+                    <td className="py-1.5 px-3 flex items-center">
+                      <span style={{ width: `${row.depth * 20}px` }} className="shrink-0" />
+                      {isSelected && <span className="text-accent font-bold mr-1">▶</span>}
+                      <span className="w-5 mr-1.5 inline-block" />
+                      <FileText className="w-3 h-3 mr-1.5 shrink-0 text-fg-muted" />
+                      <span>{row.ledger.name}</span>
+                    </td>
+                    <td className="py-1.5 px-2 text-fg-muted">Ledger</td>
+                    <td className="py-1.5 px-2 text-fg-muted">—</td>
+                    <td className="py-1.5 px-2 text-center text-fg-muted">—</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-fg">
+                      {row.ledger.netBalancePaise > 0 ? (
+                        <span>
+                          {formatPaise(row.ledger.netBalancePaise)}{' '}
+                          <span className="text-accent text-xs">{row.ledger.balanceType}</span>
+                        </span>
+                      ) : (
+                        <span className="text-fg-muted">-</span>
+                      )}
+                    </td>
+                    <td className="py-1.5 px-2 text-right font-mono text-[11px] text-accent">
+                      {onOpenLedger ? 'Enter →' : ''}
+                    </td>
+                  </tr>
+                );
+              }
+
+              const { node, depth, hasChildren, isExpanded } = row;
+              return (
+                <tr
+                  key={row.key}
+                  onClick={() => hasChildren && toggleExpand(node.id)}
+                  className={`cursor-pointer transition select-none ${
+                    isSelected
+                      ? 'bg-accent-soft ring-1 ring-inset ring-accent font-semibold text-fg'
+                      : 'hover:bg-surface text-fg'
+                  }`}
+                >
+                  <td className="py-2 px-3 flex items-center">
+                    <span style={{ width: `${depth * 20}px` }} className="shrink-0" />
+                    {isSelected && <span className="text-accent font-bold mr-1">▶</span>}
+                    {hasChildren ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleExpand(node.id);
+                        }}
+                        className="p-1 hover:text-accent text-fg-muted mr-1.5 focus:outline-none"
+                      >
+                        {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                      </button>
+                    ) : (
+                      <span className="w-5 mr-1.5 inline-block text-fg-muted text-center">•</span>
+                    )}
+                    <Folder className="w-3.5 h-3.5 mr-1.5 shrink-0 text-accent" />
+                    <span className="font-sans font-medium text-fg">{node.name}</span>
+                    {node.isSystem && (
+                      <span className="ml-2 text-[9px] font-mono uppercase bg-surface text-fg-muted px-1 py-0.2 rounded">
+                        Built-in
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2 px-2">
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold uppercase ${
+                        node.nature === 'Income' ? 'bg-app text-success' : node.nature === 'Expense' ? 'bg-app text-danger' : 'bg-app text-accent'
+                      }`}
+                    >
+                      {node.nature}
+                    </span>
+                  </td>
+                  <td className="py-2 px-2 font-mono text-xs text-fg-muted">{node.fsLineCode || '—'}</td>
+                  <td className="py-2 px-2 text-center font-mono text-fg-muted">{node.ledgerCount}</td>
+                  <td className="py-2 px-3 text-right font-mono font-bold text-fg">
+                    {node.netBalancePaise > 0 ? (
+                      <span>
+                        {formatPaise(node.netBalancePaise)} <span className="text-accent text-xs">{node.balanceType}</span>
+                      </span>
+                    ) : (
+                      <span className="text-fg-muted">-</span>
+                    )}
+                  </td>
+                  <td className="py-2 px-2 text-right">
+                    <div className="flex items-center justify-end space-x-1">
+                      {onAddSubGroup && (
+                        <button type="button" title="Add Sub-group" aria-label={`Add Sub-group under ${node.name}`}
+                          onClick={(e) => { e.stopPropagation(); onAddSubGroup(node); }}
+                          className="p-1 hover:text-fg text-fg-muted hover:bg-surface rounded">
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button type="button" title="Move Parent Group" aria-label={`Move Parent for ${node.name}`}
+                        onClick={(e) => { e.stopPropagation(); setMovingGroup(node); }}
+                        className="p-1 hover:text-accent text-fg-muted hover:bg-surface rounded">
+                        <FolderInput className="w-3.5 h-3.5" />
+                      </button>
+                      {onAlterGroup && (
+                        <button type="button" title="Alter Group" aria-label={`Alter Group ${node.name}`}
+                          onClick={(e) => { e.stopPropagation(); onAlterGroup(node); }}
+                          className="p-1 hover:text-accent text-fg-muted hover:bg-surface rounded">
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {onDeleteGroup && !node.isSystem && (
+                        <button type="button" title="Delete Group" aria-label={`Delete Group ${node.name}`}
+                          onClick={(e) => { e.stopPropagation(); onDeleteGroup(node); }}
+                          className="p-1 hover:text-danger text-fg-muted hover:bg-surface rounded">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            }}
+          />
         </table>
       </div>
 
-      <div className="p-2.5 bg-[#0B1A2C] border-t border-[#1C3E60] flex items-center justify-between text-xs text-slate-400 font-mono">
-        <div>
-          <span>Tip: Click arrow to expand/collapse groups. System groups cannot be deleted or renamed.</span>
+      <div className="p-2.5 bg-app border-t border-line flex items-center justify-between text-xs text-fg-muted font-mono">
+        <span>Tip: ↑ ↓ Navigate • → Expand Group • ← Collapse • Enter Open Ledger / Toggle.</span>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setIsDetailed((d) => !d)}
+            className="text-accent hover:underline font-semibold"
+          >
+            {isDetailed ? 'Summarized' : 'Detailed'}
+          </button>
+          {onNewPrimaryGroup && (
+            <button type="button" onClick={onNewPrimaryGroup} className="text-accent hover:underline font-semibold">
+              + New Primary Group
+            </button>
+          )}
+          <button type="button" onClick={fetchTree} className="text-accent hover:text-accent font-semibold">
+            ↻ Refresh Tree
+          </button>
         </div>
-        <button
-          onClick={fetchTree}
-          className="text-amber-400 hover:text-amber-300 font-semibold"
-        >
-          ↻ Refresh Tree
-        </button>
       </div>
+
+      {movingGroup && (
+        <MoveGroupParentModal
+          group={movingGroup}
+          onClose={() => setMovingGroup(null)}
+          onMoved={() => {
+            setMovingGroup(null);
+            fetchTree();
+          }}
+        />
+      )}
     </div>
   );
 };

@@ -8,6 +8,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type { SqliteDatabase } from './types';
+import { getAssetPath } from './assetPaths';
 
 export interface MigrationResult {
   appliedCount: number;
@@ -21,7 +22,7 @@ export function runMigrations(
   dbFilePath: string,
   migrationsDir?: string
 ): MigrationResult {
-  const dir = migrationsDir || path.resolve(__dirname, '../migrations');
+  const dir = migrationsDir || getAssetPath('migrations');
   if (!fs.existsSync(dir)) {
     throw new Error(`Migrations directory not found at: ${dir}`);
   }
@@ -49,7 +50,8 @@ export function runMigrations(
 
       if (migrationNumber > currentVersion) {
         // Auto-backup file before running any migration (if file is on disk and has existing data)
-        if (fs.existsSync(dbFilePath) && currentVersion > 0) {
+        const isTestRootDb = process.env.VITEST === 'true' && path.basename(path.dirname(dbFilePath)) === 'tests';
+        if (fs.existsSync(dbFilePath) && currentVersion > 0 && !isTestRootDb) {
           const backupPath = `${dbFilePath}.bak_v${currentVersion}`;
           try {
             fs.copyFileSync(dbFilePath, backupPath);
@@ -61,14 +63,33 @@ export function runMigrations(
 
         const filePath = path.join(dir, file);
         const sql = fs.readFileSync(filePath, 'utf-8');
+        const needsFkOff = sql.includes('-- REQUIRE_FK_OFF');
+        let prevFk = 1;
+        if (needsFkOff) {
+          const fkRow = db.prepare('PRAGMA foreign_keys').get() as { foreign_keys: number } | undefined;
+          prevFk = fkRow ? fkRow.foreign_keys : 1;
+          db.exec('PRAGMA foreign_keys = OFF');
+        }
 
-        // Execute migration inside a transaction
-        const runTransaction = db.transaction(() => {
-          db.exec(sql);
-          db.exec(`PRAGMA user_version = ${migrationNumber};`);
-        });
+        try {
+          // Execute migration inside a transaction
+          const runTransaction = db.transaction(() => {
+            db.exec(sql);
+            if (needsFkOff) {
+              const fkViolations = db.prepare('PRAGMA foreign_key_check').all();
+              if (fkViolations.length > 0) {
+                throw new Error(`Foreign key integrity check failed in ${file}: ${JSON.stringify(fkViolations[0])}`);
+              }
+            }
+            db.exec(`PRAGMA user_version = ${migrationNumber};`);
+          });
 
-        runTransaction();
+          runTransaction();
+        } finally {
+          if (needsFkOff && prevFk) {
+            db.exec('PRAGMA foreign_keys = ON');
+          }
+        }
 
         currentVersion = migrationNumber;
         appliedFiles.push(file);

@@ -1,144 +1,246 @@
-import React, { useRef, useEffect } from 'react';
-import { VoucherType } from '../../types';
+import React, { useRef, useEffect, useState } from 'react';
 import { VoucherFormReturn } from './useVoucherForm';
-import { X } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { VoucherBankInstrumentBar } from './VoucherBankInstrumentBar';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { VoucherTypeBar } from './VoucherTypeBar';
+import { canStepBackOnBackspace } from '../../utils/formEnterFlow';
+import { VoucherHeaderMetaRow } from './VoucherHeaderMetaRow';
+import { useConfigKeyNavigation } from '../../hooks/useConfigKeyNavigation';
+import { getCompanyDisplayName } from '../../utils/companyDisplay';
+import { findFirstDataField } from './voucherFocus';
+import { useVoucherInitialFocus } from './useVoucherInitialFocus';
 
 interface VoucherHeaderProps {
   form: VoucherFormReturn;
 }
 
-const VOUCHER_TYPES: VoucherType[] = ['Contra', 'Payment', 'Receipt', 'Journal', 'Sales', 'Purchase'];
-
 export const VoucherHeader: React.FC<VoucherHeaderProps> = ({ form }) => {
+  const { currentDate } = useApp();
+  const { tr } = useTranslation();
   const {
-    activeCompany,
-    activeType,
-    changeVoucherType,
-    isVisualMode,
-    setIsVisualMode,
-    onClose,
-    voucherNumber,
-    setVoucherNumber,
-    voucherDate,
-    setVoucherDate,
-    referenceNo,
-    setReferenceNo,
-    isInterState
+    activeCompany, activeType, changeVoucherType, isVisualMode, setIsVisualMode,
+    isOptional, setIsOptional, isPostDated, setIsPostDated, instrumentType, setInstrumentType,
+    onClose, voucherNumber, setVoucherNumber, voucherDate, setVoucherDate,
+    referenceNo, setReferenceNo, isInterState, isTaxInclusive, setIsTaxInclusive,
+    isReverseCharge, setIsReverseCharge, isDisplayMode, editingVoucherId
   } = form;
 
+  const isInvoiceVoucher =
+    activeType === 'Sales' || activeType === 'Purchase' || activeType === 'Credit Note' || activeType === 'Debit Note';
+  const isAccountingOnlyType = ['Contra', 'Payment', 'Receipt', 'Journal'].includes(activeType);
+  const isBankVoucher = activeType === 'Payment' || activeType === 'Receipt' || activeType === 'Contra';
+  const supportsDebitFirstToggle = isAccountingOnlyType;
+  const showTypeBar = !isDisplayMode && !editingVoucherId;
+
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsRef = useRef<HTMLDivElement>(null);
+  const optionsMenuRef = useRef<HTMLDivElement>(null);
+  const { handleKeyDown: handleOptionsKeyDown } = useConfigKeyNavigation({
+    containerRef: optionsMenuRef,
+    enabled: optionsOpen,
+    autoFocusFirst: true,
+    onConfirm: () => setOptionsOpen(false)
+  });
+  const numInputRef = useRef<HTMLInputElement>(null);
   const dateInputRef = useRef<HTMLInputElement>(null);
+  const instrumentRef = useRef<HTMLSelectElement>(null);
   const refInputRef = useRef<HTMLInputElement>(null);
 
+  useVoucherInitialFocus(activeType, Boolean(isDisplayMode), () => dateInputRef.current?.focus());
+
   useEffect(() => {
-    // Tally standard: auto-focus on date when voucher opens
-    setTimeout(() => dateInputRef.current?.focus(), 50);
-  }, [activeType]);
+    if (!optionsOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (optionsRef.current && !optionsRef.current.contains(e.target as Node)) {
+        setOptionsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [optionsOpen]);
 
   const handleDateKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      refInputRef.current?.focus();
+      if (isBankVoucher && instrumentRef.current) instrumentRef.current.focus();
+      else refInputRef.current?.focus();
+    } else if (e.key === 'Backspace' && canStepBackOnBackspace(e.target as HTMLElement | null)) {
+      e.preventDefault();
+      numInputRef.current?.focus();
+      numInputRef.current?.select();
     }
   };
 
+  const handleRefKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && canStepBackOnBackspace(e.currentTarget)) {
+      e.preventDefault();
+      if (isBankVoucher && instrumentRef.current) instrumentRef.current.focus();
+      else dateInputRef.current?.focus();
+      return;
+    }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    findFirstDataField({ startAtLedger: false })?.focus();
+  };
+
+  const activeFlags = [
+    isOptional ? tr('Optional') : null,
+    isPostDated ? tr('PDC') : null,
+    isReverseCharge ? tr('RCM') : null
+  ].filter(Boolean) as string[];
+
   return (
     <>
-      {/* Top Header */}
-      <div className="bg-[#183556] px-4 py-2.5 border-b border-[#2C4F76] flex items-center justify-between shrink-0 font-sans">
-        <div className="flex items-center space-x-3">
-          <span className="text-xs bg-[#F7B500] text-slate-950 px-2 py-0.5 rounded font-bold uppercase">
-            {activeType} Voucher
+      {/* Row 1: Calm Title, Options Popover & Close */}
+      <div className="bg-surface px-3 py-1.5 border-b border-line flex items-center justify-between gap-2 shrink-0 font-sans">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-xs bg-accent-soft text-accent border border-line px-2 py-0.5 rounded-full font-semibold shrink-0">
+            {tr(activeType)} {tr('Voucher')}
           </span>
-          <div className="text-sm font-bold text-white flex items-center space-x-2">
-            <span>{activeCompany?.name}</span>
-          </div>
+          <span className="text-xs font-semibold text-fg truncate">{getCompanyDisplayName(activeCompany)}</span>
+          {activeFlags.map((flag) => (
+            <span key={flag} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-surface-subtle border border-warning text-warning shrink-0">
+              {flag}
+            </span>
+          ))}
         </div>
 
-        <div className="flex items-center space-x-2">
-          {/* Type selector pills */}
-          <div className="hidden md:flex bg-[#0D2137] p-0.5 rounded border border-[#274B72]">
-            {VOUCHER_TYPES.map((vt) => (
-              <button
-                key={vt}
-                type="button"
-                onClick={() => changeVoucherType(vt)}
-                className={`px-2.5 py-1 rounded text-xs font-semibold transition ${
-                  activeType === vt
-                    ? 'bg-[#F7B500] text-slate-950 font-bold'
-                    : 'text-slate-300 hover:text-white'
-                }`}
+        <div className="flex items-center gap-2 shrink-0">
+          {supportsDebitFirstToggle ? (
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={() => setIsVisualMode(!isVisualMode)}
+              title={tr('Switch between Simple Entry and Double-Entry Dr/Cr table (Ctrl+H)')}
+              className="text-xs px-2.5 py-0.5 rounded-lg bg-surface-subtle hover:bg-app border border-line text-fg-secondary hover:text-fg font-medium transition"
+            >
+              {activeType === 'Journal'
+                ? isVisualMode ? tr('Table View') : tr('Debit-First View')
+                : isVisualMode ? tr('Double Entry (Dr/Cr)') : tr('Simple Entry')}
+            </button>
+          ) : null}
+
+          {!isDisplayMode && (
+          <div className="relative" ref={optionsRef}>
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={() => setOptionsOpen((o) => !o)}
+              aria-label="Voucher Options"
+              aria-expanded={optionsOpen}
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border text-xs font-medium transition ${
+                activeFlags.length > 0
+                  ? 'border-warning bg-surface-subtle text-warning font-semibold'
+                  : 'border-line bg-surface-subtle hover:bg-app text-fg-secondary hover:text-fg'
+              }`}
+            >
+              <SlidersHorizontal className="w-3 h-3" />
+              <span>{tr('Options')}</span>
+            </button>
+
+            {optionsOpen && (
+              <div
+                ref={optionsMenuRef}
+                role="menu"
+                aria-label="Voucher options"
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setOptionsOpen(false);
+                    return;
+                  }
+                  handleOptionsKeyDown(e);
+                }}
+                className="absolute right-0 top-full mt-1 w-60 max-h-[calc(100vh-8rem)] overflow-y-auto bg-surface border border-line rounded-xl shadow-xl z-50 p-2 space-y-1.5 text-xs"
               >
-                {vt}
-              </button>
-            ))}
+                <button
+                  type="button"
+                  data-config-row="true"
+                  aria-pressed={isOptional}
+                  onClick={() => setIsOptional(!isOptional)}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-subtle focus:outline-none focus:ring-2 focus:ring-accent flex items-center justify-between gap-2"
+                >
+                  <span>{tr(isOptional ? 'Optional (Non-Accounting)' : 'Regular Posting')}</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded border font-semibold ${isOptional ? 'border-warning text-warning' : 'border-line text-fg-muted'}`}>
+                    {isOptional ? tr('On') : tr('Off')}
+                  </span>
+                </button>
+                {isBankVoucher && (
+                  <button
+                    type="button"
+                    data-config-row="true"
+                    aria-pressed={Boolean(isPostDated)}
+                    onClick={() => setIsPostDated?.(!isPostDated)}
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-subtle focus:outline-none focus:ring-2 focus:ring-accent flex items-center justify-between gap-2"
+                  >
+                    <span>{tr(isPostDated ? 'Post-Dated (PDC)' : 'Current Dated')}</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded border font-semibold ${isPostDated ? 'border-accent text-accent' : 'border-line text-fg-muted'}`}>
+                      {isPostDated ? tr('PDC') : tr('Current')}
+                    </span>
+                  </button>
+                )}
+                {(activeType === 'Purchase' || activeType === 'Debit Note') && (
+                  <button
+                    type="button"
+                    data-config-row="true"
+                    aria-pressed={isReverseCharge}
+                    onClick={() => setIsReverseCharge(!isReverseCharge)}
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-subtle focus:outline-none focus:ring-2 focus:ring-accent flex items-center justify-between gap-2"
+                  >
+                    <span>{tr('Reverse Charge (RCM)')}</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded border font-semibold ${isReverseCharge ? 'border-warning text-warning' : 'border-line text-fg-muted'}`}>
+                      {isReverseCharge ? tr('On') : tr('Off')}
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
+          )}
 
-          {/* Mode switch */}
           <button
-            onClick={() => setIsVisualMode(!isVisualMode)}
-            className="text-xs px-2.5 py-1 rounded bg-[#132A44] hover:bg-[#1A385C] border border-[#2C4F76] text-amber-300 font-medium"
-          >
-            Mode: {isVisualMode ? 'Visual' : 'Classic Dr/Cr'} (Ctrl+H)
-          </button>
-
-          {/* Close */}
-          <button
+            type="button"
+            tabIndex={-1}
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded hover:bg-[#254F7C]"
+            aria-label="Close voucher"
+            className="text-fg-muted hover:text-fg p-1 rounded-lg hover:bg-surface-subtle transition"
             title="Close (Esc)"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* Voucher Meta Strip: Voucher Number, Date, Reference */}
-      <div className="bg-[#12273F] px-4 py-2.5 border-b border-[#203F64] grid grid-cols-2 md:grid-cols-4 gap-4 text-xs shrink-0 font-sans">
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Voucher No.</label>
-          <input
-            type="text"
-            value={voucherNumber}
-            onChange={(e) => setVoucherNumber(e.target.value)}
-            className="w-full bg-[#0A1828] border border-[#2C4F76] rounded px-2.5 py-1.5 text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Voucher Date</label>
-          <input
-            ref={dateInputRef}
-            type="date"
-            value={voucherDate}
-            onChange={(e) => setVoucherDate(e.target.value)}
-            onKeyDown={handleDateKeyDown}
-            className="w-full bg-[#0A1828] border border-[#2C4F76] rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Ref / Bill No.</label>
-          <input
-            ref={refInputRef}
-            type="text"
-            value={referenceNo}
-            onChange={(e) => setReferenceNo(e.target.value)}
-            placeholder="e.g. PO-8891"
-            className="w-full bg-[#0A1828] border border-[#2C4F76] rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
-          />
-        </div>
-
-        {(activeType === 'Sales' || activeType === 'Purchase') && (
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Supply Type</label>
-            <div className="flex items-center space-x-1 mt-1">
-              <span className={`text-xs font-bold px-2.5 py-1 rounded ${isInterState ? 'bg-purple-950 text-purple-300 border border-purple-800' : 'bg-emerald-950 text-emerald-300 border border-emerald-800'}`}>
-                {isInterState ? 'Inter-State (IGST)' : 'Intra-State (CGST+SGST)'}
-              </span>
-            </div>
-          </div>
-        )}
-      </div>
+      {showTypeBar && <VoucherTypeBar activeType={activeType} onChangeType={changeVoucherType} />}
+      <fieldset disabled={Boolean(isDisplayMode)} className="border-0 p-0 m-0 min-w-0">
+        <VoucherHeaderMetaRow
+          voucherNumber={voucherNumber}
+          setVoucherNumber={setVoucherNumber}
+          voucherDate={voucherDate}
+          setVoucherDate={setVoucherDate}
+          currentDate={currentDate}
+          referenceNo={referenceNo}
+          setReferenceNo={setReferenceNo}
+          isBankVoucher={isBankVoucher}
+          instrumentType={instrumentType}
+          setInstrumentType={setInstrumentType}
+          isInvoiceVoucher={isInvoiceVoucher}
+          isInterState={isInterState}
+          isTaxInclusive={isTaxInclusive}
+          setIsTaxInclusive={setIsTaxInclusive}
+          numInputRef={numInputRef}
+          dateInputRef={dateInputRef}
+          instrumentRef={instrumentRef}
+          refInputRef={refInputRef}
+          handleDateKeyDown={handleDateKeyDown}
+          handleRefKeyDown={handleRefKeyDown}
+          disabled={Boolean(isDisplayMode)}
+        />
+        <VoucherBankInstrumentBar form={form} />
+      </fieldset>
     </>
   );
 };

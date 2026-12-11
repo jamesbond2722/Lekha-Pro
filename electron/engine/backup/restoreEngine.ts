@@ -78,8 +78,18 @@ export async function restoreCompanyBackup(
       fs.copyFileSync(targetCompanyFilePath, safetyCopyPath);
     }
 
-    // 5. Replace target company file
+    // 5. Replace target company file and remove any stale SQLite WAL/SHM sidecars
     fs.copyFileSync(tempVerifyPath, targetCompanyFilePath);
+    for (const suffix of ['-wal', '-shm']) {
+      const sidecar = `${targetCompanyFilePath}${suffix}`;
+      if (fs.existsSync(sidecar)) {
+        try {
+          fs.unlinkSync(sidecar);
+        } catch {
+          // ignore locked sidecar
+        }
+      }
+    }
 
     return {
       success: true,

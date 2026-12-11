@@ -179,3 +179,44 @@ export function convertToPaise(
   // ratePaise is the cost of 1 foreign currency unit in paise (e.g. 8350 = 83.50 INR)
   return Math.round(foreignUnits * exchangeRatePaise);
 }
+
+export function listCurrenciesWithRates(
+  db: SqliteDatabase,
+  asOnDate = new Date().toISOString().slice(0, 10)
+): Array<CurrencyRecord & { latestRatePaise: number; rateDate?: string | null }> {
+  const rows = db.prepare('SELECT * FROM currencies ORDER BY is_base DESC, code ASC').all() as CurrencyRecord[];
+  const stmt = db.prepare(`
+    SELECT rate_paise, date FROM exchange_rates
+    WHERE currency_id = ? AND date <= ?
+    ORDER BY date DESC LIMIT 1
+  `);
+  return rows.map((c) => {
+    if (c.is_base) return { ...c, latestRatePaise: 100, rateDate: asOnDate };
+    const r = stmt.get(c.id, asOnDate) as { rate_paise: number; date: string } | undefined;
+    return {
+      ...c,
+      latestRatePaise: r?.rate_paise ?? (c.code === 'USD' ? 8400 : c.code === 'EUR' ? 9100 : c.code === 'GBP' ? 10600 : c.code === 'AED' ? 2285 : 100),
+      rateDate: r?.date || null
+    };
+  });
+}
+
+export function getForexVouchersSummary(db: SqliteDatabase): Array<{
+  id: string;
+  voucherNumber: string;
+  voucherType: string;
+  date: string;
+  currencyCode: string;
+  exchangeRatePaise: number;
+  foreignTotalCents: number;
+  totalPaise: number;
+}> {
+  return db.prepare(`
+    SELECT id, voucher_number AS voucherNumber, voucher_type AS voucherType, date,
+      currency_code AS currencyCode, exchange_rate_paise AS exchangeRatePaise,
+      foreign_total_cents AS foreignTotalCents, total_paise AS totalPaise
+    FROM vouchers
+    WHERE is_cancelled = 0 AND currency_code != 'INR'
+    ORDER BY date DESC, created_at DESC
+  `).all() as any[];
+}

@@ -3,6 +3,8 @@ import { Partner, AllocationSummary } from '../../types/partner';
 import { rupeesToPaise } from '../../utils/formatters';
 import { getLekhaDb } from '../../services/storage';
 import { AllocationSummaryView } from './AllocationSummaryView';
+import { ModalShell } from '../common/ModalShell';
+import { NumericTextInput } from '../common/inputs';
 
 interface ProfitAllocationWizardProps {
   isOpen: boolean;
@@ -136,57 +138,62 @@ export const ProfitAllocationWizard: React.FC<ProfitAllocationWizardProps> = ({
   };
 
   return (
-    <div data-modal-root="true" className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-      <div className="bg-[#0B1E3B] border-2 border-[#1E3A8A] rounded-lg shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col font-sans max-h-[90vh]">
-        {/* Header */}
-        <div className="bg-[#1E3A8A] px-5 py-3 flex items-center justify-between text-white font-bold text-sm tracking-wide">
+    <ModalShell
+      isOpen={isOpen}
+      onDismiss={onClose}
+      ariaLabel="YEAR-END PROFIT ALLOCATION WIZARD"
+      maxWidthClass="max-w-3xl"
+      panelClassName="bg-app border-2 border-line rounded-lg font-sans"
+      header={
+        <div className="bg-surface px-5 py-3 flex items-center justify-between text-fg font-bold text-sm tracking-wide">
           <span>YEAR-END PROFIT ALLOCATION WIZARD</span>
-          <span className="text-xs text-blue-200">Step {step} of 2</span>
+          <span className="text-xs text-accent">Step {step} of 2</span>
         </div>
-
-        {/* Content */}
-        <div className="p-5 overflow-y-auto space-y-4 text-xs text-slate-200 flex-1">
+      }
+    >
+      {/* Content */}
+      <div className="p-5 space-y-4 text-xs text-fg">
           {error && (
-            <div className="p-3 bg-red-950/80 border border-red-500 text-red-200 rounded font-semibold">
+            <div className="p-3 bg-app border border-danger text-danger rounded font-semibold">
               {error}
             </div>
           )}
 
           {step === 1 ? (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4 bg-[#071326] p-4 rounded border border-slate-700">
+              <div className="grid grid-cols-2 gap-4 bg-app p-4 rounded border border-line">
                 <div>
-                  <label className="block text-slate-400 font-bold mb-1 uppercase tracking-wider">
+                  <label className="block text-fg-muted font-bold mb-1 uppercase tracking-wider">
                     Allocation Date
                   </label>
                   <input
                     type="date"
                     value={allocationDate}
                     onChange={(e) => setAllocationDate(e.target.value)}
-                    className="w-full bg-[#0B1E3B] border border-slate-600 focus:border-amber-400 focus:outline-none px-3 py-1.5 rounded text-white font-mono"
+                    className="w-full bg-app border border-line focus:border-accent focus:outline-none px-3 py-1.5 rounded text-fg font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 font-bold mb-1 uppercase tracking-wider">
+                  <label className="block text-fg-muted font-bold mb-1 uppercase tracking-wider">
                     Net Profit Before Partner Items (₹)
                   </label>
-                  <input
-                    type="number"
-                    step="0.01"
+                  <NumericTextInput
+                    maxDecimals={2}
+                    allowNegative
                     value={netProfitInput}
                     onChange={(e) => setNetProfitInput(e.target.value)}
-                    className="w-full bg-[#0B1E3B] border border-slate-600 focus:border-amber-400 focus:outline-none px-3 py-1.5 rounded text-white font-mono font-bold text-sm"
+                    className="w-full bg-app border border-line focus:border-accent focus:outline-none px-3 py-1.5 rounded text-fg font-mono font-bold text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <h4 className="text-amber-400 font-bold uppercase tracking-wider mb-2">
+                <h4 className="text-accent font-bold uppercase tracking-wider mb-2">
                   Partner Terms & Adjustments
                 </h4>
-                <div className="border border-slate-700 rounded overflow-hidden">
+                <div className="border border-line rounded overflow-hidden">
                   <table className="w-full text-left">
-                    <thead className="bg-slate-800 text-slate-300 font-bold border-b border-slate-700">
+                    <thead className="bg-surface text-fg-muted font-bold border-b border-line">
                       <tr>
                         <th className="p-2">Partner</th>
                         <th className="p-2 text-right">Profit Ratio</th>
@@ -194,27 +201,25 @@ export const ProfitAllocationWizard: React.FC<ProfitAllocationWizardProps> = ({
                         <th className="p-2 text-right">Remuneration (₹)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800 bg-[#071326]">
+                    <tbody className="divide-y divide-line bg-app">
                       {partners.map((p) => (
                         <tr key={p.id}>
-                          <td className="p-2 font-semibold text-white">{p.name}</td>
+                          <td className="p-2 font-semibold text-fg">{p.name}</td>
                           <td className="p-2 text-right font-mono">{(p.profit_share_bp / 100).toFixed(2)}%</td>
                           <td className="p-2 text-right">
-                            <input
-                              type="number"
-                              step="0.1"
+                            <NumericTextInput
+                              maxDecimals={2}
                               value={interestRates[p.id] || '0'}
                               onChange={(e) => setInterestRates({ ...interestRates, [p.id]: e.target.value })}
-                              className="w-24 text-right bg-[#0B1E3B] border border-slate-600 px-2 py-1 rounded text-white font-mono"
+                              className="w-24 text-right bg-app border border-line px-2 py-1 rounded text-fg font-mono"
                             />
                           </td>
                           <td className="p-2 text-right">
-                            <input
-                              type="number"
-                              step="100"
+                            <NumericTextInput
+                              maxDecimals={2}
                               value={remunerations[p.id] || '0'}
                               onChange={(e) => setRemunerations({ ...remunerations, [p.id]: e.target.value })}
-                              className="w-32 text-right bg-[#0B1E3B] border border-slate-600 px-2 py-1 rounded text-white font-mono"
+                              className="w-32 text-right bg-app border border-line px-2 py-1 rounded text-fg font-mono"
                             />
                           </td>
                         </tr>
@@ -232,11 +237,11 @@ export const ProfitAllocationWizard: React.FC<ProfitAllocationWizardProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="bg-[#071326] px-5 py-3 flex items-center justify-between border-t border-slate-700">
+        <div className="bg-app px-5 py-3 flex items-center justify-between border-t border-line">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 text-xs text-slate-300 hover:text-white hover:bg-slate-800 rounded font-semibold"
+            className="px-4 py-1.5 text-xs text-fg-muted hover:text-fg hover:bg-surface rounded font-semibold"
           >
             {postSuccess ? 'Close' : 'Cancel'}
           </button>
@@ -245,7 +250,7 @@ export const ProfitAllocationWizard: React.FC<ProfitAllocationWizardProps> = ({
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="px-4 py-1.5 text-xs text-slate-300 hover:text-white hover:bg-slate-800 rounded font-semibold"
+                className="px-4 py-1.5 text-xs text-fg-muted hover:text-fg hover:bg-surface rounded font-semibold"
               >
                 Back to Inputs
               </button>
@@ -255,16 +260,16 @@ export const ProfitAllocationWizard: React.FC<ProfitAllocationWizardProps> = ({
                 type="button"
                 onClick={handleCalculate}
                 disabled={loading}
-                className="px-5 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded shadow transition"
+                className="px-5 py-1.5 text-xs bg-accent hover:bg-accent text-accent-fg font-bold rounded shadow transition"
               >
                 {loading ? 'Calculating...' : 'Preview Allocation →'}
               </button>
             ) : !postSuccess ? (
-              <button
+                <button
                 type="button"
                 onClick={handlePostVouchers}
                 disabled={posting}
-                className="px-5 py-1.5 text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded shadow transition"
+                className="px-5 py-1.5 text-xs bg-accent hover:opacity-90 text-accent-fg font-semibold rounded-md shadow-sm transition"
               >
                 {posting ? 'Posting Vouchers...' : 'Post Allocation Vouchers'}
               </button>
@@ -272,14 +277,13 @@ export const ProfitAllocationWizard: React.FC<ProfitAllocationWizardProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded shadow transition"
+                className="px-5 py-1.5 text-xs bg-accent hover:bg-accent text-accent-fg font-bold rounded shadow transition"
               >
                 Done
               </button>
             )}
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

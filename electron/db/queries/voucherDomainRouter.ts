@@ -8,22 +8,31 @@ import {
 import {
   getPendingBillsForLedger,
   autoAllocateReceipt,
-  transferBillReference
+  transferBillReference,
+  getBillsOutstandingReport
 } from '../../engine/vouchers/billTrackingEngine';
 import { getVoucherCharges } from '../../engine/vouchers/voucherChargesEngine';
 import {
   createPriceLevel,
   setPriceListItem,
   resolveItemRate,
-  getLastSoldRate
+  getLastSoldRate,
+  listPriceLevels,
+  listPriceListItems
 } from '../../engine/vouchers/priceListEngine';
 import {
   createCostCategory,
   createCostCentre,
+  listCostCategories,
+  listCostCentres,
   getCostCentreSummary,
   setBudget,
   getBudgetVsActual
 } from '../../engine/vouchers/costCentreEngine';
+import {
+  listBudgetsWithActuals,
+  deleteBudget
+} from '../../engine/vouchers/budgetEngine';
 import {
   validatePan,
   validateGstinChecksum,
@@ -38,8 +47,14 @@ import {
   recordVoucherAttachment,
   getVoucherAttachments,
   saveCurrency,
-  setExchangeRate
+  setExchangeRate,
+  listCurrenciesWithRates,
+  getForexVouchersSummary
 } from '../../engine/vouchers/voucherExtrasEngine';
+import {
+  postRecurringVoucher,
+  deleteRecurringVoucher
+} from '../../engine/vouchers/recurringRunner';
 
 export function executeVoucherDomainQuery(db: SqliteDatabase, queryName: string, params?: any): any {
   switch (queryName) {
@@ -55,7 +70,9 @@ export function executeVoucherDomainQuery(db: SqliteDatabase, queryName: string,
 
     // Bill Tracking
     case 'bill:getPending':
-      return getPendingBillsForLedger(db, params?.ledgerId, params?.asOnDate);
+      return getPendingBillsForLedger(db, params?.ledgerId, params?.asOnDate, params?.excludeVoucherId);
+    case 'bill:getOutstandingReport':
+      return getBillsOutstandingReport(db, params);
     case 'bill:autoAllocate':
       return autoAllocateReceipt(db, params);
     case 'bill:transfer':
@@ -68,14 +85,22 @@ export function executeVoucherDomainQuery(db: SqliteDatabase, queryName: string,
     // Price Levels
     case 'price:createLevel':
       return createPriceLevel(db, params?.name);
+    case 'price:listLevels':
+      return listPriceLevels(db);
     case 'price:setItem':
       return setPriceListItem(db, params);
+    case 'price:listItems':
+      return listPriceListItems(db, params?.levelId);
     case 'price:resolveRate':
       return resolveItemRate(db, params);
     case 'price:getLastSold':
       return getLastSoldRate(db, params);
 
     // Cost Centres
+    case 'cost:listCategories':
+      return listCostCategories(db);
+    case 'cost:listCentres':
+      return listCostCentres(db);
     case 'cost:createCategory':
       return createCostCategory(db, params);
     case 'cost:createCentre':
@@ -86,6 +111,10 @@ export function executeVoucherDomainQuery(db: SqliteDatabase, queryName: string,
       return setBudget(db, params);
     case 'cost:getBudgetVsActual':
       return getBudgetVsActual(db, params);
+    case 'cost:listBudgets':
+      return listBudgetsWithActuals(db, params?.fyId);
+    case 'cost:deleteBudget':
+      return deleteBudget(db, params?.id);
 
     // Controls
     case 'control:validatePan':
@@ -106,6 +135,10 @@ export function executeVoucherDomainQuery(db: SqliteDatabase, queryName: string,
       return saveRecurringVoucher(db, params);
     case 'recurring:get':
       return getRecurringVouchers(db, params?.dueOnly, params?.asOnDate);
+    case 'recurring:post':
+      return postRecurringVoucher(db, params || {});
+    case 'recurring:delete':
+      return deleteRecurringVoucher(db, params?.id);
     case 'attachment:record':
       return recordVoucherAttachment(db, params);
     case 'attachment:get':
@@ -114,6 +147,10 @@ export function executeVoucherDomainQuery(db: SqliteDatabase, queryName: string,
       return saveCurrency(db, params);
     case 'currency:setRate':
       return setExchangeRate(db, params);
+    case 'currency:list':
+      return listCurrenciesWithRates(db, params?.asOnDate);
+    case 'currency:forexSummary':
+      return getForexVouchersSummary(db);
 
     default:
       return undefined;

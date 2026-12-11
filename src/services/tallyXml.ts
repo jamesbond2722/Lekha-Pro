@@ -1,34 +1,52 @@
-import { 
-  Company, 
-  Ledger, 
-  Voucher, 
-  StockItem, 
-  AccountGroup 
-} from '../types';
-import { paiseToRupees, rupeesToPaise, generateId } from '../utils/formatters';
+import { Company, Ledger, Voucher, StockItem } from '../types';
+import { paiseToRupees, generateId } from '../utils/formatters';
+import { parseTallyXmlDocument } from './tallyXmlParser';
+import { consumeStudioCapture } from '../utils/customExportEngine';
+import { saveTextFileWithPicker } from '../utils/fileSaveHelper';
+import type { ExportCellType } from '../shared/exportColumnTypes';
+import type { XlsxRowKind } from '../utils/xlsxWriter';
+
+export interface TallyExportOptions {
+  scope?: 'all' | 'masters' | 'period';
+  fromDate?: string;
+  toDate?: string;
+}
 
 /**
- * Generates official TallyPrime compatible XML <ENVELOPE> format
+ * Generates TallyPrime compatible XML <ENVELOPE> format with optional FY/period scope.
  */
 export function exportToTallyXml(
-  company: Company, 
-  ledgers: Ledger[], 
+  company: Company,
+  ledgers: Ledger[],
   vouchers: Voucher[],
-  stockItems: StockItem[]
+  stockItems: StockItem[],
+  options: TallyExportOptions = {}
 ): string {
-  const sanitize = (str: string = '') => {
-    return str
+  const scope = options.scope || 'all';
+  const sanitize = (str = '') =>
+    str
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&apos;');
-  };
 
-  const formatDateForTally = (isoDate: string) => {
-    // Tally format: YYYYMMDD e.g. 20241105
-    return isoDate ? isoDate.replace(/-/g, '') : '20240401';
-  };
+  const formatDateForTally = (isoDate: string) =>
+    isoDate ? isoDate.slice(0, 10).replace(/-/g, '') : '20240401';
+
+  const filteredVouchers =
+    scope === 'masters'
+      ? []
+      : scope === 'period' && (options.fromDate || options.toDate)
+        ? vouchers.filter((v) => {
+            if (options.fromDate && v.date < options.fromDate) return false;
+            if (options.toDate && v.date > options.toDate) return false;
+            return true;
+          })
+        : vouchers;
+
+  const reportName =
+    scope === 'masters' ? 'All Masters' : scope === 'period' ? 'Period Vouchers and Masters' : 'All Masters and Vouchers';
 
   let xml = `<?xml version="1.0" encoding="utf-8"?>
 <ENVELOPE>
@@ -38,7 +56,7 @@ export function exportToTallyXml(
   <BODY>
     <IMPORTDATA>
       <REQUESTDESC>
-        <REPORTNAME>All Masters and Vouchers</REPORTNAME>
+        <REPORTNAME>${reportName}</REPORTNAME>
         <STATICVARIABLES>
           <SVCURRENTCOMPANY>${sanitize(company.name)}</SVCURRENTCOMPANY>
         </STATICVARIABLES>
@@ -46,12 +64,9 @@ export function exportToTallyXml(
       <REQUESTDATA>
 `;
 
-  // 1. Export Ledgers
   for (const led of ledgers) {
     const opBalRupees = paiseToRupees(led.openingBalancePaise);
-    // In Tally XML, Credit balance is positive, Debit balance is negative in OPENINGBALANCE tag
     const tallyBal = led.openingBalanceType === 'Dr' ? -opBalRupees : opBalRupees;
-
     xml += `        <TALLYMESSAGE xmlns:UDF="TallyUDF">
           <LEDGER NAME="${sanitize(led.name)}" ACTION="Create">
             <NAME>${sanitize(led.name)}</NAME>
@@ -65,7 +80,6 @@ export function exportToTallyXml(
 `;
   }
 
-  // 2. Export Stock Items
   for (const item of stockItems) {
     xml += `        <TALLYMESSAGE xmlns:UDF="TallyUDF">
           <STOCKITEM NAME="${sanitize(item.name)}" ACTION="Create">
@@ -73,7 +87,7 @@ export function exportToTallyXml(
             <BASEUNITS>${sanitize(item.unitSymbol)}</BASEUNITS>
             <HSNCODE>${sanitize(item.hsnCode)}</HSNCODE>
             <GSTRATE>${item.gstRatePercent}</GSTRATE>
-            <OPENINGBALANCE>${item.openingQty} ${sanitize(item.unitSymbol)}</OPENINGBALANCE>
+            <OPENINGBALANCE>${((item.openingQtyMilli ?? (item.openingQty || 0) * 1000) / 1000).toFixed(3)} ${sanitize(item.unitSymbol)}</OPENINGBALANCE>
             <OPENINGRATE>${paiseToRupees(item.openingRatePaise).toFixed(2)}/${sanitize(item.unitSymbol)}</OPENINGRATE>
             <OPENINGVALUE>-${paiseToRupees(item.openingValuePaise).toFixed(2)}</OPENINGVALUE>
           </STOCKITEM>
@@ -81,8 +95,7 @@ export function exportToTallyXml(
 `;
   }
 
-  // 3. Export Vouchers
-  for (const vch of vouchers) {
+  for (const vch of filteredVouchers) {
     const tallyDate = formatDateForTally(vch.date);
     xml += `        <TALLYMESSAGE xmlns:UDF="TallyUDF">
           <VOUCHER VCHTYPE="${sanitize(vch.voucherType)}" ACTION="Create">
@@ -93,21 +106,16 @@ export function exportToTallyXml(
             ${vch.referenceNo ? `<REFERENCE>${sanitize(vch.referenceNo)}</REFERENCE>` : ''}
             <NARRATION>${sanitize(vch.narration)}</NARRATION>
 `;
-
-    // Ledger entries: In Tally XML, Debit entries are negative (-amount), Credit entries are positive (+amount)
     for (const ent of vch.entries) {
       const amtRupees = paiseToRupees(ent.amountPaise);
       const tallyAmt = ent.type === 'Dr' ? -amtRupees : amtRupees;
-      const isDeemedPositive = ent.type === 'Dr' ? 'Yes' : 'No';
-
       xml += `            <ALLLEDGERENTRIES.LIST>
               <LEDGERNAME>${sanitize(ent.ledgerName)}</LEDGERNAME>
-              <ISDEEMEDPOSITIVE>${isDeemedPositive}</ISDEEMEDPOSITIVE>
+              <ISDEEMEDPOSITIVE>${ent.type === 'Dr' ? 'Yes' : 'No'}</ISDEEMEDPOSITIVE>
               <AMOUNT>${tallyAmt.toFixed(2)}</AMOUNT>
             </ALLLEDGERENTRIES.LIST>
 `;
     }
-
     xml += `          </VOUCHER>
         </TALLYMESSAGE>
 `;
@@ -117,7 +125,6 @@ export function exportToTallyXml(
     </IMPORTDATA>
   </BODY>
 </ENVELOPE>`;
-
   return xml;
 }
 
@@ -129,145 +136,92 @@ export interface TallyImportResult {
   log: string[];
 }
 
-/**
- * Parses a TallyPrime <ENVELOPE> XML file and converts to LekhaPro format
- */
 export function parseTallyXml(xmlString: string, companyId: string): TallyImportResult {
-  const parser = new DOMParser();
-  const xmlDoc = parser.parseFromString(xmlString, 'text/xml');
-  const logs: string[] = [];
+  const bundle = parseTallyXmlDocument(xmlString);
+  const newLedgers: Ledger[] = bundle.ledgers.map((l) => ({
+    id: generateId('led_imported'),
+    companyId,
+    name: l.name,
+    alias: l.alias,
+    groupId: 'grp_suspense_a_c',
+    groupName: l.parent,
+    openingBalancePaise: l.openingBalancePaise,
+    openingBalanceType: l.openingBalanceType,
+    gstin: l.gstin,
+    state: l.state,
+    address: l.address
+  }));
 
-  const parseError = xmlDoc.querySelector('parsererror');
-  if (parseError) {
-    throw new Error('Invalid XML document: ' + parseError.textContent);
-  }
-
-  const newLedgers: Ledger[] = [];
-  const newVouchers: Voucher[] = [];
-
-  // Parse Ledgers
-  const ledgerNodes = xmlDoc.getElementsByTagName('LEDGER');
-  for (let i = 0; i < ledgerNodes.length; i++) {
-    const node = ledgerNodes[i];
-    const name = node.getAttribute('NAME') || node.getElementsByTagName('NAME')[0]?.textContent || `Ledger_${i}`;
-    const parent = node.getElementsByTagName('PARENT')[0]?.textContent || 'Sundry Debtors';
-    const opBalText = node.getElementsByTagName('OPENINGBALANCE')[0]?.textContent || '0';
-    const gstin = node.getElementsByTagName('PARTYGSTIN')[0]?.textContent || '';
-    const state = node.getElementsByTagName('STATENAME')[0]?.textContent || '';
-
-    const opBalNum = parseFloat(opBalText) || 0;
-    // In Tally, negative opening balance means Debit, positive means Credit
-    const isDr = opBalNum < 0;
-    const absBalPaise = rupeesToPaise(Math.abs(opBalNum));
-
-    newLedgers.push({
-      id: generateId('led_imported'),
-      companyId,
-      name,
-      groupId: 'grp_sundry_debtors',
-      groupName: parent,
-      openingBalancePaise: absBalPaise,
-      openingBalanceType: isDr ? 'Dr' : 'Cr',
-      gstin: gstin || undefined,
-      state: state || undefined
-    });
-  }
-  logs.push(`Parsed ${newLedgers.length} ledgers from Tally XML.`);
-
-  // Parse Vouchers
-  const voucherNodes = xmlDoc.getElementsByTagName('VOUCHER');
-  for (let i = 0; i < voucherNodes.length; i++) {
-    const node = voucherNodes[i];
-    const vchType = (node.getAttribute('VCHTYPE') || node.getElementsByTagName('VOUCHERTYPENAME')[0]?.textContent || 'Journal') as any;
-    const dateRaw = node.getElementsByTagName('DATE')[0]?.textContent || '20240401';
-    const vchNumber = node.getElementsByTagName('VOUCHERNUMBER')[0]?.textContent || `VCH-${i + 1}`;
-    const narration = node.getElementsByTagName('NARRATION')[0]?.textContent || '';
-
-    let formattedDate = '2024-04-01';
-    if (dateRaw.length === 8) {
-      formattedDate = `${dateRaw.substring(0, 4)}-${dateRaw.substring(4, 6)}-${dateRaw.substring(6, 8)}`;
-    }
-
-    const entriesList = node.getElementsByTagName('ALLLEDGERENTRIES.LIST');
-    const entries: any[] = [];
-    let totalAmtPaise = 0;
-
-    for (let j = 0; j < entriesList.length; j++) {
-      const entNode = entriesList[j];
-      const ledName = entNode.getElementsByTagName('LEDGERNAME')[0]?.textContent || 'General Ledger';
-      const amtText = entNode.getElementsByTagName('AMOUNT')[0]?.textContent || '0';
-      const amtNum = parseFloat(amtText) || 0;
-
-      const isDr = amtNum < 0;
-      const amountPaise = rupeesToPaise(Math.abs(amtNum));
-
-      entries.push({
-        id: generateId('ve'),
-        ledgerId: `imported_${ledName.replace(/\s+/g, '_')}`,
-        ledgerName: ledName,
-        type: isDr ? 'Dr' : 'Cr',
-        amountPaise
-      });
-
-      if (isDr) {
-        totalAmtPaise += amountPaise;
-      }
-    }
-
-    newVouchers.push({
-      id: generateId('vch_imported'),
-      companyId,
-      voucherNumber: vchNumber,
-      voucherType: ['Contra', 'Payment', 'Receipt', 'Journal', 'Sales', 'Purchase'].includes(vchType) ? vchType : 'Journal',
-      date: formattedDate,
-      narration,
-      entries,
-      subtotalPaise: totalAmtPaise,
-      cgstTotalPaise: 0,
-      sgstTotalPaise: 0,
-      igstTotalPaise: 0,
-      roundOffPaise: 0,
-      totalAmountPaise: totalAmtPaise,
-      isInterState: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    });
-  }
-  logs.push(`Parsed ${newVouchers.length} vouchers from Tally XML.`);
+  const newVouchers: Voucher[] = bundle.vouchers.map((v) => ({
+    id: generateId('vch_imported'),
+    companyId,
+    voucherNumber: v.voucherNumber,
+    voucherType: v.voucherType as any,
+    date: v.date,
+    referenceNo: v.referenceNo,
+    partyName: v.partyLedgerName,
+    narration: v.narration,
+    isCancelled: v.isCancelled,
+    entries: v.entries.map((e) => ({
+      id: generateId('ve'),
+      ledgerId: `imported_${e.ledgerName.replace(/\s+/g, '_')}`,
+      ledgerName: e.ledgerName,
+      type: e.type,
+      amountPaise: e.amountPaise
+    })),
+    subtotalPaise: v.totalAmountPaise,
+    cgstTotalPaise: 0,
+    sgstTotalPaise: 0,
+    igstTotalPaise: 0,
+    roundOffPaise: 0,
+    totalAmountPaise: v.totalAmountPaise,
+    isInterState: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  }));
 
   return {
     importedLedgersCount: newLedgers.length,
     importedVouchersCount: newVouchers.length,
     newLedgers,
     newVouchers,
-    log: logs
+    log: bundle.logs
   };
 }
 
 /**
  * Exports Day Book / Vouchers to CSV for Excel & CAs
  */
-export function exportToCsv(filename: string, headers: string[], rows: (string | number)[][]): void {
+export function exportToCsv(
+  filename: string,
+  headers: string[],
+  rows: (string | number)[][],
+  extras?: { columnTypes?: ExportCellType[]; rowKinds?: XlsxRowKind[] }
+): void {
+  if (consumeStudioCapture(filename, headers, rows, extras)) {
+    return;
+  }
   const csvContent = [
     headers.join(','),
-    ...rows.map(row => 
-      row.map(val => {
-        const str = String(val ?? '');
-        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-          return `"${str.replace(/"/g, '""')}"`;
-        }
-        return str;
-      }).join(',')
+    ...rows.map((row) =>
+      row
+        .map((val) => {
+          const str = String(val ?? '');
+          if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+            return `"${str.replace(/"/g, '""')}"`;
+          }
+          return str;
+        })
+        .join(',')
     )
   ].join('\r\n');
 
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  void saveTextFileWithPicker({
+    suggestedFileName: filename,
+    content: '\uFEFF' + csvContent,
+    category: 'reports',
+    mimeType: 'text/csv;charset=utf-8;',
+    title: 'Save CSV Report',
+    filters: [{ name: 'CSV Files (*.csv)', extensions: ['csv'] }]
+  });
 }

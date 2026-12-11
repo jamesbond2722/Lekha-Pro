@@ -133,15 +133,16 @@ export function generateAgeingData(
   asOnDate?: string
 ): any[] {
   const targetDate = asOnDate || new Date().toISOString().slice(0, 10);
-  const targetGroupPattern = type === 'receivables' ? '%Debtor%' : '%Creditor%';
+  const targetGroupPattern = type === 'receivables' ? '%debtor%' : '%creditor%';
+  const altGroupPattern = type === 'receivables' ? '%receivable%' : '%payable%';
 
-  // Find all ledgers in matching group
+  // Find only customer/supplier party ledgers (never Cash/Bank/Fixed Assets)
   const ledgers = db.prepare(`
     SELECT l.id, l.name, l.opening_balance_paise, l.opening_balance_type
     FROM ledgers l
     JOIN account_groups g ON l.group_id = g.id
-    WHERE g.name LIKE ? OR g.nature = ?
-  `).all(targetGroupPattern, type === 'receivables' ? 'Assets' : 'Liabilities') as any[];
+    WHERE LOWER(g.name) LIKE ? OR LOWER(g.name) LIKE ?
+  `).all(targetGroupPattern, altGroupPattern) as any[];
 
   const results: any[] = [];
 

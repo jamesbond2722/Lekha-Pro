@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ModalShell } from '../common/ModalShell';
 
 interface SaveViewModalProps {
   isOpen: boolean;
@@ -9,41 +10,50 @@ interface SaveViewModalProps {
 export const SaveViewModal: React.FC<SaveViewModalProps> = ({ isOpen, onClose, onSave }) => {
   const [viewNameInput, setViewNameInput] = useState('');
 
-  if (!isOpen) return null;
+  const handleConfirm = () => {
+    if (viewNameInput.trim()) {
+      onSave(viewNameInput.trim());
+      onClose();
+      setViewNameInput('');
+    }
+  };
 
   return (
-    <div data-modal-root="true" className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-      <div className="bg-[#0F2744] border border-[#1E3A5F] p-4 rounded-lg w-80 space-y-3 shadow-2xl">
-        <h3 className="text-sm font-semibold text-slate-100">Save Current View</h3>
+    <ModalShell
+      isOpen={isOpen}
+      onDismiss={onClose}
+      onConfirm={handleConfirm}
+      ariaLabel="Save Current View"
+      maxWidthClass="max-w-xs"
+      panelClassName="bg-app rounded-lg"
+    >
+      <div className="p-4 space-y-3">
+        <h3 className="text-sm font-semibold text-fg">Save Current View</h3>
         <input
           type="text"
           value={viewNameInput}
           onChange={(e) => setViewNameInput(e.target.value)}
           placeholder="View name (e.g. Sales > 50k)"
-          className="w-full px-3 py-1.5 bg-[#112240] border border-[#1E3A5F] rounded text-xs text-slate-100 focus:outline-none focus:border-amber-400"
+          className="w-full px-3 py-1.5 bg-surface border border-line rounded text-xs text-fg focus:outline-none focus:border-accent"
           autoFocus
         />
         <div className="flex justify-end gap-2 pt-2">
           <button
+            type="button"
             onClick={onClose}
-            className="px-3 py-1 text-xs bg-slate-700 hover:bg-slate-600 rounded text-slate-200"
+            className="px-3 py-1 text-xs bg-surface hover:bg-app rounded text-fg"
           >
             Cancel
           </button>
           <button
-            onClick={() => {
-              if (viewNameInput.trim()) {
-                onSave(viewNameInput.trim());
-                onClose();
-                setViewNameInput('');
-              }
-            }}
-            className="px-3 py-1 text-xs bg-amber-500 hover:bg-amber-400 font-semibold text-slate-950 rounded"
+            type="button"
+            onClick={handleConfirm}
+            className="px-3 py-1 text-xs bg-accent hover:bg-accent font-semibold text-accent-fg rounded"
           >
             Save
           </button>
         </div>
       </div>
-    </div>
+    </ModalShell>
   );
 };

@@ -90,7 +90,8 @@ export function getFefoBatches(
       SUM(CASE WHEN bm.movement_type = 'IN' THEN bm.qty_milli ELSE -bm.qty_milli END) AS current_qty_milli
     FROM batches b
     JOIN batch_movements bm ON b.id = bm.batch_id
-    WHERE b.item_id = ? AND bm.date <= ?
+    LEFT JOIN vouchers v ON v.id = bm.voucher_id
+    WHERE b.item_id = ? AND bm.date <= ? AND (v.id IS NULL OR (v.is_cancelled = 0 AND v.is_optional = 0))
   `;
   const params: any[] = [input.itemId, input.asOfDate];
 
@@ -152,7 +153,8 @@ export function getBatchStockReport(
       SUM(CASE WHEN bm.movement_type = 'IN' THEN bm.qty_milli ELSE -bm.qty_milli END) AS current_qty_milli
     FROM batches b
     JOIN batch_movements bm ON b.id = bm.batch_id
-    WHERE bm.date <= ?
+    LEFT JOIN vouchers v ON v.id = bm.voucher_id
+    WHERE bm.date <= ? AND (v.id IS NULL OR (v.is_cancelled = 0 AND v.is_optional = 0))
   `;
   const params: any[] = [asOfDate];
 

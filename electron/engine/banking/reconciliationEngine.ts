@@ -189,3 +189,75 @@ export function computeBrsStatement(
     unreconciledEntries: unreconciledList
   };
 }
+
+export interface BrsLedgerRow {
+  entryId: string;
+  voucherId: string;
+  voucherNo: string;
+  voucherType: string;
+  date: string;
+  partyName: string;
+  debitPaise: number;
+  creditPaise: number;
+  bankClearingDate: string | null;
+  statementRef: string | null;
+  chequeNo: string | null;
+}
+
+export function getBrsLedgerRows(
+  db: SqliteDatabase,
+  input: { bankLedgerId: string; fromDate?: string; toDate?: string }
+): BrsLedgerRow[] {
+  let sql = `
+    SELECT
+      ve.id AS entry_id,
+      v.id AS voucher_id,
+      v.voucher_number,
+      v.voucher_type,
+      v.date,
+      ve.type,
+      ve.amount_paise,
+      br.bank_date,
+      br.statement_ref,
+      cq.cheque_no,
+      COALESCE(pl.name, (
+        SELECT l2.name FROM voucher_entries ve2
+        JOIN ledgers l2 ON l2.id = ve2.ledger_id
+        WHERE ve2.voucher_id = v.id AND ve2.ledger_id != ?
+        LIMIT 1
+      ), 'Bank Transaction') AS party_name
+    FROM voucher_entries ve
+    JOIN vouchers v ON ve.voucher_id = v.id
+    LEFT JOIN bank_recon br ON br.voucher_entry_id = ve.id
+    LEFT JOIN cheque_register cq ON cq.voucher_entry_id = ve.id OR cq.voucher_id = v.id
+    LEFT JOIN ledgers pl ON pl.id = v.party_ledger_id
+    WHERE ve.ledger_id = ?
+      AND v.is_cancelled = 0
+      AND v.is_optional = 0
+  `;
+  const params: any[] = [input.bankLedgerId, input.bankLedgerId];
+  if (input.fromDate) {
+    sql += ' AND v.date >= ?';
+    params.push(input.fromDate);
+  }
+  if (input.toDate) {
+    sql += ' AND v.date <= ?';
+    params.push(input.toDate);
+  }
+  sql += ' ORDER BY v.date DESC, ve.entry_index ASC';
+
+  const rows = db.prepare(sql).all(...params) as any[];
+  return rows.map((r) => ({
+    entryId: r.entry_id,
+    voucherId: r.voucher_id,
+    voucherNo: r.voucher_number,
+    voucherType: r.voucher_type,
+    date: r.date,
+    partyName: r.party_name,
+    debitPaise: r.type === 'Dr' ? r.amount_paise : 0,
+    creditPaise: r.type === 'Cr' ? r.amount_paise : 0,
+    bankClearingDate: r.bank_date || null,
+    statementRef: r.statement_ref || null,
+    chequeNo: r.cheque_no || null
+  }));
+}

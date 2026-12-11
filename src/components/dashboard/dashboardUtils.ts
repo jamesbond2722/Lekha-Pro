@@ -1,5 +1,5 @@
 import { Ledger, StockItem, Voucher } from '../../types';
-import { calculateAllLedgerBalances } from '../../services/accounting';
+import { calculateAllLedgerBalances, type LedgerBalance } from '../../services/accounting';
 
 export type DashboardPeriod = 'month' | 'quarter' | 'fy' | 'all';
 
@@ -107,6 +107,7 @@ export interface PartyOutstanding {
 
 export interface DashboardMetrics {
   totalLiquidPaise: number;
+  ledgerBalances: Record<string, LedgerBalance>;
   receivablesPaise: number;
   payablesPaise: number;
   oldestOverdueHint: string;
@@ -225,6 +226,7 @@ export function calculateDashboardMetrics(
 
   return {
     totalLiquidPaise,
+    ledgerBalances: balances,
     receivablesPaise,
     payablesPaise,
     oldestOverdueHint,

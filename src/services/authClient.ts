@@ -20,6 +20,14 @@ export interface AuthStatusData {
   mustChangePassword: boolean;
 }
 
+export interface LoginProfile {
+  id: string;
+  username: string;
+  displayName: string;
+  role: UserRole;
+  lastLoginAt: string | null;
+}
+
 export interface UserAccount {
   id: string;
   username: string;
@@ -42,6 +50,7 @@ interface AuthBridge {
   skipSetup: () => Promise<any>;
   login: (input: any) => Promise<any>;
   lock: () => Promise<any>;
+  listLoginProfiles?: () => Promise<any>;
   listUsers: () => Promise<any>;
   addUser: (input: any) => Promise<any>;
   resetPassword: (input: any) => Promise<any>;
@@ -78,11 +87,17 @@ export const authClient = {
       b.setupOwner(input)
     ),
   skipSetup: () => call<AuthStatusData>('Skipping the password', (b) => b.skipSetup()),
-  login: (username: string, password: string) =>
+  login: (username: string, password: string, companyFilePath?: string) =>
     call<{ user: AuthUser; mustChangePassword: boolean }>('Signing in', (b) =>
-      b.login({ username, password })
+      b.login({ username, password, companyFilePath })
     ),
   lock: () => call<AuthStatusData>('Locking', (b) => b.lock()),
+  listLoginProfiles: async (): Promise<LoginProfile[]> => {
+    const b = typeof window !== 'undefined' ? (window as any).lekhaAuth : null;
+    if (!b?.listLoginProfiles) return [];
+    const res = await b.listLoginProfiles();
+    return res?.success && Array.isArray(res.data) ? res.data : [];
+  },
   listUsers: () => call<UserAccount[]>('Reading the user list', (b) => b.listUsers()),
   addUser: (input: { fullName: string; username: string; role: UserRole; password: string }) =>
     call<UserAccount>('Adding the user', (b) => b.addUser(input)),

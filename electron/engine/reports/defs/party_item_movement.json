@@ -1,0 +1,26 @@
+{
+  "id": "party_item_movement",
+  "title": "Party & Item Movement Analysis",
+  "category": "inventory",
+  "source": "movement_analysis",
+  "params": ["scope", "targetId", "fromDate", "toDate"],
+  "columns": [
+    { "key": "name", "label": "Stock Item", "type": "text", "align": "left", "width": 230 },
+    { "key": "unitSymbol", "label": "Unit", "type": "text", "align": "center", "width": 70 },
+    { "key": "inwardQtyMilli", "label": "Inward Qty", "type": "qty", "align": "right", "width": 100 },
+    { "key": "inwardEffectiveRatePaise", "label": "Inward Eff. Rate (₹)", "type": "money", "align": "right", "width": 120 },
+    { "key": "inwardValuePaise", "label": "Inward Value (₹)", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "outwardQtyMilli", "label": "Outward Qty", "type": "qty", "align": "right", "width": 100 },
+    { "key": "outwardEffectiveRatePaise", "label": "Outward Eff. Rate (₹)", "type": "money", "align": "right", "width": 120 },
+    { "key": "outwardValuePaise", "label": "Outward Value (₹)", "type": "money", "align": "right", "width": 130, "total": true }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "name", "direction": "asc" },
+  "drilldown": {
+    "targetReport": "stock_item_movement",
+    "paramsMap": { "itemId": "id", "itemName": "name" }
+  },
+  "filters": ["dateRange", "search"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_inventory"
+}

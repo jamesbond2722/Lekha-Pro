@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Company, INDIAN_STATES } from '../../types';
 import { generateId } from '../../utils/formatters';
 import { Check } from 'lucide-react';
+import { CompanySecurityBox } from './CompanySecurityBox';
+import { appAlert } from '../../utils/appDialog';
 
 interface CompanyFormProps {
   initialCompany: Company | null;
@@ -52,7 +54,7 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      alert('Company Name is required');
+      await appAlert('Company Name is required', 'Validation Error');
       return;
     }
 
@@ -82,7 +84,7 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-xs font-bold uppercase text-amber-300 font-mono mb-1">
+        <label className="block text-xs font-bold uppercase text-accent font-mono mb-1">
           Company Legal Name *
         </label>
         <input
@@ -91,13 +93,13 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Apex Infotech Solutions Pvt Ltd"
-          className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-2 text-sm text-white focus:outline-none"
+          className="w-full bg-app border border-line focus:border-accent rounded px-3 py-2 text-sm text-fg focus:outline-none"
         />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-fg-muted mb-1">
             Trade Name / Brand
           </label>
           <input
@@ -105,12 +107,12 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
             value={tradeName}
             onChange={(e) => setTradeName(e.target.value)}
             placeholder="e.g. Apex Store"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-xs text-white focus:outline-none"
+            className="w-full bg-app border border-line rounded px-3 py-1.5 text-xs text-fg focus:outline-none"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-fg-muted mb-1">
             Company GSTIN
           </label>
           <input
@@ -119,20 +121,20 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
             value={gstin}
             onChange={(e) => handleGstinChange(e.target.value)}
             placeholder="27AABCA1234F1Z5"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-xs font-mono text-white focus:outline-none uppercase"
+            className="w-full bg-app border border-line rounded px-3 py-1.5 text-xs font-mono text-fg focus:outline-none uppercase"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-fg-muted mb-1">
             Home State
           </label>
           <select
             value={state}
             onChange={(e) => handleStateChange(e.target.value)}
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-xs text-white focus:outline-none"
+            className="w-full bg-app border border-line rounded px-3 py-1.5 text-xs text-fg focus:outline-none"
           >
             {INDIAN_STATES.map((s) => (
               <option key={s.code} value={s.name}>
@@ -143,7 +145,7 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-fg-muted mb-1">
             Phone Number
           </label>
           <input
@@ -151,13 +153,13 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+91 98765 43210"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-xs text-white focus:outline-none"
+            className="w-full bg-app border border-line rounded px-3 py-1.5 text-xs text-fg focus:outline-none"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-slate-300 mb-1">
+        <label className="block text-xs font-semibold text-fg-muted mb-1">
           Registered Address
         </label>
         <textarea
@@ -165,12 +167,12 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           placeholder="Building, Street, Area, City, Pin"
-          className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-xs text-white focus:outline-none"
+          className="w-full bg-app border border-line rounded px-3 py-1.5 text-xs text-fg focus:outline-none"
         />
       </div>
 
-      <div className="border-t border-[#1C3E60] pt-3">
-        <span className="text-xs font-mono font-bold text-amber-300 uppercase block mb-2">
+      <div className="border-t border-line pt-3">
+        <span className="text-xs font-mono font-bold text-accent uppercase block mb-2">
           Bank Account for Invoice Print
         </span>
         <div className="grid grid-cols-3 gap-2">
@@ -179,36 +181,38 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
             placeholder="Bank Name"
             value={bankName}
             onChange={(e) => setBankName(e.target.value)}
-            className="bg-[#0B1A2C] border border-[#2C4F76] rounded px-2 py-1.5 text-xs text-white focus:outline-none"
+            className="bg-app border border-line rounded px-2 py-1.5 text-xs text-fg focus:outline-none"
           />
           <input
             type="text"
             placeholder="Account No."
             value={bankAccount}
             onChange={(e) => setBankAccount(e.target.value)}
-            className="bg-[#0B1A2C] border border-[#2C4F76] rounded px-2 py-1.5 text-xs font-mono text-white focus:outline-none"
+            className="bg-app border border-line rounded px-2 py-1.5 text-xs font-mono text-fg focus:outline-none"
           />
           <input
             type="text"
             placeholder="IFSC Code"
             value={bankIfsc}
             onChange={(e) => setBankIfsc(e.target.value)}
-            className="bg-[#0B1A2C] border border-[#2C4F76] rounded px-2 py-1.5 text-xs font-mono text-white focus:outline-none uppercase"
+            className="bg-app border border-line rounded px-2 py-1.5 text-xs font-mono text-fg focus:outline-none uppercase"
           />
         </div>
       </div>
 
-      <div className="flex justify-end space-x-2 pt-3 border-t border-[#1C3E60]">
+      {!isCreatingNew && <CompanySecurityBox filePath={initialCompany?.filePath} />}
+
+      <div className="flex justify-end space-x-2 pt-3 border-t border-line">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+          className="px-4 py-2 rounded bg-surface hover:bg-surface text-fg-muted text-xs font-semibold"
         >
           Cancel
         </button>
         <button
           type="submit"
-          className="px-5 py-2 rounded bg-[#107C41] hover:bg-[#149950] text-white text-xs font-bold flex items-center space-x-1.5 shadow-md"
+          className="px-5 py-2 rounded bg-surface hover:bg-surface text-fg text-xs font-bold flex items-center space-x-1.5 shadow-md"
         >
           <Check className="w-3.5 h-3.5" />
           <span>Save Company Profile</span>

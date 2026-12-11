@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.1",
+  "name": "Bank Statement CSV Draft Mapper",
+  "version": "1.0.0",
+  "author": "LekhaPro Library",
+  "description": "Maps standard Date/Narration/Amount CSV columns into Receipt/Payment drafts.",
+  "whatItDoes": "Maps bank statement columns to draft voucher fields for manual review (never auto-posts).",
+  "dataItReads": "Uploaded CSV file columns only",
+  "capability": "import_mapper",
+  "payload": {
+    "capability": "import_mapper",
+    "targetVoucherType": "Receipt",
+    "columnMap": {
+      "date": "Transaction Date",
+      "narration": "Description",
+      "amount": "Credit Amount",
+      "referenceNo": "Ref No"
+    }
+  }
+}

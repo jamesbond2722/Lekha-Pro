@@ -26,10 +26,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run Vitest tests
-        run: npm run test
+      - name: Run Full Quality Gate (Typecheck, Lint, Tests, Colors, Wording)
+        run: npm run check
 
-      - name: Build frontend
+      - name: Verify Entity Readiness & Smoke Boot
+        run: npm run readiness && npm run smoke
+
+      - name: Build frontend & Electron
         run: npm run build
 
       - name: Build Windows Installer (electron-builder)

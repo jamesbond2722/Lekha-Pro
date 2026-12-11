@@ -116,3 +116,27 @@ export function calculateTaxInclusiveRate(
     taxPaise
   };
 }
+
+export function listPriceLevels(db: SqliteDatabase): Array<{ id: string; name: string }> {
+  return db.prepare('SELECT id, name FROM price_levels ORDER BY name ASC').all() as Array<{ id: string; name: string }>;
+}
+
+export function listPriceListItems(
+  db: SqliteDatabase,
+  levelId?: string
+): Array<PriceListItem & { itemName: string; levelName: string }> {
+  const sql = `
+    SELECT
+      pli.id, pli.level_id AS levelId, pli.item_id AS itemId,
+      pli.from_qty_milli AS fromQtyMilli, pli.rate_paise AS ratePaise,
+      pli.effective_from AS effectiveFrom, pli.discount_bp AS discountBp,
+      si.name AS itemName, pl.name AS levelName
+    FROM price_list_items pli
+    JOIN stock_items si ON pli.item_id = si.id
+    JOIN price_levels pl ON pli.level_id = pl.id
+    ${levelId ? 'WHERE pli.level_id = ?' : ''}
+    ORDER BY pl.name ASC, si.name ASC, pli.from_qty_milli ASC
+  `;
+  const stmt = db.prepare(sql);
+  return (levelId ? stmt.all(levelId) : stmt.all()) as Array<PriceListItem & { itemName: string; levelName: string }>;
+}

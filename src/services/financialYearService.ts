@@ -54,6 +54,42 @@ export async function fetchFinancialYears(): Promise<FinancialYear[]> {
   return [];
 }
 
+export async function syncFinancialYears(): Promise<FinancialYear[]> {
+  const db = getDbBridge();
+  if (db) {
+    try {
+      const res = await db.query('fy:sync');
+      return res || [];
+    } catch (err) {
+      console.error('Failed to sync financial years:', err);
+      return await fetchFinancialYears();
+    }
+  }
+  return [];
+}
+
+export async function splitCompanyBooks(params: {
+  splitDate: string;
+  capitalLedgerId?: string;
+}): Promise<{
+  archiveFilePath: string;
+  activeFilePath: string;
+  prunedFromActiveCount: number;
+  prunedFromArchiveCount: number;
+  carriedNetProfitPaise: number;
+  stockItemsUpdated: number;
+}> {
+  const db = getDbBridge();
+  if (!db?.splitCompany) {
+    throw new Error('Split company requires the LekhaPro desktop runtime.');
+  }
+  const res = await db.splitCompany(params);
+  if (!res?.success) {
+    throw new Error(res?.error || 'Could not split company data.');
+  }
+  return res.data;
+}
+
 export async function fetchActiveFinancialYear(): Promise<FinancialYear | null> {
   const db = getDbBridge();
   if (db) {

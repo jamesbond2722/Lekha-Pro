@@ -67,7 +67,20 @@ export function saveTdsSection(
   });
 }
 
-export function getTdsSection(db: SqliteDatabase, sectionCode: string): TdsSectionRecord | null {
+export function getTdsSection(db: SqliteDatabase, sectionCode: string, onDate?: string): TdsSectionRecord | null {
+  if (onDate) {
+    const dateStr = onDate.slice(0, 10);
+    const datedRow = db
+      .prepare(
+        `SELECT * FROM tds_sections
+         WHERE section_code = ?
+           AND (effective_from IS NULL OR effective_from <= ?)
+           AND (effective_to IS NULL OR effective_to >= ?)
+         ORDER BY effective_from DESC LIMIT 1`
+      )
+      .get(sectionCode.trim(), dateStr, dateStr) as TdsSectionRecord | undefined;
+    if (datedRow) return datedRow;
+  }
   const row = db.prepare('SELECT * FROM tds_sections WHERE section_code = ?').get(sectionCode.trim()) as TdsSectionRecord | undefined;
   return row || null;
 }

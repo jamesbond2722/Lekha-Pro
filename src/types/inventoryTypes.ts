@@ -22,6 +22,7 @@ export interface StockCategory {
 export interface Godown {
   id: string;
   name: string;
+  localName?: string;
   location?: string | null;
   isDefault: boolean;
   createdAt?: string;
@@ -38,6 +39,7 @@ export interface ItemGodownBalance {
 export interface StockGroup {
   id: string;
   name: string;
+  localName?: string;
   parentGroupId?: string | null;
   parentGroupName?: string | null;
   createdAt?: string;
@@ -47,6 +49,7 @@ export interface StockItem {
   id: string;
   companyId: string;
   name: string;
+  localName?: string;
   alias?: string;
   stockGroupId?: string | null;
   stockGroupName?: string | null;
@@ -65,6 +68,19 @@ export interface StockItem {
   currentQtyMilli?: number;
   standardSellingPricePaise: number;
   standardPurchasePricePaise: number;
+  mrpPaise?: number;
   minStockLevel?: number;
   minStockLevelMilli?: number;
+  reorderLevelMilli?: number;
+  reorderQtyMilli?: number;
+  minOrderQtyMilli?: number;
+  valuationMethod?: string;
+  alternateUnitId?: string | null;
+  alternateUnitSymbol?: string | null;
+  alternateUnitConversionFactor?: number | null;
+  trackBatches?: boolean;
+  trackSerials?: boolean;
+  trackExpiry?: boolean;
+  defaultGodownId?: string | null;
+  barcode?: string | null;
 }

@@ -1,4 +1,9 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
+import { SearchableSelectMenu, computeSelectMenuStyle } from './SearchableSelectMenu';
+import { createSearchableSelectKeyHandler } from './useSearchableSelectKeys';
+import { filterAndRankByQuery } from '../../utils/universalSearch';
 
 export interface SearchableOption {
   id: string;
@@ -13,58 +18,69 @@ export interface SearchableSelectProps {
   value: string;
   options: SearchableOption[];
   onChange: (id: string) => void;
-  onEnter?: () => void;
+  onEnter?: (selectedId?: string) => void;
+  onTab?: () => void;
   onEsc?: () => void;
+  onBackspace?: () => void;
+  onArrowUpWhenClosed?: () => void;
   onAltC?: () => void;
+  onAlter?: (id: string) => void;
   onShowAll?: () => void;
   placeholder?: string;
+  ariaLabel?: string;
+  id?: string;
   className?: string;
   disabled?: boolean;
   gridRow?: number;
   gridCol?: number;
   gridId?: string;
   autoFocus?: boolean;
+  openOnFocus?: boolean;
+  /** When false, opening with empty value leaves highlight at -1 so Enter exits cleanly. */
+  autoHighlightFirst?: boolean;
 }
 
 export const SearchableSelect: React.FC<SearchableSelectProps> = ({
-  value,
-  options,
-  onChange,
-  onEnter,
-  onEsc,
-  onAltC,
-  onShowAll,
-  placeholder = 'Select option...',
-  className = '',
-  disabled = false,
-  gridRow,
-  gridCol,
-  gridId,
-  autoFocus = false
+  value, options, onChange, onEnter, onTab, onEsc, onBackspace, onArrowUpWhenClosed, onAltC, onAlter, onShowAll,
+  placeholder = 'Select option...', ariaLabel, id, className = '', disabled = false,
+  gridRow, gridCol, gridId, autoFocus = false, openOnFocus = true, autoHighlightFirst = true
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(0);
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  const updateMenuPosition = useCallback(() => {
+    const style = computeSelectMenuStyle(inputRef.current);
+    if (style.position) setMenuStyle(style);
+  }, []);
 
   const selectedOption = useMemo(
     () => options.find((opt) => opt.id === value),
     [options, value]
   );
 
-  const filteredOptions = useMemo(() => {
-    if (!query.trim()) return options;
-    const q = query.toLowerCase();
-    return options.filter(
-      (opt) =>
-        opt.label.toLowerCase().includes(q) ||
-        (opt.subLabel && opt.subLabel.toLowerCase().includes(q)) ||
-        (opt.searchText && opt.searchText.toLowerCase().includes(q))
-    );
-  }, [options, query]);
+  const filteredOptions = useMemo(
+    () =>
+      filterAndRankByQuery(
+        options,
+        query,
+        (opt) => opt.label,
+        (opt) => [opt.subLabel, opt.badge, opt.searchText]
+      ),
+    [options, query]
+  );
+
+  const openMenuWithValue = useCallback(() => {
+    const curIdx = value ? options.findIndex((o) => o.id === value) : -1;
+    setIsOpen(true);
+    setQuery('');
+    setHighlightedIndex(curIdx >= 0 ? curIdx : (autoHighlightFirst ? 0 : -1));
+  }, [options, value, autoHighlightFirst]);
 
   useEffect(() => {
     if (highlightedIndex >= filteredOptions.length) {
@@ -81,101 +97,84 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     }
   }, [highlightedIndex, isOpen]);
 
-  // Click outside listener
+  // Sync floating position and close on outside click
   useEffect(() => {
+    if (!isOpen) return;
+    updateMenuPosition();
     const handleOutsideClick = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current && !containerRef.current.contains(target) &&
+        (!listRef.current || !listRef.current.contains(target))
+      ) {
         setIsOpen(false);
       }
     };
+    window.addEventListener('resize', updateMenuPosition);
+    window.addEventListener('scroll', updateMenuPosition, true);
     document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, []);
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition);
+      window.removeEventListener('scroll', updateMenuPosition, true);
+      document.removeEventListener('mousedown', handleOutsideClick);
+    };
+  }, [isOpen, updateMenuPosition]);
 
-  const selectOption = (opt: SearchableOption) => {
-    onChange(opt.id);
+  const selectOption = (opt: SearchableOption, triggerEnter = true) => {
     setQuery('');
     setIsOpen(false);
-    onEnter?.();
+    if (opt.id !== value) {
+      onChange(opt.id);
+    }
+    if (triggerEnter) onEnter?.(opt.id);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    // Alt + C: Inline Master Creation
-    if (e.altKey && (e.key === 'c' || e.key === 'C')) {
-      e.preventDefault();
-      e.stopPropagation();
-      setIsOpen(false);
-      onAltC?.();
-      return;
-    }
+  const handleKeyDown = createSearchableSelectKeyHandler({
+    isOpen,
+    setIsOpen,
+    query,
+    value,
+    filteredOptions,
+    highlightedIndex,
+    setHighlightedIndex,
+    openMenuWithValue,
+    selectOption,
+    onEnter,
+    onTab,
+    onEsc,
+    onBackspace,
+    onArrowUpWhenClosed,
+    onAltC,
+    onAlter,
+    onShowAll
+  });
 
-    // Alt + F: show every ledger once, for the rare entry the rules hide.
-    if (e.altKey && (e.key === 'f' || e.key === 'F') && onShowAll) {
-      e.preventDefault();
-      e.stopPropagation();
-      setIsOpen(false);
-      onShowAll();
-      return;
-    }
-
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      if (isOpen) {
-        setIsOpen(false);
-      } else {
-        onEsc?.();
-      }
-      return;
-    }
-
-    if (!isOpen) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') {
-        e.preventDefault();
-        setIsOpen(true);
-        setHighlightedIndex(0);
-        return;
-      }
-      return;
-    }
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setHighlightedIndex((prev) => Math.min(prev + 1, filteredOptions.length - 1));
-      return;
-    }
-
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setHighlightedIndex((prev) => Math.max(prev - 1, 0));
-      return;
-    }
-
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      e.stopPropagation();
-      if (filteredOptions.length > 0 && filteredOptions[highlightedIndex]) {
-        selectOption(filteredOptions[highlightedIndex]);
-      } else {
-        setIsOpen(false);
-        onEnter?.();
-      }
-      return;
-    }
-
-    if (e.key === 'Tab') {
-      if (isOpen && filteredOptions.length > 0 && filteredOptions[highlightedIndex]) {
-        selectOption(filteredOptions[highlightedIndex]);
-      }
-      setIsOpen(false);
-    }
-  };
+  const dropdown = isOpen && !disabled ? (
+    <SearchableSelectMenu
+      listRef={listRef}
+      menuStyle={menuStyle}
+      filteredOptions={filteredOptions}
+      highlightedIndex={highlightedIndex}
+      setHighlightedIndex={setHighlightedIndex}
+      query={query}
+      onSelect={(opt) => selectOption(opt, false)}
+      onAltC={onAltC}
+      onAlter={onAlter}
+      onShowAll={onShowAll}
+      onCloseMenu={() => setIsOpen(false)}
+    />
+  ) : null;
 
   return (
     <div ref={containerRef} className="relative w-full">
       <input
         ref={inputRef}
+        id={id}
         type="text"
+        role="combobox"
+        aria-expanded={isOpen}
+        aria-autocomplete="list"
+        aria-label={ariaLabel || placeholder}
         disabled={disabled}
         autoFocus={autoFocus}
         data-grid-id={gridId}
@@ -183,74 +182,51 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         data-grid-col={gridCol}
         placeholder={selectedOption ? selectedOption.label : placeholder}
         value={isOpen ? query : selectedOption ? selectedOption.label : ''}
+        onClick={() => {
+          if (!isOpen && !disabled) openMenuWithValue();
+        }}
         onChange={(e) => {
           setQuery(e.target.value);
           if (!isOpen) setIsOpen(true);
           setHighlightedIndex(0);
         }}
         onFocus={() => {
-          setIsOpen(true);
+          if (!isOpen && (openOnFocus || !value)) openMenuWithValue();
+        }}
+        onBlur={(e) => {
+          const related = e.relatedTarget as Node | null;
+          if (
+            related &&
+            ((containerRef.current && containerRef.current.contains(related)) ||
+             (listRef.current && listRef.current.contains(related)))
+          ) {
+            return;
+          }
+          setIsOpen(false);
           setQuery('');
         }}
         onKeyDown={handleKeyDown}
-        className={`w-full bg-[#0A1828] border border-[#2C4F76] rounded px-2 py-1 text-xs text-white focus:outline-none focus:ring-1 focus:ring-amber-400 font-medium ${className}`}
+        className={`w-full bg-app border border-line rounded px-2 py-1 pr-6 text-xs text-fg focus:outline-none focus:ring-1 focus:ring-accent font-medium ${className}`}
       />
-
-      {isOpen && !disabled && (
-        <div
-          ref={listRef}
-          className="absolute z-50 left-0 right-0 top-full mt-1 max-h-56 overflow-y-auto bg-[#10243C] border border-[#F7B500] rounded shadow-2xl divide-y divide-[#1B3654] text-xs"
+      {(query || value) && !disabled && (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Clear search selection"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            if (query) setQuery('');
+            else if (value) onChange('');
+            setHighlightedIndex(0);
+            setIsOpen(true);
+            inputRef.current?.focus();
+          }}
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-fg-muted hover:text-fg rounded"
         >
-          {filteredOptions.length === 0 ? (
-            <div className="p-2 text-slate-400 italic text-xs flex justify-between items-center">
-              <span>No matches for &quot;{query}&quot;</span>
-              <button
-                type="button"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  onAltC?.();
-                }}
-                className="text-amber-400 underline font-mono text-xs"
-              >
-                + Alt+C Create
-              </button>
-            </div>
-          ) : (
-            filteredOptions.map((opt, idx) => {
-              const isHighlighted = idx === highlightedIndex;
-              return (
-                <div
-                  key={opt.id}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    selectOption(opt);
-                  }}
-                  onMouseEnter={() => setHighlightedIndex(idx)}
-                  className={`px-2.5 py-1.5 cursor-pointer flex items-center justify-between transition ${
-                    isHighlighted
-                      ? 'bg-[#1C436F] text-white font-bold'
-                      : 'hover:bg-[#16304E] text-slate-200'
-                  }`}
-                >
-                  <div className="flex items-center space-x-2 truncate">
-                    <span className="truncate">{opt.label}</span>
-                    {opt.subLabel && (
-                      <span className={`text-xs font-mono ${isHighlighted ? 'text-amber-300' : 'text-slate-400'}`}>
-                        ({opt.subLabel})
-                      </span>
-                    )}
-                  </div>
-                  {opt.badge && (
-                    <span className="text-xs bg-[#0F2236] px-1.5 py-0.5 rounded border border-[#23456C] font-mono text-sky-300 ml-2 shrink-0">
-                      {opt.badge}
-                    </span>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
+          <X className="w-3 h-3" />
+        </button>
       )}
+      {dropdown && typeof document !== 'undefined' ? createPortal(dropdown, document.body) : dropdown}
     </div>
   );
 };

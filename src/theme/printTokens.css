@@ -1,0 +1,94 @@
+/* High-contrast light ink palette and strict A4 Portrait multi-page rules for print & PDF. */
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  :root,
+  [data-theme],
+  html,
+  body,
+  #root {
+    --app-bg: #ffffff !important;
+    --surface: #ffffff !important;
+    --surface-alt: #f8fafc !important;
+    --surface-subtle: #f8fafc !important;
+    --surface-raised: #ffffff !important;
+    --fg: #0f172a !important;
+    --fg-secondary: #334155 !important;
+    --fg-muted: #475569 !important;
+    --line: #cbd5e1 !important;
+    --line-strong: #64748b !important;
+    --accent: #1d4ed8 !important;
+    --accent-soft: #eff6ff !important;
+    --on-accent: #ffffff !important;
+    --accent-fg: #ffffff !important;
+    --success: #0f7a3e !important;
+    --danger: #b42318 !important;
+    --warning: #8a5300 !important;
+    --info: #0369a1 !important;
+    --debit: #1d4ed8 !important;
+    --credit: #9a3412 !important;
+    --selection: #dbeafe !important;
+    --chart-1: #1d4ed8 !important;
+    --chart-2: #c2410c !important;
+    --chart-3: #0f766e !important;
+    --chart-4: #7c3aed !important;
+    --chart-5: #b45309 !important;
+    --chart-6: #475569 !important;
+    --pill-sales: #0f7a3e !important;
+    --pill-purchase: #1d4ed8 !important;
+    --pill-receipt: #0f766e !important;
+    --pill-payment: #9a3412 !important;
+    --pill-journal: #6d28d9 !important;
+    --pill-contra: #475569 !important;
+  }
+
+  html[lang]:not([lang='en']),
+  html[data-lang]:not([data-lang='en']) {
+    line-height: 1.65 !important;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-tformat-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .print-tformat-grid > * {
+    border-top-width: 0 !important;
+    border-left-width: 1px !important;
+  }
+
+  .print-tformat-grid > *:first-child {
+    border-left-width: 0 !important;
+  }
+
+  [data-invoice-template="modern_executive"] {
+    border-width: 1px !important;
+    border-color: #1e293b !important;
+  }
+
+  [data-invoice-template="compact_retail"] {
+    padding: 8px !important;
+    font-size: 13px !important;
+  }
+}

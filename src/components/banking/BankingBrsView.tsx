@@ -1,234 +1,235 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { BrsReconciliationTable, BrsRow } from './BrsReconciliationTable';
-import { ChequeRegisterSection, ChequeItem } from './ChequeRegisterSection';
-import { bankingService } from '../../services/bankingService';
-import { formatPaise } from '../../utils/formatters';
-import { Building2, Landmark, CheckSquare, Layers, FileSpreadsheet } from 'lucide-react';
+import { BrsReconciliationTable } from './BrsReconciliationTable';
+import { ChequeItem, ChequeRegisterSection } from './ChequeRegisterSection';
+import { PdcRegisterSection } from './PdcRegisterSection';
+import { BrsSummaryCards } from './BrsSummaryCards';
+import { CashDenominationSection } from './CashDenominationSection';
+import { ChequeBookModal, ChequePrintModal } from './ChequeBookAndPrintModals';
+import { ChequeBounceModal, PaymentAdviceModal } from './ChequeBounceAndAdviceModals';
+import { useBankingData } from './useBankingData';
+import { ArrowLeft, Calendar, CheckSquare, ChevronDown, Coins, Download, FileSpreadsheet, Landmark, Sparkles, Upload } from 'lucide-react';
+import { BankAutoRulesPanel } from './BankAutoRulesPanel';
+import { SearchableSelect } from '../common/SearchableSelect';
+import { handleHorizontalTabKeyDown } from '../../utils/tabKeyboardNav';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 export const BankingBrsView: React.FC = () => {
-  const { ledgers, vouchers } = useApp();
-  const bankLedgers = ledgers.filter(
-    (l) => l.isBankOrCash || l.groupId?.includes('bank') || l.name.toLowerCase().includes('bank')
-  );
-
-  const [selectedLedgerId, setSelectedLedgerId] = useState<string>(bankLedgers[0]?.id || '');
-  const [activeTab, setActiveTab] = useState<'brs' | 'cheques'>('brs');
-  const [loading, setLoading] = useState(false);
-  const [cheques, setCheques] = useState<ChequeItem[]>([]);
-  const [brsRows, setBrsRows] = useState<BrsRow[]>([]);
-
-  useEffect(() => {
-    if (!selectedLedgerId && bankLedgers.length > 0) {
-      setSelectedLedgerId(bankLedgers[0].id);
-    }
-  }, [bankLedgers, selectedLedgerId]);
-
-  // Compute BRS rows and book balance from vouchers
-  useEffect(() => {
-    if (!selectedLedgerId) return;
-
-    const rows: BrsRow[] = [];
-    vouchers.forEach((v) => {
-      v.entries.forEach((entry) => {
-        if (entry.ledgerId === selectedLedgerId) {
-          const isDr = entry.type === 'Dr';
-          const otherEntry = v.entries.find((e) => e.ledgerId !== selectedLedgerId);
-          rows.push({
-            entryId: entry.id,
-            voucherId: v.id,
-            voucherNo: v.voucherNumber,
-            voucherType: v.voucherType,
-            date: v.date,
-            partyName: otherEntry?.ledgerName || v.partyName || 'Bank Transaction',
-            debitPaise: isDr ? entry.amountPaise : 0,
-            creditPaise: !isDr ? entry.amountPaise : 0,
-            bankClearingDate: (entry as any).bankDate || null
-          });
-        }
-      });
-    });
-
-    setBrsRows(rows.sort((a, b) => b.date.localeCompare(a.date)));
-  }, [selectedLedgerId, vouchers]);
-
-  // Compute BRS sums
-  const selectedLedger = ledgers.find((l) => l.id === selectedLedgerId);
-  const openingPaise = selectedLedger?.openingBalancePaise || 0;
-  const isOpeningDr = selectedLedger?.openingBalanceType !== 'Cr';
-
-  let bookBalancePaise = isOpeningDr ? openingPaise : -openingPaise;
-  let unpresentedChequesPaise = 0; // Credit in bank book, not yet cleared in bank
-  let uncreditedDepositsPaise = 0; // Debit in bank book, not yet credited by bank
-
-  brsRows.forEach((r) => {
-    bookBalancePaise += (r.debitPaise - r.creditPaise);
-    if (!r.bankClearingDate) {
-      if (r.creditPaise > 0) unpresentedChequesPaise += r.creditPaise;
-      if (r.debitPaise > 0) uncreditedDepositsPaise += r.debitPaise;
-    }
-  });
-
-  // Balance per Bank Statement = Book Balance + Unpresented Cheques - Uncredited Deposits
-  const bankStatementBalancePaise = bookBalancePaise + unpresentedChequesPaise - uncreditedDepositsPaise;
-
-  const handleReconcile = async (entryId: string, bankDate: string) => {
-    try {
-      await bankingService.reconcileEntry({
-        voucherEntryId: entryId,
-        bankLedgerId: selectedLedgerId,
-        bankDate
-      });
-    } catch {
-      // IPC fallback update locally
-    }
-    setBrsRows((prev) =>
-      prev.map((r) => (r.entryId === entryId ? { ...r, bankClearingDate: bankDate } : r))
-    );
-  };
-
-  const handleIssueCheque = async (data: { chequeNo: string; payee: string; date: string; amountPaise: number }) => {
-    const newItem: ChequeItem = {
-      id: `chk_${Date.now()}`,
-      chequeNo: data.chequeNo,
-      bankName: selectedLedger?.name || 'Bank',
-      payee: data.payee,
-      date: data.date,
-      amountPaise: data.amountPaise,
-      status: 'ISSUED'
-    };
-    try {
-      await bankingService.issueCheque({
-        bankLedgerId: selectedLedgerId,
-        chequeNo: data.chequeNo,
-        date: data.date,
-        payee: data.payee,
-        amountPaise: data.amountPaise
-      });
-    } catch {
-      // local fallback
-    }
-    setCheques((prev) => [newItem, ...prev]);
-  };
-
-  const handleUpdateChequeStatus = async (id: string, status: 'CLEARED' | 'BOUNCED' | 'CANCELLED') => {
-    try {
-      const mapped = status.toLowerCase() as any;
-      await bankingService.updateChequeStatus({ chequeRegisterId: id, status: mapped });
-    } catch {
-      // fallback
-    }
-    setCheques((prev) => prev.map((c) => (c.id === id ? { ...c, status } : c)));
-  };
+  const { setActiveView } = useApp();
+  const { tr } = useTranslation();
+  const data = useBankingData();
+  const [activeTab, setActiveTab] = useState<'brs' | 'cheques' | 'pdc' | 'cash' | 'rules'>('brs');
+  const [showMoreActions, setShowMoreActions] = useState(false);
+  const [showNewBookModal, setShowNewBookModal] = useState(false);
+  const [printTarget, setPrintTarget] = useState<{ open: boolean; cheque: ChequeItem | null }>({ open: false, cheque: null });
+  const [bounceTarget, setBounceTarget] = useState<ChequeItem | null>(null);
 
   return (
-    <div className="h-full flex flex-col bg-[#0A192F] text-slate-100 overflow-y-auto p-4 space-y-4">
-      {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#102A45] p-3.5 rounded border border-[#234E70]">
+    <div className="h-full min-h-0 bg-app text-fg overflow-y-auto p-4 md:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface p-4 rounded-xl border border-line shadow-sm">
         <div className="flex items-center space-x-3">
-          <Landmark className="w-6 h-6 text-amber-400" />
-          <div>
-            <h1 className="text-base font-bold text-white font-mono uppercase tracking-wider">
-              Banking & Bank Reconciliation (BRS)
-            </h1>
-            <p className="text-xs text-slate-400">
-              Match company cash book with bank statement per ICAI Standards
-            </p>
-          </div>
-        </div>
-
-        {/* Bank Ledger Selector */}
-        <div className="flex items-center space-x-2">
-          <label className="text-xs font-semibold text-slate-300">Select Bank A/c:</label>
-          <select
-            value={selectedLedgerId}
-            onChange={(e) => setSelectedLedgerId(e.target.value)}
-            className="bg-[#0B1E32] border border-[#2A5580] text-amber-300 text-xs font-bold font-mono px-3 py-1.5 rounded focus:outline-none focus:ring-1 focus:ring-amber-400"
+          <button
+            type="button"
+            onClick={() => setActiveView('dashboard')}
+            className="p-1.5 rounded-lg bg-surface-subtle hover:bg-app hover:border-accent border border-line text-fg-secondary hover:text-fg transition"
+            title="Back to Home (Esc)"
           >
-            {bankLedgers.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <span className="p-2 rounded-xl bg-accent-soft text-accent shrink-0">
+            <Landmark className="w-5 h-5" />
+          </span>
+          <div>
+            <h1 className="text-base font-bold text-fg">{tr('Banking & Bank Reconciliation (BRS)')}</h1>
+            <p className="text-xs text-fg-muted">{tr('Reconcile statements, manage cheque books, print cheques & monitor cash limits')}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input ref={data.fileInputRef} type="file" accept=".csv,.txt" onChange={data.handleStatementCsv} className="hidden" />
+          <div className="min-w-[210px]">
+            <SearchableSelect
+              ariaLabel="Select Bank Ledger"
+              value={data.selectedLedgerId}
+              options={data.bankLedgers.map((l) => ({
+                id: l.id,
+                label: l.name,
+                searchText: l.name
+              }))}
+              onChange={(id) => data.setSelectedLedgerId(id)}
+              placeholder={tr('Select bank ledger...')}
+              className="font-semibold"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => data.fileInputRef.current?.click()}
+            className="px-3.5 py-1.5 rounded-lg bg-accent hover:opacity-95 text-accent-fg text-xs font-semibold flex items-center gap-1.5 transition shadow-sm"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>{tr('Import Statement CSV')}</span>
+          </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowMoreActions((v) => !v)}
+              className="px-3 py-1.5 rounded-lg bg-surface-subtle hover:bg-app border border-line hover:border-accent text-fg text-xs font-medium flex items-center gap-1.5 transition"
+            >
+              <span>{tr('More Bank Actions')}</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+            {showMoreActions && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full mt-1 w-56 bg-surface border border-line rounded-xl shadow-xl z-40 p-1.5 text-xs space-y-0.5"
+                onMouseLeave={() => setShowMoreActions(false)}
+              >
+                <div className="px-2 py-1 text-[11px] font-semibold text-fg-muted uppercase tracking-wider">
+                  {tr('Export Payment Batch CSV')}
+                </div>
+                {([
+                  ['STANDARD', 'Standard Payment CSV'],
+                  ['HDFC', 'HDFC Bank Payment CSV'],
+                  ['ICICI', 'ICICI Bank Payment CSV'],
+                  ['SBI', 'SBI Payment CSV']
+                ] as const).map(([fmt, label]) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => {
+                      setShowMoreActions(false);
+                      void data.handleExportVendorPaymentCsv(fmt);
+                    }}
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-app text-fg flex items-center gap-2 transition"
+                  >
+                    <Download className="w-3.5 h-3.5 text-success shrink-0" />
+                    <span>{tr(label)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* BRS Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-        <div className="bg-[#102A45] p-3 rounded border border-[#234E70]">
-          <div className="text-slate-400 font-mono">1. Balance as per Books</div>
-          <div className="text-base font-bold font-num text-white mt-1">
-            {formatPaise(Math.abs(bookBalancePaise))} {bookBalancePaise >= 0 ? 'Dr' : 'Cr'}
-          </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Company Ledger Balance</div>
+      {data.statusBanner && (
+        <div className="p-3 rounded-xl bg-[var(--success-soft)] border border-success/40 text-success text-xs font-medium">
+          {data.statusBanner}
         </div>
+      )}
 
-        <div className="bg-[#102A45] p-3 rounded border border-[#234E70]">
-          <div className="text-emerald-400 font-mono">+ Unpresented Cheques</div>
-          <div className="text-base font-bold font-num text-emerald-400 mt-1">
-            {formatPaise(unpresentedChequesPaise)}
-          </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Issued but not in bank</div>
-        </div>
+      <BrsSummaryCards
+        bookBalancePaise={data.bookBalancePaise}
+        unpresentedChequesPaise={data.unpresentedChequesPaise}
+        uncreditedDepositsPaise={data.uncreditedDepositsPaise}
+        bankStatementBalancePaise={data.bankStatementBalancePaise}
+      />
 
-        <div className="bg-[#102A45] p-3 rounded border border-[#234E70]">
-          <div className="text-rose-400 font-mono">- Uncredited Deposits</div>
-          <div className="text-base font-bold font-num text-rose-300 mt-1">
-            {formatPaise(uncreditedDepositsPaise)}
-          </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Deposited but not cleared</div>
-        </div>
-
-        <div className="bg-[#143A5E] p-3 rounded border border-amber-500/50 shadow">
-          <div className="text-amber-300 font-mono font-bold">4. Balance per Bank Statement</div>
-          <div className="text-base font-bold font-num text-amber-300 mt-1">
-            {formatPaise(Math.abs(bankStatementBalancePaise))} {bankStatementBalancePaise >= 0 ? 'Cr' : 'Dr'}
-          </div>
-          <div className="text-[11px] text-slate-300 mt-0.5">Reconciled Statement Total</div>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex space-x-2 border-b border-[#234E70] pb-1 text-xs">
-        <button
-          type="button"
-          onClick={() => setActiveTab('brs')}
-          className={`px-4 py-1.5 rounded font-bold font-mono transition flex items-center space-x-1.5 ${
-            activeTab === 'brs'
-              ? 'bg-amber-500 text-slate-950 shadow'
-              : 'text-slate-300 hover:bg-[#16385B]'
-          }`}
-        >
+      <div
+        onKeyDown={(e) =>
+          handleHorizontalTabKeyDown(e, ['brs', 'cheques', 'pdc', 'cash', 'rules'] as const, activeTab, setActiveTab)
+        }
+        className="bg-surface p-1 rounded-xl border border-line flex flex-wrap gap-1 w-fit text-xs shadow-sm"
+      >
+        <button type="button" data-hub-tab="true" aria-pressed={activeTab === 'brs'} onClick={() => setActiveTab('brs')}
+          className={`px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition ${activeTab === 'brs' ? 'bg-accent text-accent-fg font-semibold shadow-sm' : 'text-fg-secondary hover:text-fg hover:bg-surface-subtle'}`}>
           <FileSpreadsheet className="w-3.5 h-3.5" />
-          <span>BRS Entry Reconciliation</span>
+          <span>{tr('BRS Reconciliation')} ({data.brsRows.length})</span>
         </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('cheques')}
-          className={`px-4 py-1.5 rounded font-bold font-mono transition flex items-center space-x-1.5 ${
-            activeTab === 'cheques'
-              ? 'bg-amber-500 text-slate-950 shadow'
-              : 'text-slate-300 hover:bg-[#16385B]'
-          }`}
-        >
+        <button type="button" data-hub-tab="true" aria-pressed={activeTab === 'cheques'} onClick={() => setActiveTab('cheques')}
+          className={`px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition ${activeTab === 'cheques' ? 'bg-accent text-accent-fg font-semibold shadow-sm' : 'text-fg-secondary hover:text-fg hover:bg-surface-subtle'}`}>
           <CheckSquare className="w-3.5 h-3.5" />
-          <span>Cheque Register ({cheques.length})</span>
+          <span>{tr('Cheque Register')} ({data.cheques.length})</span>
+        </button>
+        <button type="button" data-hub-tab="true" aria-pressed={activeTab === 'pdc'} onClick={() => setActiveTab('pdc')}
+          className={`px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition ${activeTab === 'pdc' ? 'bg-accent text-accent-fg font-semibold shadow-sm' : 'text-fg-secondary hover:text-fg hover:bg-surface-subtle'}`}>
+          <Calendar className="w-3.5 h-3.5" />
+          <span>{tr('Post-Dated Vouchers')} ({data.pdcItems.length})</span>
+        </button>
+        <button type="button" data-hub-tab="true" aria-pressed={activeTab === 'cash'} onClick={() => setActiveTab('cash')}
+          className={`px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition ${activeTab === 'cash' ? 'bg-accent text-accent-fg font-semibold shadow-sm' : 'text-fg-secondary hover:text-fg hover:bg-surface-subtle'}`}>
+          <Coins className="w-3.5 h-3.5" />
+          <span>{tr('Cash Counter & Limits')}</span>
+        </button>
+        <button type="button" data-hub-tab="true" aria-pressed={activeTab === 'rules'} onClick={() => setActiveTab('rules')}
+          className={`px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition ${activeTab === 'rules' ? 'bg-accent text-accent-fg font-semibold shadow-sm' : 'text-fg-secondary hover:text-fg hover:bg-surface-subtle'}`}>
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>{tr('Auto-Rules')}</span>
         </button>
       </div>
 
-      {/* Content */}
-      {activeTab === 'brs' ? (
+      {activeTab === 'brs' && (
         <BrsReconciliationTable
-          rows={brsRows}
-          onReconcile={handleReconcile}
-          loading={loading}
+          rows={data.brsRows}
+          onReconcile={data.handleReconcile}
+          onUnreconcile={data.handleUnreconcile}
+          onOpenAdvice={(vId) => void data.handleOpenPaymentAdvice(vId)}
+          loading={data.loading}
         />
-      ) : (
+      )}
+      {activeTab === 'cheques' && (
         <ChequeRegisterSection
-          cheques={cheques}
-          onIssueCheque={handleIssueCheque}
-          onUpdateStatus={handleUpdateChequeStatus}
+          cheques={data.cheques}
+          chequeBooks={data.chequeBooks}
+          onIssueCheque={data.handleIssueCheque}
+          onUpdateStatus={data.handleUpdateChequeStatus}
+          onOpenNewBook={() => setShowNewBookModal(true)}
+          onPrintCheque={(cheque) => setPrintTarget({ open: true, cheque })}
+          onBounceClick={(cheque) => setBounceTarget(cheque)}
+          onOpenAdvice={(vId) => void data.handleOpenPaymentAdvice(vId)}
+        />
+      )}
+      {activeTab === 'pdc' && (
+        <PdcRegisterSection items={data.pdcItems} onRegularize={data.handleRegularizePdc} />
+      )}
+      {activeTab === 'cash' && (
+        <CashDenominationSection
+          cashLedgers={data.cashLedgers.length > 0 ? data.cashLedgers : data.bankLedgers}
+          currentDate={data.currentDate}
+          onStatusBanner={data.setStatusBanner}
+        />
+      )}
+      {activeTab === 'rules' && (
+        <BankAutoRulesPanel
+          bankLedgerId={data.selectedLedgerId}
+          bankLedgerName={data.selectedLedger?.name || 'Bank'}
+          ledgers={data.ledgers}
+          onStatusBanner={data.setStatusBanner}
+        />
+      )}
+
+      {showNewBookModal && (
+        <ChequeBookModal
+          bankName={data.selectedLedger?.name || 'Bank'}
+          onClose={() => setShowNewBookModal(false)}
+          onSave={data.handleCreateChequeBook}
+        />
+      )}
+
+      {printTarget.open && (
+        <ChequePrintModal
+          cheque={printTarget.cheque}
+          bankName={data.selectedLedger?.name || 'Bank'}
+          initialLayout={data.printLayout}
+          onSaveLayout={data.handleSavePrintConfig}
+          onClose={() => setPrintTarget({ open: false, cheque: null })}
+        />
+      )}
+
+      {bounceTarget && (
+        <ChequeBounceModal
+          cheque={bounceTarget}
+          ledgers={data.ledgers}
+          onClose={() => setBounceTarget(null)}
+          onConfirm={(opts) => data.handleUpdateChequeStatus(bounceTarget.id, 'BOUNCED', opts)}
+        />
+      )}
+
+      {data.activeAdvice && (
+        <PaymentAdviceModal
+          advice={data.activeAdvice}
+          onClose={() => data.setActiveAdvice(null)}
         />
       )}
     </div>

@@ -9,13 +9,18 @@ export function useFeature(key: string): boolean {
 
   useEffect(() => {
     let mounted = true;
-    fetchFeatureFlags().then((flags) => {
-      if (mounted) {
-        setEnabled(flags[key]?.enabled ?? false);
-      }
-    });
+    const load = () => {
+      fetchFeatureFlags().then((flags) => {
+        if (mounted) {
+          setEnabled(flags[key]?.enabled ?? false);
+        }
+      });
+    };
+    load();
+    window.addEventListener('lekhapro_features_changed', load);
     return () => {
       mounted = false;
+      window.removeEventListener('lekhapro_features_changed', load);
     };
   }, [key]);
 

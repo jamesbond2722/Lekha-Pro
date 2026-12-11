@@ -4,6 +4,7 @@
  * Rule: Strictly < 300 lines.
  */
 
+import { getDbBridge } from './dbBridge';
 import type {
   TdsSectionRecord,
   TdsCertificateRecord,
@@ -18,13 +19,17 @@ import type {
   SectionMapRecord
 } from '../../electron/engine/tax/types';
 import type { TcsCalculationResult } from '../../electron/engine/tax/tcsEngine';
+import type { TdsDeductionRegisterRow } from '../../electron/engine/tax/tdsCalculationEngine';
 import type { Form16ACertificate, Form26QRow } from '../../electron/engine/tax/tdsChallanAndReturnsEngine';
 
+export type { SectionMapRecord };
+
 async function executeQuery<T>(name: string, params?: any): Promise<T> {
-  if (typeof window !== 'undefined' && (window as any).electronAPI?.executeQuery) {
-    return (window as any).electronAPI.executeQuery(name, params);
+  const db = getDbBridge();
+  if (db?.query) {
+    return await db.query(name, params);
   }
-  throw new Error('Electron API not available');
+  throw new Error('LekhaPro database bridge not available');
 }
 
 export const taxService = {
@@ -67,7 +72,16 @@ export const taxService = {
     return executeQuery('tax:saveCertificate', input);
   },
 
-  // 13.2 TDS Calculation & Deductions
+  // 13.2 TDS / TCS Calculation & Deductions
+  async calculateTaxAtSource(input: {
+    partyId: string;
+    sectionCode: string;
+    invoiceAmountPaise: number;
+    date: string;
+  }): Promise<TdsCalculationResult> {
+    return executeQuery('tax:calculateTds', input);
+  },
+
   async calculateTds(input: {
     partyId: string;
     sectionCode: string;
@@ -93,6 +107,14 @@ export const taxService = {
 
   async cancelTdsDeduction(voucherId: string): Promise<void> {
     return executeQuery('tax:cancelDeduction', { voucherId });
+  },
+
+  async listTdsDeductions(): Promise<TdsDeductionRegisterRow[]> {
+    return executeQuery('tax:listDeductions');
+  },
+
+  async getBooksProfit(fromDate?: string, toDate?: string): Promise<{ netProfitPaise: number; grossProfitPaise: number }> {
+    return executeQuery('tax:getBooksProfit', { fromDate, toDate });
   },
 
   // 13.3 TDS Challans, 26Q & 16A
@@ -187,6 +209,7 @@ export const taxService = {
     disallowancesPaise?: number;
     tdsCreditsPaise?: number;
     advanceTaxPaidPaise?: number;
+    taxRegime?: string;
   }): Promise<IncomeTaxComputation> {
     return executeQuery('tax:computeIncomeTax', options);
   },
@@ -205,5 +228,21 @@ export const taxService = {
     scheme: '44AD' | '44ADA'
   ): Promise<{ deemedProfitPaise: number; minimumRateBp: number; scheme: string }> {
     return executeQuery('tax:computePresumptive', { turnoverCashPaise, turnoverDigitalPaise, scheme });
+  },
+
+  async getComplianceCalendar(fyStartYear?: number, asOfDate?: string): Promise<any[]> {
+    return executeQuery('tax:getComplianceCalendar', { fyStartYear, asOfDate });
+  },
+
+  async markComplianceFiled(input: {
+    id: string;
+    category: string;
+    title: string;
+    period: string;
+    dueDate: string;
+    filedOn: string;
+    ackNumber?: string;
+  }): Promise<any> {
+    return executeQuery('tax:markComplianceFiled', input);
   }
 };

@@ -1,230 +1,281 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Layers } from 'lucide-react';
+import { inventoryAdvancedService } from '../../services/inventoryAdvancedService';
+import { parseQty } from '../../utils/formatters';
+import { buildShortagePoEntries } from './inventoryShortageHelper';
+import { ArrowLeft, Layers } from 'lucide-react';
+import type { BatchStock, GodownTransferRecord, ReorderAlert } from '../../../electron/engine/inventory/types';
+import { WarehouseTabsSection } from './WarehouseTabsSection';
+import { PendingOrdersSection } from './PendingOrdersSection';
+import { PriceLevelsSection } from './PriceLevelsSection';
+import { ManufacturingBomSection } from './ManufacturingBomSection';
+import { PhysicalStockSection } from './PhysicalStockSection';
+import { StockValuationSection } from './StockValuationSection';
+import { StockAnalyticsReportsSection } from './StockAnalyticsReportsSection';
+import { RegisterBatchModal } from './BatchExpiryAndSerialModal';
+import { handleHorizontalTabKeyDown } from '../../utils/tabKeyboardNav';
 
-interface BatchItem {
-  id: string;
-  itemName: string;
-  batchNo: string;
-  mfgDate: string;
-  expiryDate: string;
-  qtyMilli: number;
-  unitSymbol: string;
-  godown: string;
-}
+type InventoryTab =
+  | 'batches'
+  | 'transfers'
+  | 'physical'
+  | 'valuation'
+  | 'reports'
+  | 'reorder'
+  | 'orders'
+  | 'priceLevels'
+  | 'manufacturing';
 
 export const AdvancedInventoryView: React.FC = () => {
-  const { stockItems } = useApp();
-  const [activeTab, setActiveTab] = useState<'batches' | 'transfers' | 'reorder'>('batches');
-  const [batches] = useState<BatchItem[]>([]);
+  const {
+    stockItems = [],
+    godowns = [],
+    currentDate,
+    periodFrom,
+    activeTab: workspaceTab,
+    refreshData,
+    openVoucherModal,
+    setActiveView
+  } = useApp();
+  const initialTab = (workspaceTab?.metadata?.initialTab as InventoryTab | undefined) || 'batches';
+  const [activeTab, setActiveTab] = useState<InventoryTab>(initialTab);
+  useEffect(() => {
+    const requested = workspaceTab?.metadata?.initialTab as InventoryTab | undefined;
+    if (requested) setActiveTab(requested);
+  }, [workspaceTab?.metadata?.initialTab]);
+  const [batches, setBatches] = useState<BatchStock[]>([]);
+  const [transfers, setTransfers] = useState<GodownTransferRecord[]>([]);
+  const [engineAlerts, setEngineAlerts] = useState<ReorderAlert[]>([]);
+  const [showNewBatch, setShowNewBatch] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Compute reorder items
+  const [fromGodownId, setFromGodownId] = useState(godowns[0]?.id || 'godown_main');
+  const [toGodownId, setToGodownId] = useState(godowns[1]?.id || godowns[0]?.id || 'godown_main');
+  const [transferItemId, setTransferItemId] = useState(stockItems[0]?.id || '');
+  const [transferQty, setTransferQty] = useState('1');
+
+  const loadInventoryData = async () => {
+    setErrorMsg(null);
+    try {
+      const [bRows, tRows, rRows] = await Promise.all([
+        inventoryAdvancedService.getBatchStockReport({ asOfDate: currentDate }).catch(() => []),
+        inventoryAdvancedService.getTransfers().catch(() => []),
+        inventoryAdvancedService.getReorderAlerts().catch(() => [])
+      ]);
+      setBatches(bRows || []);
+      setTransfers(tRows || []);
+      setEngineAlerts(rRows || []);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to load warehouse data.');
+    }
+  };
+
+  useEffect(() => {
+    void loadInventoryData();
+  }, [currentDate]);
+
+  useEffect(() => {
+    if (!transferItemId && stockItems.length > 0) setTransferItemId(stockItems[0].id);
+    if (godowns.length > 0 && !godowns.some((g) => g.id === fromGodownId)) setFromGodownId(godowns[0].id);
+    if (godowns.length > 1 && toGodownId === fromGodownId) setToGodownId(godowns[1].id);
+  }, [stockItems, godowns]);
+
   const reorderAlerts = stockItems.filter((i) => {
-    const current = i.currentQtyMilli || (i.currentQty * 1000);
-    const min = i.minStockLevelMilli || ((i.minStockLevel || 0) * 1000);
+    const current = i.currentQtyMilli || i.currentQty * 1000;
+    const min = i.minStockLevelMilli || (i.minStockLevel || 0) * 1000;
     return min > 0 && current <= min;
   });
 
+  const handleDispatchTransfer = async () => {
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const qtyMilli = parseQty(transferQty || '0');
+      if (!transferItemId || qtyMilli <= 0) throw new Error('Select a valid stock item and positive quantity.');
+      const item = stockItems.find((s) => s.id === transferItemId);
+      await inventoryAdvancedService.dispatchTransfer({
+        fromGodownId,
+        toGodownId,
+        dispatchDate: currentDate,
+        items: [{
+          itemId: transferItemId,
+          dispatchedQtyMilli: qtyMilli,
+          ratePaise: item?.standardPurchasePricePaise || item?.openingRatePaise || 0
+        }]
+      });
+      setStatusMsg('Inter-godown transfer dispatched.');
+      await Promise.all([loadInventoryData(), refreshData()]);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to dispatch godown transfer.');
+    }
+  };
+
+  const handleReceiveTransfer = async (transferId: string) => {
+    setErrorMsg(null);
+    try {
+      await inventoryAdvancedService.receiveTransfer({ transferId, receiveDate: currentDate });
+      setStatusMsg('Transfer received at destination godown.');
+      await Promise.all([loadInventoryData(), refreshData()]);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to mark transfer received.');
+    }
+  };
+
+  const handleGenerateShortagesPo = async () => {
+    setErrorMsg(null);
+    try {
+      const payload = (await inventoryAdvancedService.generateShortagesPo()) as Array<{
+        itemId: string;
+        itemName: string;
+        qtyMilli: number;
+        ratePaise: number;
+      }> | null;
+      if (!payload || payload.length === 0) {
+        setStatusMsg('No shortage items below reorder level to generate PO.');
+        return;
+      }
+      const draftedLines = buildShortagePoEntries(payload, stockItems, godowns);
+      setStatusMsg(`Prepared Purchase Order draft for ${payload.length} shortage item(s).`);
+      openVoucherModal('Purchase Order', undefined, { stockEntries: draftedLines });
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to generate shortage PO.');
+    }
+  };
+
+  const totalAlerts = Math.max(reorderAlerts.length, engineAlerts.length);
+  const tabs: Array<{ id: InventoryTab; label: string }> = [
+    { id: 'batches', label: `Batch & Expiry (${batches.length})` },
+    { id: 'transfers', label: `Inter-Godown Transfers (${transfers.length})` },
+    { id: 'physical', label: 'Physical Stock' },
+    { id: 'valuation', label: 'Valuation & Analytics' },
+    { id: 'reports', label: 'Ageing, Margin & Godowns' },
+    { id: 'reorder', label: `Reorder Alerts (${totalAlerts})` },
+    { id: 'orders', label: 'Orders & Quotes' },
+    { id: 'priceLevels', label: 'Price Levels' },
+    { id: 'manufacturing', label: 'Manufacturing BOM' }
+  ];
+
   return (
-    <div className="h-full flex flex-col bg-[#0A192F] text-slate-100 overflow-y-auto p-4 space-y-4">
-      {/* Top Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#102A45] p-3.5 rounded border border-[#234E70]">
+    <div className="h-full min-h-0 bg-app text-fg overflow-y-auto p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface p-3.5 rounded border border-line">
         <div className="flex items-center space-x-3">
-          <Layers className="w-6 h-6 text-amber-400" />
+          <button
+            type="button"
+            onClick={() => setActiveView('dashboard')}
+            className="p-1.5 rounded bg-app hover:border-accent border border-line text-fg-muted hover:text-fg"
+            title="Back to Home (Esc)"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <Layers className="w-6 h-6 text-accent" />
           <div>
-            <h1 className="text-base font-bold text-white font-mono uppercase tracking-wider">
-              Advanced Inventory & Warehouse Center
+            <h1 className="text-base font-bold text-fg font-mono uppercase tracking-wider">
+              Warehouse, Valuation, Physical Stock &amp; Batches
             </h1>
-            <p className="text-xs text-slate-400">
-              Batch Tracking, Expiry Management, Godown Transfers and Reorder Level Alerts
+            <p className="text-xs text-fg-muted">
+              Batches &amp; expiry, godown transfers, physical verification, FIFO/Avg valuation, reorder &amp; BOM
             </p>
           </div>
         </div>
-
-        <div className="flex items-center space-x-3 text-xs">
-          <div className="bg-[#0B1E32] px-3 py-1.5 rounded border border-[#2A5580] text-slate-300 font-mono">
-            Total Batches: <span className="text-amber-300 font-bold">{batches.length}</span>
+        <div className="flex items-center space-x-3 text-xs font-mono">
+          <div className="bg-app px-3 py-1.5 rounded border border-line text-fg-muted">
+            Active Batches: <span className="text-accent font-bold">{batches.length}</span>
           </div>
-          <div className="bg-[#0B1E32] px-3 py-1.5 rounded border border-[#2A5580] text-slate-300 font-mono">
-            Low Stock Alerts: <span className="text-rose-400 font-bold">{reorderAlerts.length}</span>
+          <div className="bg-app px-3 py-1.5 rounded border border-line text-fg-muted">
+            Transfers: <span className="text-accent font-bold">{transfers.length}</span>
+          </div>
+          <div className="bg-app px-3 py-1.5 rounded border border-line text-fg-muted">
+            Reorder Alerts: <span className="text-danger font-bold">{totalAlerts}</span>
           </div>
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex space-x-2 border-b border-[#234E70] pb-1 text-xs">
-        <button
-          type="button"
-          onClick={() => setActiveTab('batches')}
-          className={`px-4 py-1.5 rounded font-bold font-mono transition ${
-            activeTab === 'batches' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-300 hover:bg-[#16385B]'
-          }`}
-        >
-          Batch & Expiry Tracker ({batches.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('transfers')}
-          className={`px-4 py-1.5 rounded font-bold font-mono transition ${
-            activeTab === 'transfers' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-300 hover:bg-[#16385B]'
-          }`}
-        >
-          Inter-Godown Transfers
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('reorder')}
-          className={`px-4 py-1.5 rounded font-bold font-mono transition ${
-            activeTab === 'reorder' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-300 hover:bg-[#16385B]'
-          }`}
-        >
-          Reorder Level Alerts ({reorderAlerts.length})
-        </button>
+      {statusMsg && <div className="p-2.5 rounded bg-surface border border-success text-success text-xs font-mono">{statusMsg}</div>}
+      {errorMsg && <div className="p-2.5 rounded bg-surface border border-danger text-danger text-xs font-mono">{errorMsg}</div>}
+
+      <div
+        onKeyDown={(e) => handleHorizontalTabKeyDown(e, tabs.map((x) => x.id), activeTab, setActiveTab)}
+        className="flex flex-wrap gap-2 border-b border-line pb-1 text-xs"
+      >
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            data-hub-tab="true"
+            aria-pressed={activeTab === t.id}
+            onClick={() => setActiveTab(t.id)}
+            className={`px-3.5 py-1.5 rounded font-bold font-mono ${
+              activeTab === t.id ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:bg-surface'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {/* Batches Table */}
-      {activeTab === 'batches' && (
-        <div className="bg-[#102A45] border border-[#234E70] rounded overflow-hidden shadow">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-[#0C2238] text-slate-300 font-mono border-b border-[#234E70]">
-              <tr>
-                <th className="p-2.5 border-r border-[#234E70]">Item Name</th>
-                <th className="p-2.5 border-r border-[#234E70] w-36">Batch Number</th>
-                <th className="p-2.5 border-r border-[#234E70] w-28">Mfg Date</th>
-                <th className="p-2.5 border-r border-[#234E70] w-28">Expiry Date</th>
-                <th className="p-2.5 border-r border-[#234E70] w-36">Godown Location</th>
-                <th className="p-2.5 border-r border-[#234E70] text-right w-28">Available Qty</th>
-                <th className="p-2.5 text-center w-28">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#1D4064] text-slate-200">
-              {batches.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="p-6 text-center text-slate-400">
-                    No batches recorded yet.
-                  </td>
-                </tr>
-              ) : (
-                batches.map((b) => (
-                  <tr key={b.id} className="hover:bg-[#16385B] transition">
-                    <td className="p-2.5 border-r border-[#1D4064] font-semibold text-slate-100">{b.itemName}</td>
-                    <td className="p-2.5 border-r border-[#1D4064] font-mono text-amber-300 font-bold">{b.batchNo}</td>
-                    <td className="p-2.5 border-r border-[#1D4064] font-mono text-slate-300">{b.mfgDate}</td>
-                    <td className="p-2.5 border-r border-[#1D4064] font-mono text-amber-200">{b.expiryDate}</td>
-                    <td className="p-2.5 border-r border-[#1D4064]">{b.godown}</td>
-                    <td className="p-2.5 border-r border-[#1D4064] text-right font-num font-bold">
-                      {(b.qtyMilli / 1000).toFixed(2)} {b.unitSymbol}
-                    </td>
-                    <td className="p-2.5 text-center">
-                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-950 text-emerald-400 border border-emerald-700">
-                        ACTIVE
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+      {(activeTab === 'batches' || activeTab === 'transfers' || activeTab === 'reorder') && (
+        <WarehouseTabsSection
+          activeTab={activeTab}
+          batches={batches}
+          transfers={transfers}
+          reorderAlerts={reorderAlerts}
+          engineReorderAlerts={engineAlerts}
+          godowns={godowns}
+          stockItems={stockItems}
+          currentDate={currentDate}
+          fromGodownId={fromGodownId}
+          toGodownId={toGodownId}
+          transferItemId={transferItemId}
+          transferQty={transferQty}
+          setFromGodownId={setFromGodownId}
+          setToGodownId={setToGodownId}
+          setTransferItemId={setTransferItemId}
+          setTransferQty={setTransferQty}
+          onDispatchTransfer={() => void handleDispatchTransfer()}
+          onReceiveTransfer={(id) => void handleReceiveTransfer(id)}
+          onOpenVoucher={openVoucherModal}
+          onOpenNewBatch={() => setShowNewBatch(true)}
+          onGenerateShortagesPo={() => void handleGenerateShortagesPo()}
+        />
       )}
 
-      {/* Godown Transfers Panel */}
-      {activeTab === 'transfers' && (
-        <div className="bg-[#102A45] border border-[#234E70] rounded p-4 space-y-3">
-          <div className="flex justify-between items-center border-b border-[#234E70] pb-2">
-            <h3 className="text-xs font-bold text-amber-300 font-mono uppercase">
-              Record Stock Transfer Between Godowns
-            </h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-            <div>
-              <label className="block text-slate-300 mb-1">Source Godown</label>
-              <select className="w-full bg-[#0B1E32] border border-[#2A5580] p-2 rounded text-white font-mono">
-                <option>Main Warehouse</option>
-                <option>Production Godown</option>
-                <option>Packing Store</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-slate-300 mb-1">Destination Godown</label>
-              <select className="w-full bg-[#0B1E32] border border-[#2A5580] p-2 rounded text-white font-mono">
-                <option>Shop Floor Store</option>
-                <option>Distribution Hub</option>
-                <option>Chemical Shed</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-slate-300 mb-1">Stock Item</label>
-              <select className="w-full bg-[#0B1E32] border border-[#2A5580] p-2 rounded text-white font-mono">
-                {stockItems.map((item) => (
-                  <option key={item.id} value={item.id}>{item.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-slate-300 mb-1">Transfer Qty</label>
-              <input
-                type="number"
-                placeholder="100.00"
-                className="w-full bg-[#0B1E32] border border-[#2A5580] p-2 rounded text-white font-mono"
-              />
-            </div>
-          </div>
-          <div className="flex justify-end pt-2">
-            <button
-              type="button"
-              className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded text-xs transition"
-            >
-              Post Stock Transfer Journal (Alt+F7)
-            </button>
-          </div>
-        </div>
+      {activeTab === 'physical' && (
+        <PhysicalStockSection
+          godowns={godowns}
+          stockItems={stockItems}
+          currentDate={currentDate}
+          onStatus={setStatusMsg}
+          onError={(m) => setErrorMsg(m || null)}
+          onChanged={async () => { await Promise.all([loadInventoryData(), refreshData()]); }}
+        />
       )}
 
-      {/* Reorder Alerts */}
-      {activeTab === 'reorder' && (
-        <div className="bg-[#102A45] border border-[#234E70] rounded overflow-hidden shadow">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-[#0C2238] text-slate-300 font-mono border-b border-[#234E70]">
-              <tr>
-                <th className="p-2.5 border-r border-[#234E70]">Item Name</th>
-                <th className="p-2.5 border-r border-[#234E70] text-right">Current Stock</th>
-                <th className="p-2.5 border-r border-[#234E70] text-right">Reorder Level</th>
-                <th className="p-2.5 border-r border-[#234E70] text-right">Shortfall</th>
-                <th className="p-2.5 text-center">Urgency</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#1D4064] text-slate-200">
-              {reorderAlerts.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="p-6 text-center text-slate-400">
-                    All stock levels are healthy. No items below reorder threshold.
-                  </td>
-                </tr>
-              ) : (
-                reorderAlerts.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#16385B] transition">
-                    <td className="p-2.5 border-r border-[#1D4064] font-semibold text-slate-100">{item.name}</td>
-                    <td className="p-2.5 border-r border-[#1D4064] text-right font-num font-bold text-rose-400">
-                      {(item.currentQty || 0).toFixed(2)} {item.unitSymbol}
-                    </td>
-                    <td className="p-2.5 border-r border-[#1D4064] text-right font-num font-bold text-amber-300">
-                      {(item.minStockLevel || 0).toFixed(2)} {item.unitSymbol}
-                    </td>
-                    <td className="p-2.5 border-r border-[#1D4064] text-right font-num font-bold text-rose-300">
-                      {Math.max(0, (item.minStockLevel || 0) - (item.currentQty || 0)).toFixed(2)} {item.unitSymbol}
-                    </td>
-                    <td className="p-2.5 text-center">
-                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-950 text-rose-400 border border-rose-700">
-                        REORDER NOW
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+      {activeTab === 'valuation' && (
+        <StockValuationSection
+          stockItems={stockItems}
+          currentDate={currentDate}
+          onStatus={setStatusMsg}
+          onError={(m) => setErrorMsg(m || null)}
+          onChanged={async () => { await Promise.all([loadInventoryData(), refreshData()]); }}
+        />
+      )}
+
+      {activeTab === 'reports' && <StockAnalyticsReportsSection stockItems={stockItems} currentDate={currentDate} fromDate={periodFrom || undefined} />}
+      {activeTab === 'orders' && <PendingOrdersSection onOpenVoucher={openVoucherModal} onStatus={setStatusMsg} />}
+      {activeTab === 'priceLevels' && <PriceLevelsSection onStatus={setStatusMsg} />}
+      {activeTab === 'manufacturing' && <ManufacturingBomSection onStatus={setStatusMsg} onError={setErrorMsg} />}
+
+      {showNewBatch && (
+        <RegisterBatchModal
+          stockItems={stockItems}
+          onClose={() => setShowNewBatch(false)}
+          onError={setErrorMsg}
+          onSaved={async (msg) => {
+            setStatusMsg(msg);
+            await loadInventoryData();
+          }}
+        />
       )}
     </div>
   );

@@ -59,6 +59,7 @@ export interface TdsCalculationResult {
   tdsPaise: number;
   reason: string;
   lowerDeductionCertNo?: string;
+  cumulativeCatchUpPaise?: number;
 }
 
 export interface TdsDeductionRecord {
@@ -119,6 +120,7 @@ export interface TaxAssetBlockRecord {
 
 export interface TaxDepreciationResult {
   blockName: string;
+  rateBp?: number;
   openingWdvPaise: number;
   additionsFullPaise: number;
   additionsHalfPaise: number;
@@ -130,6 +132,7 @@ export interface TaxDepreciationResult {
 export interface IncomeTaxComputation {
   entityType: string;
   financialYear: string;
+  regime?: string;
   netProfitAsPerBooksPaise: number;
   addBackDepreciationBooksPaise: number;
   deductIncomeTaxDepreciationPaise: number;

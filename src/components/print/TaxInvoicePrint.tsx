@@ -1,252 +1,252 @@
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { 
-  formatPaise, 
-  numberToIndianWords, 
-  formatDateToDisplay, 
-  paiseToRupees 
-} from '../../utils/formatters';
-import { Printer, Share2, X, Download } from 'lucide-react';
+import { ModalShell } from '../common/ModalShell';
+import { getVoucherPrintMeta } from './printDocumentConfig';
+import {
+  dispatchInvoiceEmailShare,
+  dispatchInvoiceWhatsAppShare,
+  ITEMS_PER_A4_PAGE,
+  paginateVoucherStockLines,
+  ZOOM_SCALE
+} from './invoiceTemplateStyles';
+import { TaxInvoicePageSheet } from './TaxInvoicePageSheet';
+import { AccountingVoucherBody } from './AccountingVoucherBody';
+import { useInvoiceUpiUri } from './InvoiceHsnSummary';
+import { PreviewZoom, PrintPreviewToolbar } from './PrintPreviewToolbar';
+import { PrintConfigPanel } from './PrintConfigPanel';
+import { TaxInvoiceControlsBar } from './TaxInvoiceControlsBar';
+import {
+  computePartyPreviousBalancePaise,
+  getPresetOptions,
+  loadInvoicePrintPrefs,
+  saveInvoicePrintPrefs,
+  type InvoicePrintOptions
+} from './invoiceOutputConfig';
+import { openVoucherExportStudio } from '../../utils/invoiceCsvExport';
+import { saveVoucherAsPdf } from '../../utils/invoicePdfHelper';
+import { useTranslation } from '../../i18n/LanguageContext';
+
+export { ITEMS_PER_A4_PAGE };
 
 export const TaxInvoicePrint: React.FC = () => {
-  const { printVoucher, setPrintVoucher, printMode, activeCompany, pluginSettings } = useApp();
+  const {
+    printVoucher,
+    setPrintVoucher,
+    printMode,
+    setPrintMode,
+    activeCompany,
+    pluginSettings,
+    ledgers = [],
+    vouchers = []
+  } = useApp();
+  const { t, language, displayMode } = useTranslation();
+  const [copyLabel, setCopyLabel] = useState('Original for Recipient');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [zoom, setZoom] = useState<PreviewZoom>('fit');
+  const [showCustomize, setShowCustomize] = useState(false);
+  const [savingPdf, setSavingPdf] = useState(false);
+  const [pdfToast, setPdfToast] = useState<{ message: string; filePath?: string } | null>(null);
+  const [printOptions, setPrintOptions] = useState<InvoicePrintOptions>(() =>
+    getPresetOptions('standard_gst', pluginSettings)
+  );
 
-  if (!printVoucher || printMode !== 'taxInvoice') return null;
+  const isOpen = Boolean(printVoucher && printMode === 'taxInvoice');
+  const upiUri = useInvoiceUpiUri(isOpen, printVoucher, activeCompany, pluginSettings);
+  const templateStyle = printOptions.templateStyle || 'classic_gst';
+  const settingsRef = useRef(pluginSettings);
+  settingsRef.current = pluginSettings;
 
-  const vch = printVoucher;
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    setShowCustomize(false);
+    setPdfToast(null);
+    setCurrentPage(1);
+    void loadInvoicePrintPrefs(settingsRef.current).then((loaded) => {
+      if (active) setPrintOptions(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, printVoucher?.id]);
+
+  const stockPages = useMemo(
+    () => paginateVoucherStockLines(printVoucher?.stockEntries, printOptions.pageSize || 'a4_standard'),
+    [printVoucher?.stockEntries, printOptions.pageSize]
+  );
+
+  const totalPages = printVoucher && getVoucherPrintMeta(printVoucher).kind === 'accounting' ? 1 : stockPages.length;
 
   const handlePrint = () => {
     window.print();
   };
 
-  const handleWhatsAppShare = () => {
-    const partyName = vch.partyName || 'Customer';
-    const amountStr = formatPaise(vch.totalAmountPaise);
-    const invoiceNum = vch.voucherNumber;
-    const compName = activeCompany?.name || 'LekhaPro';
-
-    const text = encodeURIComponent(
-      `Hello ${partyName},\n\n` +
-      `Thank you for your business with *${compName}*.\n` +
-      `Here are your Tax Invoice details:\n\n` +
-      `📄 *Invoice No:* ${invoiceNum}\n` +
-      `📅 *Date:* ${formatDateToDisplay(vch.date)}\n` +
-      `💰 *Total Amount:* ${amountStr}\n\n` +
-      (activeCompany?.bankAccountNumber 
-        ? `🏦 *Bank Details for Payment:*\nBank: ${activeCompany.bankName}\nA/C: ${activeCompany.bankAccountNumber}\nIFSC: ${activeCompany.bankIfsc}\n\n`
-        : '') +
-      `Have a great day ahead!`
-    );
-
-    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
+  const handleSavePdf = async () => {
+    if (!printVoucher) return;
+    setSavingPdf(true);
+    setPdfToast(null);
+    try {
+      const pdfSize = printOptions.pageSize === 'a5' ? 'A5' : 'A4';
+      const res = await saveVoucherAsPdf(printVoucher, pdfSize);
+      if (res.statusMessage) setPdfToast({ message: res.statusMessage, filePath: res.filePath });
+    } catch (err: any) {
+      setPdfToast({ message: err?.message || 'PDF export failed' });
+    } finally {
+      setSavingPdf(false);
+    }
   };
 
+  const updatePrintOptions = (next: InvoicePrintOptions) => {
+    setPrintOptions(next);
+    void saveInvoicePrintPrefs(next);
+  };
+
+  const keyHandlers = useMemo(
+    () => ({
+      F12: (e: KeyboardEvent) => {
+        e.preventDefault();
+        setShowCustomize((prev) => !prev);
+        return true;
+      },
+      PageUp: (e: KeyboardEvent) => {
+        e.preventDefault();
+        setCurrentPage((p) => Math.max(1, p - 1));
+        return true;
+      },
+      PageDown: (e: KeyboardEvent) => {
+        e.preventDefault();
+        setCurrentPage((p) => Math.min(totalPages, p + 1));
+        return true;
+      },
+      Home: (e: KeyboardEvent) => {
+        e.preventDefault();
+        setCurrentPage(1);
+        return true;
+      },
+      End: (e: KeyboardEvent) => {
+        e.preventDefault();
+        setCurrentPage(totalPages);
+        return true;
+      }
+    }),
+    [totalPages]
+  );
+
+  if (!isOpen || !printVoucher) return null;
+
+  const vch = printVoucher;
+  const meta = getVoucherPrintMeta(vch);
+  const hasStockRows = Boolean(vch.stockEntries && vch.stockEntries.length > 0);
+  const hasAnyDiscount = Boolean(vch.stockEntries?.some((s) => (s.discountPercent || 0) > 0));
+  const ledgerLines = vch.entries.filter((e) =>
+    meta.kind === 'purchase' || vch.voucherType === 'Credit Note' ? e.type === 'Dr' : e.type === 'Cr'
+  );
+  const previousBalancePaise = printOptions.showPreviousBalance
+    ? computePartyPreviousBalancePaise(vch, ledgers, vouchers)
+    : null;
+  const useRegionalHeading = language !== 'en' && displayMode !== 'english' && meta.kind === 'taxInvoice';
+  const taxInvoiceHeading = useRegionalHeading ? t('invTaxInvoice') : meta.heading;
+  const buyerHeading = useRegionalHeading ? t('invBuyer') : meta.partyLabel;
+
   return (
-    <div data-modal-root="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white text-slate-900 rounded-xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
-        {/* Modal Controls Bar (Hidden during print) */}
-        <div className="bg-[#1B3A5B] text-white px-4 py-2.5 flex items-center justify-between shrink-0 print:hidden">
-          <div className="text-xs font-mono font-bold uppercase tracking-wider flex items-center space-x-2">
-            <span className="bg-[#F7B500] text-slate-950 px-2 py-0.5 rounded">TAX INVOICE</span>
-            <span>{vch.voucherNumber}</span>
-          </div>
+    <ModalShell
+      isOpen={isOpen}
+      onDismiss={() => (showCustomize ? setShowCustomize(false) : setPrintVoucher(null))}
+      onConfirm={handlePrint}
+      ariaLabel={taxInvoiceHeading}
+      maxWidthClass="max-w-4xl"
+      overlayClassName="overflow-y-auto print:static print:inset-auto print:block print:overflow-visible print:p-0 print:bg-white"
+      panelClassName="max-h-[92vh] print:max-h-none print:max-w-none print:w-full print:block print:overflow-visible print:border-0 print:shadow-none print:rounded-none"
+      bodyClassName="flex-1 min-h-0 flex flex-col overflow-hidden print:block print:overflow-visible"
+      keyHandlers={keyHandlers}
+    >
+      <TaxInvoiceControlsBar
+          vch={vch}
+          meta={meta}
+          copyLabel={copyLabel}
+          onCopyLabelChange={setCopyLabel}
+          pageSize={printOptions.pageSize || 'a4_standard'}
+          onPageSizeChange={(nextSize) => {
+            if (nextSize === 'thermal_80mm') {
+              setPrintMode('thermal');
+              return;
+            }
+            setCurrentPage(1);
+            updatePrintOptions({ ...printOptions, pageSize: nextSize });
+          }}
+          showCustomize={showCustomize}
+          onToggleCustomize={() => setShowCustomize((prev) => !prev)}
+          pluginSettings={pluginSettings}
+          savingPdf={savingPdf}
+          pdfToast={pdfToast}
+          onPrint={handlePrint}
+          onSavePdf={() => { void handleSavePdf(); }}
+          onExportCsv={() => openVoucherExportStudio(vch, printOptions, activeCompany, handlePrint)}
+          onSwitchThermal={meta.supportsThermal ? () => setPrintMode('thermal') : undefined}
+          onWhatsAppShare={() => dispatchInvoiceWhatsAppShare(vch, activeCompany, ledgers, upiUri)}
+          onEmailShare={() => dispatchInvoiceEmailShare(vch, activeCompany, ledgers, upiUri)}
+          onClose={() => setPrintVoucher(null)}
+        />
 
-          <div className="flex items-center space-x-2">
-            {pluginSettings.whatsappShare && (
-              <button
-                onClick={handleWhatsAppShare}
-                className="flex items-center space-x-1.5 bg-[#25D366] hover:bg-[#20ba5a] text-white px-3 py-1 rounded text-xs font-bold transition shadow"
-              >
-                <Share2 className="w-3.5 h-3.5" />
-                <span>WhatsApp Share</span>
-              </button>
+        {showCustomize && (
+          <PrintConfigPanel
+            options={printOptions}
+            isStockDocument={meta.kind !== 'accounting'}
+            pluginSettings={pluginSettings}
+            onChange={updatePrintOptions}
+            onClose={() => setShowCustomize(false)}
+          />
+        )}
+
+        {meta.kind !== 'accounting' && (
+          <PrintPreviewToolbar
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            zoom={zoom}
+            onZoomChange={setZoom}
+          />
+        )}
+
+        {meta.kind === 'accounting' ? (
+          <AccountingVoucherBody
+            voucher={vch}
+            meta={meta}
+            company={activeCompany}
+            showDeclarationAndSignatory={printOptions.showDeclarationAndSignatory}
+            previousBalancePaise={previousBalancePaise}
+          />
+        ) : (
+          <div id="print-area" className="p-6 overflow-auto print:overflow-visible print:p-0 font-sans text-xs bg-app print:bg-white text-black">
+            {printOptions.pageSize === 'a5' && (
+              <style>{`@media print { @page { size: A5 portrait; margin: 6mm; } }`}</style>
             )}
-
-            <button
-              onClick={handlePrint}
-              className="flex items-center space-x-1.5 bg-[#107C41] hover:bg-[#13924d] text-white px-3 py-1 rounded text-xs font-bold transition shadow"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print Invoice (A4)</span>
-            </button>
-
-            <button
-              onClick={() => setPrintVoucher(null)}
-              className="p-1 rounded text-slate-300 hover:text-white hover:bg-[#2C4F76]"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Printable Invoice Container */}
-        <div id="print-area" className="p-6 overflow-y-auto font-sans text-xs bg-white text-black">
-          {/* Header */}
-          <div className="border-2 border-black p-4 space-y-3">
-            <div className="flex justify-between items-start border-b border-black pb-3">
-              <div>
-                <h1 className="text-lg font-black uppercase tracking-wide">{activeCompany?.name}</h1>
-                <p className="text-xs text-gray-700 max-w-md">{activeCompany?.address}</p>
-                <div className="text-xs font-mono mt-1 space-x-2">
-                  <span>GSTIN: <strong>{activeCompany?.gstin}</strong></span>
-                  <span>State: <strong>{activeCompany?.state} ({activeCompany?.stateCode})</strong></span>
-                  <span>PAN: <strong>{activeCompany?.panNumber}</strong></span>
-                </div>
-              </div>
-
-              <div className="text-right">
-                <div className="text-sm font-black uppercase tracking-wider border-2 border-black px-3 py-1 inline-block bg-gray-100">
-                  TAX INVOICE
-                </div>
-                <div className="text-xs text-gray-600 mt-1 uppercase">Original for Recipient</div>
-              </div>
-            </div>
-
-            {/* Bill details & Buyer details grid */}
-            <div className="grid grid-cols-2 divide-x divide-black border-b border-black pb-3 pt-1">
-              <div className="pr-3 space-y-1">
-                <div className="text-xs font-bold uppercase text-gray-700">Buyer / Billed To:</div>
-                <div className="text-sm font-bold">{vch.partyName || 'Cash Sale / Counter Customer'}</div>
-                <div className="text-xs text-gray-700">State: {vch.partyState || activeCompany?.state} ({vch.partyStateCode || activeCompany?.stateCode})</div>
-                <div className="text-xs font-mono">GSTIN: {vch.partyGstin || 'Unregistered'}</div>
-              </div>
-
-              <div className="pl-3 space-y-1 font-mono text-xs">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Invoice No:</span>
-                  <strong>{vch.voucherNumber}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Invoice Date:</span>
-                  <strong>{formatDateToDisplay(vch.date)}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Ref / PO No:</span>
-                  <span>{vch.referenceNo || 'None'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Place of Supply:</span>
-                  <span>{vch.partyState || activeCompany?.state}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Line Items Table */}
-            <div className="border border-black overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-gray-100 border-b border-black text-center font-bold">
-                    <th className="py-1.5 px-2 border-r border-black w-8">#</th>
-                    <th className="py-1.5 px-3 border-r border-black text-left">Description of Goods</th>
-                    <th className="py-1.5 px-2 border-r border-black">HSN</th>
-                    <th className="py-1.5 px-2 border-r border-black">Qty</th>
-                    <th className="py-1.5 px-2 border-r border-black">Rate (₹)</th>
-                    <th className="py-1.5 px-2 border-r border-black">Amount (₹)</th>
-                    <th className="py-1.5 px-2 border-r border-black">Tax Rate</th>
-                    <th className="py-1.5 px-2">Total (₹)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/50">
-                  {vch.stockEntries && vch.stockEntries.length > 0 ? (
-                    vch.stockEntries.map((se, i) => (
-                      <tr key={i} className="text-center">
-                        <td className="py-1 px-2 border-r border-black font-mono">{i + 1}</td>
-                        <td className="py-1 px-3 border-r border-black text-left font-semibold">{se.itemName}</td>
-                        <td className="py-1 px-2 border-r border-black font-mono">{se.hsnCode}</td>
-                        <td className="py-1 px-2 border-r border-black font-mono">{se.qty} {se.unitSymbol}</td>
-                        <td className="py-1 px-2 border-r border-black font-mono text-right">{formatPaise(se.ratePaise, false)}</td>
-                        <td className="py-1 px-2 border-r border-black font-mono text-right">{formatPaise(se.amountPaise, false)}</td>
-                        <td className="py-1 px-2 border-r border-black font-mono">{se.gstRatePercent}%</td>
-                        <td className="py-1 px-2 font-mono font-bold text-right">{formatPaise(se.totalPaise, false)}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    vch.entries.filter(e => e.type === 'Cr').map((ent, i) => (
-                      <tr key={i} className="text-center">
-                        <td className="py-1 px-2 border-r border-black font-mono">{i + 1}</td>
-                        <td className="py-1 px-3 border-r border-black text-left font-semibold">{ent.ledgerName}</td>
-                        <td className="py-1 px-2 border-r border-black font-mono">9983</td>
-                        <td className="py-1 px-2 border-r border-black font-mono">1</td>
-                        <td className="py-1 px-2 border-r border-black font-mono text-right">{formatPaise(ent.amountPaise, false)}</td>
-                        <td className="py-1 px-2 border-r border-black font-mono text-right">{formatPaise(ent.amountPaise, false)}</td>
-                        <td className="py-1 px-2 border-r border-black font-mono">18%</td>
-                        <td className="py-1 px-2 font-mono font-bold text-right">{formatPaise(ent.amountPaise, false)}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t-2 border-black font-bold bg-gray-50">
-                    <td colSpan={5} className="py-1.5 px-3 text-right uppercase border-r border-black">Subtotal:</td>
-                    <td className="py-1.5 px-2 text-right font-mono border-r border-black">{formatPaise(vch.subtotalPaise, false)}</td>
-                    <td className="py-1.5 px-2 text-center border-r border-black">Tax</td>
-                    <td className="py-1.5 px-2 text-right font-mono">{formatPaise(vch.cgstTotalPaise + vch.sgstTotalPaise + vch.igstTotalPaise, false)}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-
-            {/* Tax breakdown & Grand Total */}
-            <div className="grid grid-cols-2 divide-x divide-black border border-black p-3 text-xs">
-              <div>
-                <div className="font-bold uppercase text-gray-700 mb-1">Invoice Total in Words:</div>
-                <div className="font-semibold italic text-black">{numberToIndianWords(vch.totalAmountPaise)}</div>
-
-                <div className="mt-3 pt-2 border-t border-gray-300">
-                  <div className="font-bold uppercase text-gray-700">Bank Details for NEFT / RTGS:</div>
-                  <div className="font-mono text-xs">
-                    <div>Bank: <strong>{activeCompany?.bankName || 'HDFC Bank Ltd'}</strong></div>
-                    <div>A/C No: <strong>{activeCompany?.bankAccountNumber || '50200012345678'}</strong></div>
-                    <div>IFSC: <strong>{activeCompany?.bankIfsc || 'HDFC0000128'}</strong></div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pl-3 space-y-1 font-mono">
-                <div className="flex justify-between">
-                  <span>Taxable Amount:</span>
-                  <span>{formatPaise(vch.subtotalPaise)}</span>
-                </div>
-                {vch.isInterState ? (
-                  <div className="flex justify-between">
-                    <span>Integrated Tax (IGST):</span>
-                    <span>{formatPaise(vch.igstTotalPaise)}</span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex justify-between">
-                      <span>Central Tax (CGST):</span>
-                      <span>{formatPaise(vch.cgstTotalPaise)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>State Tax (SGST):</span>
-                      <span>{formatPaise(vch.sgstTotalPaise)}</span>
-                    </div>
-                  </>
-                )}
-                <div className="flex justify-between pt-1 border-t-2 border-black text-sm font-bold">
-                  <span>Total Amount (INR):</span>
-                  <span>{formatPaise(vch.totalAmountPaise)}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Signature Footer */}
-            <div className="flex justify-between items-end pt-6 text-xs">
-              <div>
-                <p><strong>Declaration:</strong> We declare that this invoice shows the actual price of the goods</p>
-                <p>described and that all particulars are true and correct.</p>
-              </div>
-
-              <div className="text-center font-bold">
-                <div>For {activeCompany?.name}</div>
-                <div className="h-12"></div>
-                <div className="border-t border-black pt-1">Authorised Signatory</div>
-              </div>
+            <div style={{ width: ZOOM_SCALE[zoom], marginInline: 'auto' }} className="space-y-6 print:!w-full print:space-y-0">
+              {stockPages.map((pageLines, pageIdx) => (
+                <TaxInvoicePageSheet
+                  key={pageIdx + 1}
+                  vch={vch}
+                  meta={meta}
+                  activeCompany={activeCompany}
+                  copyLabel={copyLabel}
+                  taxInvoiceHeading={taxInvoiceHeading}
+                  buyerHeading={buyerHeading}
+                  pageLines={pageLines}
+                  ledgerLines={ledgerLines}
+                  hasStockRows={hasStockRows}
+                  hasAnyDiscount={hasAnyDiscount}
+                  pageNo={pageIdx + 1}
+                  totalPages={totalPages}
+                  currentPage={currentPage}
+                  templateStyle={templateStyle}
+                  printOptions={printOptions}
+                  upiUri={upiUri || ''}
+                  previousBalancePaise={previousBalancePaise}
+                />
+              ))}
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+        )}
+    </ModalShell>
   );
 };

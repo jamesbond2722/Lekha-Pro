@@ -16,6 +16,8 @@ import { CreateCategoryForm } from './CreateCategoryForm';
 import { CreateUnitForm } from './CreateUnitForm';
 import { CreateGodownForm } from './CreateGodownForm';
 import { X, Edit3 } from 'lucide-react';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { ModalShell } from '../common/ModalShell';
 
 interface AlterMasterModalProps {
   isOpen: boolean;
@@ -26,6 +28,7 @@ interface AlterMasterModalProps {
   categoryToEdit?: StockCategory | null;
   unitToEdit?: Unit | null;
   godownToEdit?: Godown | null;
+  newGroupParentId?: string | null;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -39,51 +42,70 @@ export const AlterMasterModal: React.FC<AlterMasterModalProps> = ({
   categoryToEdit,
   unitToEdit,
   godownToEdit,
+  newGroupParentId,
   onClose,
   onSaved
 }) => {
-  if (!isOpen) return null;
+  const { tr } = useTranslation();
 
   const title = ledgerToEdit
-    ? `Alter Ledger: ${ledgerToEdit.name}`
+    ? `${tr('Alter Ledger')}: ${ledgerToEdit.name}`
     : stockGroupToEdit
-    ? `Alter Stock Group: ${stockGroupToEdit.name}`
+    ? `${tr('Alter Stock Group')}: ${stockGroupToEdit.name}`
     : stockItemToEdit
-    ? `Alter Stock Item: ${stockItemToEdit.name}`
+    ? `${tr('Alter Stock Item')}: ${stockItemToEdit.name}`
     : categoryToEdit
-    ? `Alter Category: ${categoryToEdit.name}`
+    ? `${tr('Alter Category')}: ${categoryToEdit.name}`
     : unitToEdit
-    ? `Alter Unit: ${unitToEdit.symbol}`
+    ? `${tr('Alter Unit')}: ${unitToEdit.symbol}`
     : godownToEdit
-    ? `Alter Godown: ${godownToEdit.name}`
-    : `Alter Account Group: ${groupToEdit?.name || ''}`;
+    ? `${tr('Alter Godown')}: ${godownToEdit.name}`
+    : groupToEdit
+    ? `${tr('Alter Account Group')}: ${groupToEdit.name}`
+    : tr('Create Account Group');
 
   const handleSuccess = () => {
     onSaved();
     onClose();
   };
 
+  const isWideGroup =
+    (groupToEdit || newGroupParentId !== undefined) &&
+    !ledgerToEdit &&
+    !stockGroupToEdit &&
+    !stockItemToEdit &&
+    !categoryToEdit &&
+    !unitToEdit &&
+    !godownToEdit;
+
   return (
-    <div data-modal-root="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="bg-[#10243C] border-2 border-amber-500 rounded-xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col font-sans animate-in fade-in zoom-in-95 duration-150">
-        {/* Header */}
-        <div className="bg-[#1B3A5B] px-4 py-3 border-b border-[#2C4F76] flex items-center justify-between">
+    <ModalShell
+      isOpen={isOpen}
+      onDismiss={onClose}
+      enterAsTab
+      ariaLabel={title}
+      maxWidthClass={isWideGroup ? 'max-w-4xl' : 'max-w-xl'}
+      panelClassName="border-2 border-accent font-sans"
+      header={
+        <div className="px-4 py-3 flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <Edit3 className="w-4 h-4 text-amber-400" />
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+            <Edit3 className="w-4 h-4 text-accent" />
+            <h2 className="text-sm font-bold text-fg uppercase tracking-wider font-mono">
               {title}
             </h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded hover:bg-[#254F7C]"
+            className="text-fg-muted hover:text-fg p-1 rounded hover:bg-surface"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-
-        {/* Form Body */}
-        <div className="p-5 max-h-[75vh] overflow-y-auto">
+      }
+    >
+      {/* Form Body */}
+      <div className="p-5">
           {ledgerToEdit && (
             <CreateLedgerForm ledgerToEdit={ledgerToEdit} onSuccess={handleSuccess} onCancel={onClose} />
           )}
@@ -102,11 +124,21 @@ export const AlterMasterModal: React.FC<AlterMasterModalProps> = ({
           {godownToEdit && (
             <CreateGodownForm initialGodown={godownToEdit} onSuccess={handleSuccess} onCancel={onClose} />
           )}
-          {groupToEdit && !ledgerToEdit && !stockGroupToEdit && !stockItemToEdit && !categoryToEdit && !unitToEdit && !godownToEdit && (
-            <CreateGroupForm onSuccess={handleSuccess} onCancel={onClose} />
-          )}
+          {(groupToEdit || newGroupParentId !== undefined) &&
+            !ledgerToEdit &&
+            !stockGroupToEdit &&
+            !stockItemToEdit &&
+            !categoryToEdit &&
+            !unitToEdit &&
+            !godownToEdit && (
+              <CreateGroupForm
+                groupToEdit={groupToEdit}
+                initialParentId={newGroupParentId}
+                onSuccess={handleSuccess}
+                onCancel={onClose}
+              />
+            )}
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

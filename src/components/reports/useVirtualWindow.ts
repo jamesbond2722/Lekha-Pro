@@ -10,6 +10,19 @@ export function useVirtualWindow({ totalCount, rowHeight = 36, overscan = 8 }: V
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(500);
+  const [isPrinting, setIsPrinting] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onBefore = () => setIsPrinting(true);
+    const onAfter = () => setIsPrinting(false);
+    window.addEventListener('beforeprint', onBefore);
+    window.addEventListener('afterprint', onAfter);
+    return () => {
+      window.removeEventListener('beforeprint', onBefore);
+      window.removeEventListener('afterprint', onAfter);
+    };
+  }, []);
 
   const handleScroll = useCallback(() => {
     if (containerRef.current) {
@@ -19,7 +32,7 @@ export function useVirtualWindow({ totalCount, rowHeight = 36, overscan = 8 }: V
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el || typeof ResizeObserver === 'undefined') return;
 
     const ro = new ResizeObserver(entries => {
       for (const entry of entries) {
@@ -33,11 +46,11 @@ export function useVirtualWindow({ totalCount, rowHeight = 36, overscan = 8 }: V
   }, []);
 
   const totalHeight = totalCount * rowHeight;
-  const startIndex = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
+  const startIndex = isPrinting ? 0 : Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
   const visibleCount = Math.ceil(viewportHeight / rowHeight);
-  const endIndex = Math.min(totalCount, startIndex + visibleCount + overscan * 2);
+  const endIndex = isPrinting ? totalCount : Math.min(totalCount, startIndex + visibleCount + overscan * 2);
 
-  const offsetY = startIndex * rowHeight;
+  const offsetY = isPrinting ? 0 : startIndex * rowHeight;
 
   const scrollToRow = useCallback((index: number) => {
     const el = containerRef.current;
@@ -58,6 +71,7 @@ export function useVirtualWindow({ totalCount, rowHeight = 36, overscan = 8 }: V
     endIndex,
     offsetY,
     totalHeight,
-    scrollToRow
+    scrollToRow,
+    isPrinting
   };
 }

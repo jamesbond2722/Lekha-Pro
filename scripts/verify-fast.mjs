@@ -52,7 +52,7 @@ function runCommand(label, command, args, { stream = false } = {}) {
 }
 
 async function runStage1Parallel() {
-  console.log('\n=== Stage 1 (parallel): typecheck, lint, check:colors, check:wording ===');
+  console.log('\n=== Stage 1 (parallel): typecheck, lint, check:colors, check:wording, check:modals ===');
   const stageStart = Date.now();
 
   const tasks = [
@@ -60,6 +60,7 @@ async function runStage1Parallel() {
     runCommand('lint', npmCmd, ['run', 'lint']),
     runCommand('check:colors', npmCmd, ['run', 'check:colors']),
     runCommand('check:wording', npmCmd, ['run', 'check:wording']),
+    runCommand('check:modals', npmCmd, ['run', 'check:modals']),
   ];
 
   const results = await Promise.all(tasks);
@@ -72,7 +73,7 @@ async function runStage1Parallel() {
       failed = true;
       if (res.stdout.trim()) console.log(res.stdout.trim());
       if (res.stderr.trim()) console.error(res.stderr.trim());
-    } else if (res.label === 'check:colors' || res.label === 'check:wording') {
+    } else if (res.label === 'check:colors' || res.label === 'check:wording' || res.label === 'check:modals') {
       const summaryLine = res.stdout
         .trim()
         .split(/\r?\n/)

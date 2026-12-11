@@ -1,220 +1,279 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { exportToTallyXml, parseTallyXml, exportToCsv } from '../../services/tallyXml';
-import { 
-  Database, 
-  Download, 
-  Upload, 
-  FileSpreadsheet, 
-  ArrowLeft, 
-  CheckCircle2, 
-  AlertCircle, 
-  FileCode,
-  Sparkles
-} from 'lucide-react';
+import { loadMigrationFiles, type LoadedXlsxSheet } from '../../services/migrationFileLoader';
+import { downloadCsvExport, downloadXmlExport } from '../../services/tallyWebFallbackImport';
+import { confirmTallyMigrationImport } from '../../services/migrationImportRunner';
+import type { TallyImportOptions, TallyImportSummary, TallyParsedBundle } from '../../shared/tallyImportTypes';
+import { TallyImportPreviewCard } from './TallyImportPreviewCard';
+import { SpreadsheetImportPanel } from './SpreadsheetImportPanel';
+import { LiveConnectorPanel } from './LiveConnectorPanel';
+import { XmlBackupPanel } from './XmlBackupPanel';
+import { BulkExcelVoucherPanel } from './BulkExcelVoucherPanel';
+import { MigrationStatusBanner } from './MigrationStatusBanner';
+import { MigrationStepBar } from './MigrationStepBar';
+import { formatHumanSyncError } from '../../utils/liveSyncErrorHelper';
+import { Upload, FileCode, FileSpreadsheet, Wifi, ArrowLeftRight } from 'lucide-react';
+import { useTranslation } from '../../i18n/LanguageContext';
 
-export const TallyMigrationView: React.FC = () => {
-  const { 
-    activeCompany, 
-    ledgers, 
-    vouchers, 
-    stockItems, 
-    data, 
-    setActiveView, 
-    saveLedger, 
-    saveVoucher 
-  } = useApp();
+interface TallyMigrationViewProps {
+  onCloseStartup?: () => void;
+}
 
+type MigrationTab = 'spreadsheet' | 'bulkExcel' | 'live' | 'xml';
+
+export const TallyMigrationView: React.FC<TallyMigrationViewProps> = ({ onCloseStartup }) => {
+  const { tr } = useTranslation();
+  const { activeCompany, ledgers, vouchers, stockItems, periodFrom, periodTo, setPeriod, saveLedger, saveVoucher, refreshData, updatePluginSettings } = useApp();
+  const [activeMethod, setActiveMethod] = useState<MigrationTab>('spreadsheet');
+  const [incomingSpreadsheet, setIncomingSpreadsheet] = useState<{ name: string; text: string } | null>(null);
+  const [incomingWorkbook, setIncomingWorkbook] = useState<{ fileName: string; sheets: LoadedXlsxSheet[] } | null>(null);
+  const [exportScope, setExportScope] = useState<'all' | 'period' | 'masters'>('all');
   const [importStatus, setImportStatus] = useState<{
-    success: boolean;
-    message: string;
+    type: 'success' | 'error' | 'info' | null;
+    text: string;
     logs: string[];
-  } | null>(null);
+    summary?: TallyImportSummary;
+  }>({ type: null, text: '', logs: [] });
+  const [parsedBundle, setParsedBundle] = useState<TallyParsedBundle | null>(null);
+  const [loadedFiles, setLoadedFiles] = useState<Array<{ name: string; bundle: TallyParsedBundle }>>([]);
+  const [importOptions, setImportOptions] = useState<TallyImportOptions>({
+    openingFyStartDate: activeCompany?.financialYearStart || '2024-04-01',
+    mode: 'running',
+    skipDuplicateVouchers: true,
+    autoCreateMissingLedgers: true,
+    selectedFyIds: []
+  });
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  const [xmlPreview, setXmlPreview] = useState<string>('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const effectiveFrom = periodFrom || activeCompany?.financialYearStart || '';
+  const effectiveTo = periodTo || activeCompany?.financialYearEnd || '';
 
-  // Generate Tally XML
-  const handleExportTallyXml = () => {
-    if (!activeCompany) return;
-    const xml = exportToTallyXml(activeCompany, ledgers, vouchers, stockItems);
-    setXmlPreview(xml.slice(0, 1500) + '\n\n... [truncated for preview, click Download for full file]');
+  const handleExportXml = () => { if (activeCompany) downloadXmlExport(activeCompany, ledgers, vouchers, stockItems, exportScope, effectiveFrom, effectiveTo); };
+  const handleExportCsv = () => { if (activeCompany) downloadCsvExport(activeCompany, ledgers, vouchers, exportScope, effectiveFrom, effectiveTo); };
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-    const blob = new Blob([xml], { type: 'text/xml;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `TallyPrime_Export_${activeCompany.name.replace(/\s+/g, '_')}.xml`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  const applyReadyBundle = (bundle: TallyParsedBundle, sourceLabel: string) => {
+    setParsedBundle(bundle);
+    const defaultFyStart = bundle.detectedYears[0]?.startDate || bundle.booksFrom || activeCompany?.financialYearStart || '2024-04-01';
+    const srcComp = (bundle.companyName || bundle.companyProfile?.name || '').trim().toLowerCase();
+    const activeComp = (activeCompany?.name || '').trim().toLowerCase();
+    const hasMismatch = Boolean(srcComp && activeComp && srcComp !== activeComp);
+    setImportOptions((prev) => ({
+      ...prev,
+      openingFyStartDate: defaultFyStart,
+      selectedFyIds: bundle.detectedYears.map((y) => y.id),
+      companyAction: !activeCompany || hasMismatch ? 'create_new' : 'keep_current',
+      updateCompanyProfile: !hasMismatch
+    }));
+    setImportStatus({ type: 'info', text: `Analyzed ${sourceLabel}. Review Financial Years and click Import.`, logs: bundle.logs });
   };
 
-  // Import Tally XML file
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !activeCompany) return;
+  const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files ? Array.from(e.target.files) : [];
+    if (fileList.length === 0) return;
 
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      try {
-        const text = event.target?.result as string;
-        const result = parseTallyXml(text, activeCompany.id);
-
-        // Save imported ledgers
-        for (const led of result.newLedgers) {
-          await saveLedger(led);
-        }
-        // Save imported vouchers
-        for (const vch of result.newVouchers) {
-          await saveVoucher(vch);
-        }
-
-        setImportStatus({
-          success: true,
-          message: `Successfully imported ${result.importedLedgersCount} ledgers and ${result.importedVouchersCount} vouchers from ${file.name}.`,
-          logs: result.log
-        });
-      } catch (err: any) {
-        setImportStatus({
-          success: false,
-          message: `Failed to import Tally XML: ${err.message}`,
-          logs: [err.message]
-        });
+    setIsProcessing(true);
+    setImportStatus({ type: 'info', text: 'Reading selected file(s)...', logs: [] });
+    try {
+      const loaded = await loadMigrationFiles(fileList, loadedFiles);
+      if (loaded.kind === 'xlsx') {
+        setActiveMethod('spreadsheet');
+        setIncomingSpreadsheet(null);
+        setIncomingWorkbook({ fileName: loaded.fileName, sheets: loaded.sheets });
+        setImportStatus({ type: 'info', text: `Loaded Excel workbook ${loaded.fileName} (${loaded.sheets.length} sheet(s)). Map columns and click Analyze.`, logs: [] });
+      } else if (loaded.kind === 'csv') {
+        setActiveMethod('spreadsheet');
+        setIncomingWorkbook(null);
+        setIncomingSpreadsheet({ name: loaded.fileName, text: loaded.text });
+        setImportStatus({ type: 'info', text: `Loaded ${loaded.fileName}. Review column mapping and click Analyze.`, logs: [] });
+      } else {
+        setLoadedFiles(loaded.nextLoaded);
+        applyReadyBundle(loaded.merged, loaded.sourceLabel);
       }
+    } catch (err: any) {
+      setImportStatus({ type: 'error', text: formatHumanSyncError(err).message, logs: [] });
+    } finally {
+      setIsProcessing(false);
       e.target.value = '';
-    };
-    reader.readAsText(file);
+    }
   };
+
+  const handleConfirmImport = async (mastersOnly = false) => {
+    if (!parsedBundle) return;
+    setIsProcessing(true);
+    setImportStatus({
+      type: 'info',
+      text: mastersOnly ? 'Updating masters & company profile...' : 'Importing data safely into company books...',
+      logs: parsedBundle.logs
+    });
+
+    try {
+      const outcome = await confirmTallyMigrationImport({
+        parsedBundle,
+        importOptions,
+        mastersOnly,
+        activeCompany,
+        ledgers,
+        refreshData,
+        setPeriod,
+        saveLedger,
+        saveVoucher
+      });
+      setImportStatus({
+        type: 'success',
+        text: outcome.text,
+        logs: outcome.logs,
+        summary: outcome.summary
+      });
+      await updatePluginSettings({ onboardingStatus: 'pending' });
+      if (outcome.keepPreviewForVouchers) {
+        setImportOptions((prev) => ({ ...prev, companyAction: 'keep_current', updateCompanyProfile: false }));
+      } else {
+        setParsedBundle(null);
+        setLoadedFiles([]);
+      }
+    } catch (err: any) {
+      setImportStatus({
+        type: 'error',
+        text: formatHumanSyncError(err).message,
+        logs: parsedBundle.logs
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const currentStep: 1 | 2 | 3 =
+    importStatus.type === 'success' ? 3 : parsedBundle ? 2 : 1;
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-[#0A192F] text-slate-100">
-      {/* Hidden file input */}
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleFileSelect}
-        accept=".xml"
-        className="hidden"
-      />
+    <div className="flex-1 min-h-0 overflow-y-auto w-full bg-app text-fg">
+      <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-4 animate-fadeIn">
+        {/* Header */}
+        <div className="bg-surface border border-line rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="p-2.5 rounded-xl bg-accent-soft text-accent shrink-0">
+              <ArrowLeftRight className="w-5 h-5" />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-fg">{tr('Data Import & Migration Center')}</h2>
+              <p className="text-fg-muted text-xs mt-0.5">
+                {tr('Switch effortlessly from Excel, CSV, Zoho Books, Vyapar, Busy, Marg, Live Desktop Port 9000, or legacy XML backups')}
+              </p>
+            </div>
+          </div>
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#1E3A5F] gap-2">
-        <div className="flex items-center space-x-3">
-          <button
-            onClick={() => setActiveView('dashboard')}
-            className="p-1.5 rounded bg-[#132A44] hover:bg-[#1C3E60] text-slate-300"
-            title="Back to Dashboard (Esc)"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div>
-            <h1 className="text-xl font-bold text-white flex items-center gap-2">
-              <Database className="w-5 h-5 text-[#F7B500]" />
-              <span>TallyPrime XML Migration & CA Export</span>
-            </h1>
-            <p className="text-xs text-slate-400 font-mono">
-              Bi-directional data interchange: TallyPrime &lt;ENVELOPE&gt; XML & CSV for Auditors
-            </p>
+          <div className="flex items-center gap-2 shrink-0">
+            {onCloseStartup && (
+              <button
+                type="button"
+                onClick={onCloseStartup}
+                className="px-3 py-2 rounded-lg border border-line bg-app hover:border-accent text-fg text-xs font-semibold transition"
+              >
+                ← {tr('Back to Start')} (Esc)
+              </button>
+            )}
+            <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent hover:opacity-95 text-accent-fg text-xs font-semibold cursor-pointer transition shadow-sm shrink-0">
+              <Upload className="w-4 h-4" />
+              <span>{tr(isProcessing ? 'Analyzing...' : 'Upload Excel / CSV / XML')}</span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept=".xlsx,.xls,.csv,.tsv,.txt,.xml"
+                className="hidden"
+                onChange={(e) => void handleFilesSelected(e)}
+                disabled={isProcessing}
+              />
+            </label>
           </div>
         </div>
-      </div>
 
-      {/* Status banner */}
-      {importStatus && (
-        <div className={`p-4 rounded-lg border flex flex-col space-y-2 text-xs font-mono ${
-          importStatus.success
-            ? 'bg-emerald-950/50 border-emerald-800 text-emerald-300'
-            : 'bg-rose-950/50 border-rose-800 text-rose-300'
-        }`}>
-          <div className="flex items-center space-x-2 font-bold">
-            {importStatus.success ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
-            <span>{importStatus.message}</span>
-          </div>
-          <div className="text-xs text-slate-300 space-y-0.5 pl-6">
-            {importStatus.logs.map((log, i) => (
-              <div key={i}>• {log}</div>
-            ))}
-          </div>
+        <MigrationStepBar currentStep={currentStep} />
+
+        {/* Method Tabs */}
+        <div className="bg-surface p-1 rounded-xl border border-line flex flex-wrap gap-1 w-fit text-xs shadow-sm">
+          {([
+            ['spreadsheet', FileSpreadsheet, 'Excel / CSV & Copy-Paste'],
+            ['live', Wifi, 'Direct Live Sync (Port 9000)'],
+            ['xml', FileCode, 'XML Files & Backup Exports']
+          ] as Array<[MigrationTab, React.ElementType, string]>).map(([id, Icon, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveMethod(id)}
+              className={`px-3.5 py-2 rounded-lg font-medium flex items-center gap-1.5 transition ${
+                activeMethod === id
+                  ? 'bg-accent text-accent-fg font-semibold shadow-sm'
+                  : 'text-fg-secondary hover:text-fg hover:bg-surface-subtle'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{tr(label)}</span>
+            </button>
+          ))}
         </div>
+
+        {activeMethod === 'spreadsheet' && (
+          <SpreadsheetImportPanel
+            activeCompanyName={activeCompany?.name || ''}
+            incomingText={incomingSpreadsheet}
+            incomingWorkbook={incomingWorkbook}
+            onBrowseCsvClick={() => fileInputRef.current?.click()}
+            onBundleReady={applyReadyBundle}
+            onError={(msg) => setImportStatus({ type: 'error', text: msg, logs: [] })}
+          />
+        )}
+
+        {activeMethod === 'live' && (
+          <LiveConnectorPanel
+            defaultFromDate={effectiveFrom}
+            defaultToDate={effectiveTo}
+            onBundleReady={applyReadyBundle}
+            onError={(msg) => setImportStatus({ type: 'error', text: msg, logs: [] })}
+          />
+        )}
+
+        {activeMethod === 'bulkExcel' && <BulkExcelVoucherPanel />}
+
+      {activeMethod === 'xml' && (
+          <XmlBackupPanel
+            exportScope={exportScope}
+            setExportScope={setExportScope}
+            effectiveFrom={effectiveFrom}
+            effectiveTo={effectiveTo}
+            isProcessing={isProcessing}
+            loadedFiles={loadedFiles}
+            onExportXml={handleExportXml}
+            onExportCsv={handleExportCsv}
+            onBrowseXml={() => fileInputRef.current?.click()}
+          />
+        )}
+
+      {parsedBundle && (
+        <TallyImportPreviewCard
+          activeCompanyName={activeCompany?.name || ''}
+          bundle={parsedBundle}
+          options={importOptions}
+          isImporting={isProcessing}
+          onChangeOptions={setImportOptions}
+          onConfirmImport={handleConfirmImport}
+          onClear={() => {
+            setParsedBundle(null);
+            setLoadedFiles([]);
+            setImportStatus({ type: null, text: '', logs: [] });
+          }}
+        />
       )}
 
-      {/* Two Main Cards: Export and Import */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Export to Tally XML */}
-        <div className="bg-[#10243C] border border-[#23456C] rounded-lg p-5 shadow-sm space-y-4">
-          <div className="flex items-center space-x-3">
-            <div className="p-2.5 rounded-lg bg-amber-950/60 border border-amber-800/60 text-[#F7B500]">
-              <FileCode className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-white">Export to TallyPrime XML</h3>
-              <p className="text-xs text-slate-400">Generate official &lt;ENVELOPE&gt; XML format</p>
-            </div>
-          </div>
-
-          <div className="text-xs text-slate-300 space-y-2 bg-[#0B1A2C] p-3 rounded border border-[#1E3A5F]">
-            <p>This exports all current masters and transactions:</p>
-            <ul className="list-disc pl-4 space-y-1 text-slate-400 font-mono text-xs">
-              <li>{ledgers.length} Ledgers with Group parentage & Opening balances</li>
-              <li>{stockItems.length} Stock items with HSN codes & Units</li>
-              <li>{vouchers.length} Vouchers with Dr/Cr entries & amounts</li>
-            </ul>
-          </div>
-
-          <button
-            onClick={handleExportTallyXml}
-            className="w-full py-2.5 px-4 rounded bg-[#F7B500] hover:bg-[#d99e00] text-slate-950 font-bold text-xs flex items-center justify-center space-x-2 shadow-md transition"
-          >
-            <Download className="w-4 h-4" />
-            <span>Download TallyPrime &lt;ENVELOPE&gt; XML</span>
-          </button>
-        </div>
-
-        {/* Import Tally XML */}
-        <div className="bg-[#10243C] border border-[#23456C] rounded-lg p-5 shadow-sm space-y-4">
-          <div className="flex items-center space-x-3">
-            <div className="p-2.5 rounded-lg bg-emerald-950/60 border border-emerald-800/60 text-emerald-400">
-              <Upload className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-white">Import from Tally XML</h3>
-              <p className="text-xs text-slate-400">Migrate existing TallyPrime data</p>
-            </div>
-          </div>
-
-          <div className="text-xs text-slate-300 space-y-2 bg-[#0B1A2C] p-3 rounded border border-[#1E3A5F]">
-            <p>Upload an exported XML file from TallyPrime:</p>
-            <ul className="list-disc pl-4 space-y-1 text-slate-400 font-mono text-xs">
-              <li>Automatically parses LEDGER tags & balances</li>
-              <li>Automatically parses VOUCHER tags & ALLLEDGERENTRIES</li>
-              <li>Enforces 100% offline parsing in browser with zero server upload</li>
-            </ul>
-          </div>
-
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="w-full py-2.5 px-4 rounded bg-[#107C41] hover:bg-[#13924d] text-white font-bold text-xs flex items-center justify-center space-x-2 shadow-md transition"
-          >
-            <Upload className="w-4 h-4" />
-            <span>Select & Import Tally XML File</span>
-          </button>
-        </div>
+        <MigrationStatusBanner
+          type={importStatus.type}
+          text={importStatus.text}
+          logs={importStatus.logs}
+          monthlyCoverage={importStatus.summary?.monthlyCoverage}
+          openingReconciliation={importStatus.summary?.openingReconciliation}
+        />
       </div>
-
-      {/* XML Code Preview (if generated) */}
-      {xmlPreview && (
-        <div className="bg-[#10243C] border border-[#23456C] rounded-lg p-4 space-y-2">
-          <div className="flex justify-between items-center text-xs font-mono text-slate-300">
-            <span>TallyPrime XML Preview:</span>
-            <span className="text-[#F7B500]">XML 1.0 UTF-8</span>
-          </div>
-          <pre className="bg-[#081424] p-3 rounded border border-[#1C3756] text-xs font-mono text-emerald-400 overflow-x-auto max-h-60">
-            {xmlPreview}
-          </pre>
-        </div>
-      )}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import type { SqliteDatabase } from '../db/types';
+import { getAssetPath } from '../db/assetPaths';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -38,7 +39,7 @@ export interface CompanyProfile {
 }
 
 export function loadFeatureDefinitions(templatesDir?: string): FeatureDefinition[] {
-  const baseDir = templatesDir || path.resolve(__dirname, '../templates');
+  const baseDir = templatesDir || getAssetPath('templates');
   const filePath = path.join(baseDir, 'features.json');
   if (!fs.existsSync(filePath)) {
     throw new Error(`Features definition file not found at: ${filePath}`);
@@ -108,7 +109,7 @@ export function resetFeaturesToIndustryDefault(
   if (!profile || !profile.industryKey) {
     throw new Error('No company profile or industry key found to reset features.');
   }
-  const baseDir = templatesDir || path.resolve(__dirname, '../templates');
+  const baseDir = templatesDir || getAssetPath('templates');
   const manifestPath = path.join(baseDir, 'industries', `${profile.industryKey}.json`);
   if (!fs.existsSync(manifestPath)) {
     throw new Error(`Industry manifest not found for reset: ${profile.industryKey}`);

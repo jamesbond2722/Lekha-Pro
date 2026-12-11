@@ -1,18 +1,20 @@
-import React from 'react';
-import { 
-  Plus, 
-  ArrowLeft, 
-  Book, 
-  Box, 
-  Layers, 
-  Ruler, 
-  Search, 
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  Book,
+  Box,
+  ChevronDown,
   FolderTree,
+  Layers,
+  Plus,
+  Ruler,
+  Search,
   Tag,
   Warehouse
 } from 'lucide-react';
+import { useTranslation } from '../../i18n/LanguageContext';
 
-export type MastersTab = 'ledgers' | 'groupSummary' | 'stockTree' | 'stock' | 'groups' | 'units' | 'categories' | 'godowns';
+export type MastersTab = 'ledgers' | 'groupSummary' | 'stockTree' | 'stock' | 'groups' | 'units' | 'categories' | 'godowns' | 'costCentres';
 
 interface MastersHeaderProps {
   activeTab: MastersTab;
@@ -26,7 +28,10 @@ interface MastersHeaderProps {
   unitsCount: number;
   categoriesCount: number;
   godownsCount: number;
+  showGodowns?: boolean;
+  showCostCentres?: boolean;
   onBack: () => void;
+  onNewGroup?: () => void;
   onNewLedger: () => void;
   onNewStockGroup: () => void;
   onNewStockItem: () => void;
@@ -47,7 +52,10 @@ export const MastersHeader: React.FC<MastersHeaderProps> = ({
   unitsCount,
   categoriesCount,
   godownsCount,
+  showGodowns = true,
+  showCostCentres = true,
   onBack,
+  onNewGroup,
   onNewLedger,
   onNewStockGroup,
   onNewStockItem,
@@ -55,168 +63,226 @@ export const MastersHeader: React.FC<MastersHeaderProps> = ({
   onNewUnit,
   onNewGodown
 }) => {
+  const { t, tr } = useTranslation();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [createMoreOpen, setCreateMoreOpen] = useState(false);
+
+  const primaryTabs: Array<[MastersTab, React.ElementType, string]> = [
+    ['ledgers', Book, `${tr('Ledgers')} (${ledgersCount})`],
+    ['groupSummary', FolderTree, tr('Account Groups')],
+    ['stockTree', FolderTree, tr('Stock Groups')],
+    ['stock', Box, `${tr('Stock Items')} (${stockItemsCount})`]
+  ];
+
+  const secondaryTabs = useMemo(() => {
+    const items: Array<{ id: MastersTab; icon: React.ElementType; label: string }> = [
+      { id: 'groups', icon: Layers, label: `${tr('Account Groups List')} (${groupsCount})` },
+      { id: 'units', icon: Ruler, label: `${tr('Units')} (${unitsCount})` },
+      { id: 'categories', icon: Tag, label: `${tr('Categories')} (${categoriesCount})` }
+    ];
+    if (showGodowns) {
+      items.push({ id: 'godowns', icon: Warehouse, label: `${tr('Godowns')} (${godownsCount})` });
+    }
+    if (showCostCentres) {
+      items.push({ id: 'costCentres', icon: Layers, label: tr('Cost Centres & Budgets') });
+    }
+    return items;
+  }, [groupsCount, unitsCount, categoriesCount, godownsCount, showGodowns, showCostCentres, tr]);
+
+  const activeSecondary = secondaryTabs.find((s) => s.id === activeTab);
+  const tabsOrder = primaryTabs.map(([id]) => id);
+
+  const handleTabsKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const idx = Math.max(0, tabsOrder.indexOf(activeTab));
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setActiveTab(tabsOrder[(idx + 1) % tabsOrder.length]);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setActiveTab(tabsOrder[(idx - 1 + tabsOrder.length) % tabsOrder.length]);
+    } else if (e.key === '/') {
+      e.preventDefault();
+      searchRef.current?.focus();
+    }
+  };
+
   return (
     <div className="space-y-3">
       {/* Top Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between pb-3 border-b border-[#1E3A5F] gap-2">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between pb-3 border-b border-line gap-3">
         <div className="flex items-center space-x-3">
           <button
+            tabIndex={-1}
             onClick={onBack}
-            className="p-1.5 rounded bg-[#132A44] hover:bg-[#1C3E60] text-slate-300"
-            title="Back to Dashboard (Esc)"
+            className="p-2 rounded-lg bg-surface-subtle hover:bg-app border border-line text-fg-secondary hover:text-fg transition"
+            title="Back to Home (Esc)"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-white flex items-center gap-2">
-              <Layers className="w-5 h-5 text-[#F7B500]" />
-              <span>Masters Management & Chart of Accounts</span>
+            <h1 className="text-xl font-bold text-fg flex items-center gap-2">
+              <span className="p-1.5 rounded-lg bg-accent-soft text-accent"><Layers className="w-5 h-5" /></span>
+              <span>{t('masManageTitle')}</span>
             </h1>
-            <p className="text-xs text-slate-400 font-mono">
-              {companyName} • Groups, ledgers, stock items, categories, units & godowns
-            </p>
+            <p className="text-xs text-fg-muted mt-0.5">{companyName} • {t('masManageDesc')}</p>
           </div>
         </div>
 
         <div className="flex items-center flex-wrap gap-1.5">
           <button
+            tabIndex={-1}
             onClick={onNewLedger}
-            className="flex items-center space-x-1 bg-[#107C41] hover:bg-[#13924d] text-white px-2.5 py-1.5 rounded text-xs font-bold transition shadow-sm"
+            className="flex items-center space-x-1 bg-accent hover:opacity-95 text-accent-fg px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-sm"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>+ Ledger [Alt+C]</span>
+            <span>{tr('New Ledger (Alt+C)')}</span>
           </button>
           <button
+            tabIndex={-1}
             onClick={onNewStockItem}
-            className="flex items-center space-x-1 bg-[#1B3A5B] hover:bg-[#254F7C] text-sky-300 px-2.5 py-1.5 rounded text-xs font-bold transition border border-[#2C4F76]"
+            className="flex items-center space-x-1 bg-surface-subtle hover:bg-app text-accent px-2.5 py-1.5 rounded-lg text-xs font-medium transition border border-line hover:border-accent"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>+ Stock Item</span>
+            <span>{tr('Stock Item')}</span>
           </button>
-          <button
-            onClick={onNewStockGroup}
-            className="flex items-center space-x-1 bg-[#1A3F68] hover:bg-[#235388] text-amber-300 px-2 py-1.5 rounded text-xs font-semibold transition border border-[#2C4F76]"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ Stock Group</span>
-          </button>
-          <button
-            onClick={onNewCategory}
-            className="flex items-center space-x-1 bg-[#183556] hover:bg-[#21466E] text-slate-200 px-2 py-1.5 rounded text-xs font-semibold transition border border-[#2C4F76]"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ Category</span>
-          </button>
-          <button
-            onClick={onNewUnit}
-            className="flex items-center space-x-1 bg-[#183556] hover:bg-[#21466E] text-slate-200 px-2 py-1.5 rounded text-xs font-semibold transition border border-[#2C4F76]"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ Unit</span>
-          </button>
-          <button
-            onClick={onNewGodown}
-            className="flex items-center space-x-1 bg-[#183556] hover:bg-[#21466E] text-slate-200 px-2 py-1.5 rounded text-xs font-semibold transition border border-[#2C4F76]"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ Godown</span>
-          </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={() => setCreateMoreOpen((v) => !v)}
+              className="flex items-center gap-1 bg-surface-subtle hover:bg-app text-fg-secondary hover:text-fg px-2.5 py-1.5 rounded-lg text-xs font-medium transition border border-line"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{tr('More')}</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+            {createMoreOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full mt-1 w-44 bg-surface border border-line rounded-xl shadow-xl z-40 p-1 text-xs"
+                onMouseLeave={() => setCreateMoreOpen(false)}
+              >
+                {onNewGroup && (
+                  <button type="button" tabIndex={-1} onClick={() => { setCreateMoreOpen(false); onNewGroup(); }}
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-app text-fg flex items-center gap-1.5">
+                    <Plus className="w-3.5 h-3.5 text-accent" /><span>{tr('A/c Group')}</span>
+                  </button>
+                )}
+                <button type="button" tabIndex={-1} onClick={() => { setCreateMoreOpen(false); onNewStockGroup(); }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-app text-fg flex items-center gap-1.5">
+                  <Plus className="w-3.5 h-3.5 text-accent" /><span>{tr('Stock Group')}</span>
+                </button>
+                <button type="button" tabIndex={-1} onClick={() => { setCreateMoreOpen(false); onNewCategory(); }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-app text-fg flex items-center gap-1.5">
+                  <Plus className="w-3.5 h-3.5 text-accent" /><span>{tr('Category')}</span>
+                </button>
+                <button type="button" tabIndex={-1} onClick={() => { setCreateMoreOpen(false); onNewUnit(); }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-app text-fg flex items-center gap-1.5">
+                  <Plus className="w-3.5 h-3.5 text-accent" /><span>{tr('Unit')}</span>
+                </button>
+                {showGodowns && (
+                  <button type="button" tabIndex={-1} onClick={() => { setCreateMoreOpen(false); onNewGodown(); }}
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-app text-fg flex items-center gap-1.5">
+                    <Plus className="w-3.5 h-3.5 text-accent" /><span>{tr('Godown')}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Tabs & Search */}
+      {/* Primary Tabs + Other Masters menu + Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex bg-[#10243C] p-1 rounded-lg border border-[#23456C] overflow-x-auto gap-1">
-          <button
-            onClick={() => setActiveTab('stockTree')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition whitespace-nowrap ${
-              activeTab === 'stockTree' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="Master categories"
+            onKeyDown={handleTabsKeyDown}
+            className="flex bg-surface-subtle p-1 rounded-xl border border-line overflow-x-auto gap-1"
           >
-            <FolderTree className="w-3.5 h-3.5" />
-            <span>Stock Groups Tree</span>
-          </button>
+            {primaryTabs.map(([id, Icon, label]) => (
+              <button
+                key={id}
+                type="button"
+                tabIndex={-1}
+                onClick={() => setActiveTab(id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1.5 transition whitespace-nowrap ${
+                  activeTab === id
+                    ? 'bg-accent text-accent-fg font-semibold shadow-sm'
+                    : 'text-fg-secondary hover:text-fg hover:bg-surface'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
 
-          <button
-            onClick={() => setActiveTab('stock')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition whitespace-nowrap ${
-              activeTab === 'stock' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <Box className="w-3.5 h-3.5" />
-            <span>Stock Items ({stockItemsCount})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('ledgers')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition whitespace-nowrap ${
-              activeTab === 'ledgers' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <Book className="w-3.5 h-3.5" />
-            <span>Ledgers ({ledgersCount})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('groupSummary')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition whitespace-nowrap ${
-              activeTab === 'groupSummary' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <FolderTree className="w-3.5 h-3.5" />
-            <span>Account Groups Tree</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('groups')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition whitespace-nowrap ${
-              activeTab === 'groups' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Account Groups List ({groupsCount})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('categories')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition whitespace-nowrap ${
-              activeTab === 'categories' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <Tag className="w-3.5 h-3.5" />
-            <span>Categories ({categoriesCount})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('units')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition whitespace-nowrap ${
-              activeTab === 'units' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <Ruler className="w-3.5 h-3.5" />
-            <span>Units ({unitsCount})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('godowns')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center space-x-1.5 transition whitespace-nowrap ${
-              activeTab === 'godowns' ? 'bg-[#F7B500] text-slate-950 font-bold shadow' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <Warehouse className="w-3.5 h-3.5" />
-            <span>Godowns ({godownsCount})</span>
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={() => setOtherOpen((v) => !v)}
+              className={`px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition ${
+                activeSecondary
+                  ? 'bg-accent text-accent-fg border-accent font-semibold shadow-sm'
+                  : 'bg-surface-subtle border-line text-fg-secondary hover:text-fg hover:border-accent'
+              }`}
+            >
+              <span>{activeSecondary ? activeSecondary.label : tr('Other Masters')}</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+            {otherOpen && (
+              <div
+                role="menu"
+                className="absolute left-0 top-full mt-1 w-56 bg-surface border border-line rounded-xl shadow-xl z-40 p-1 text-xs"
+                onMouseLeave={() => setOtherOpen(false)}
+              >
+                {secondaryTabs.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      tabIndex={-1}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setOtherOpen(false);
+                      }}
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center gap-2 transition ${
+                        activeTab === item.id ? 'bg-accent text-accent-fg font-semibold' : 'hover:bg-app text-fg'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
         {activeTab !== 'stockTree' && activeTab !== 'groupSummary' && (
           <div className="relative w-full sm:w-64">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-fg-muted" />
             <input
+              ref={searchRef}
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search masters..."
-              className="w-full bg-[#10243C] border border-[#23456C] rounded pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && search) {
+                  e.stopPropagation();
+                  setSearch('');
+                }
+              }}
+              placeholder={tr('Search masters (or press /)...')}
+              aria-label="Search masters"
+              className="w-full bg-surface border border-line focus:border-accent rounded-lg pl-8 pr-3 py-1.5 text-xs text-fg focus:outline-none"
             />
           </div>
         )}

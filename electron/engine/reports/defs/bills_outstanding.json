@@ -1,0 +1,27 @@
+{
+  "id": "bills_outstanding",
+  "title": "Bills Outstanding (Bill-by-Bill)",
+  "category": "accounting",
+  "source": "bills_outstanding",
+  "params": ["asOnDate", "partyId", "type"],
+  "columns": [
+    { "key": "partyName", "label": "Party Ledger", "type": "text", "align": "left", "width": 200 },
+    { "key": "refName", "label": "Bill Ref No", "type": "text", "align": "left", "width": 140 },
+    { "key": "date", "label": "Bill Date", "type": "date", "align": "left", "width": 110 },
+    { "key": "dueDate", "label": "Due Date", "type": "date", "align": "left", "width": 110 },
+    { "key": "overdueDays", "label": "Overdue (d)", "type": "number", "align": "right", "width": 95 },
+    { "key": "type", "label": "Dr/Cr", "type": "badge", "align": "center", "width": 75 },
+    { "key": "originalPaise", "label": "Bill Amount", "type": "money", "align": "right", "width": 130, "total": true },
+    { "key": "clearedPaise", "label": "Cleared", "type": "money", "align": "right", "width": 120, "total": true },
+    { "key": "pendingPaise", "label": "Pending Balance", "type": "money", "align": "right", "width": 140, "total": true }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "overdueDays", "direction": "desc" },
+  "drilldown": {
+    "targetReport": "ledger_statement",
+    "paramsMap": { "ledgerId": "partyId", "ledgerName": "partyName" }
+  },
+  "filters": ["asOnDate", "party"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_ageing"
+}

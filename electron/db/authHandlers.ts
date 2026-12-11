@@ -13,6 +13,7 @@ import {
   changeUserRole,
   getAuthStatus,
   getCompanyAccess,
+  listLoginProfiles,
   listUserAccounts,
   lock,
   login,
@@ -24,6 +25,7 @@ import {
   skipSetup
 } from '../engine/auth/authService';
 import type { UserRole } from '../engine/auth/authEngine';
+import { getAllAppSettings, setAppSetting } from './queries/appSettingsQueries';
 
 function appDatabase() {
   const userData = app ? app.getPath('userData') : process.cwd();
@@ -63,7 +65,7 @@ export function registerAuthIpcHandlers(): void {
     try {
       return {
         success: true,
-        data: login(appDatabase(), input?.username, input?.password)
+        data: login(appDatabase(), input?.username, input?.password, input?.companyFilePath)
       };
     } catch (err) {
       return fail(err);
@@ -74,6 +76,14 @@ export function registerAuthIpcHandlers(): void {
     try {
       lock();
       return { success: true, data: getAuthStatus(appDatabase()) };
+    } catch (err) {
+      return fail(err);
+    }
+  });
+
+  ipcMain.handle('auth:listLoginProfiles', async () => {
+    try {
+      return { success: true, data: listLoginProfiles(appDatabase()) };
     } catch (err) {
       return fail(err);
     }
@@ -156,6 +166,24 @@ export function registerAuthIpcHandlers(): void {
   ipcMain.handle('auth:setCompanyAccess', async (_event, input) => {
     try {
       saveCompanyAccess(appDatabase(), input?.userId, input?.rows || []);
+      return { success: true, data: true };
+    } catch (err) {
+      return fail(err);
+    }
+  });
+
+  ipcMain.handle('settings:getAll', async () => {
+    try {
+      return { success: true, data: getAllAppSettings(appDatabase()) };
+    } catch (err) {
+      return fail(err);
+    }
+  });
+
+  ipcMain.handle('settings:set', async (_event, input: { key: string; value: string }) => {
+    try {
+      if (!input?.key) throw new Error('Setting key is required');
+      setAppSetting(appDatabase(), input.key, String(input.value ?? ''));
       return { success: true, data: true };
     } catch (err) {
       return fail(err);

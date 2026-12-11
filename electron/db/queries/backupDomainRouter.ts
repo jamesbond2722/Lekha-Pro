@@ -6,6 +6,7 @@
 import type { SqliteDatabase } from '../types';
 import { createCompanyBackup } from '../../engine/backup/backupEngine';
 import { restoreCompanyBackup } from '../../engine/backup/restoreEngine';
+import { ensureFreshBackup } from '../../engine/backup/ensureFreshBackup';
 import {
   getAutoBackupStatus,
   listBackupsInDirectory,
@@ -20,6 +21,8 @@ export function executeBackupDomainQuery(
   switch (queryName) {
     case 'backup:create':
       return createCompanyBackup(db, params);
+    case 'backup:ensureFresh':
+      return ensureFreshBackup(db, params);
     case 'backup:restore':
       return restoreCompanyBackup(params?.backupFilePath, params?.targetCompanyFilePath);
     case 'backup:getStatus':

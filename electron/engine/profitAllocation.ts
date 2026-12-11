@@ -194,6 +194,7 @@ export function postProfitAllocationVouchers(
       }
 
       const res = postVoucher(db, {
+        voucherTypeId: 'vtype_journal',
         voucherType: 'Journal',
         date: params.date,
         narration: "Interest on Partners' Capital for the period",
@@ -223,6 +224,7 @@ export function postProfitAllocationVouchers(
       }
 
       const res = postVoucher(db, {
+        voucherTypeId: 'vtype_journal',
         voucherType: 'Journal',
         date: params.date,
         narration: "Partners' Remuneration for the period",
@@ -267,6 +269,7 @@ export function postProfitAllocationVouchers(
       }
 
       const res = postVoucher(db, {
+        voucherTypeId: 'vtype_journal',
         voucherType: 'Journal',
         date: params.date,
         narration: totalRemaining > 0 ? "Transfer of profit share to Partners' Current Accounts" : "Transfer of loss share to Partners' Current Accounts",

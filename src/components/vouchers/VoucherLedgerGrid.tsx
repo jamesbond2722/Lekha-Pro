@@ -1,50 +1,62 @@
 import React from 'react';
 import { VoucherFormReturn } from './useVoucherForm';
-import { paiseToRupees, rupeesToPaise, generateId } from '../../utils/formatters';
+import { formatPaise, paiseToRupees, rupeesToPaise } from '../../utils/formatters';
 import { Plus, Trash2 } from 'lucide-react';
 import { useGridNavigation } from '../../shortcuts/useGridNavigation';
 import { LedgerPicker } from '../common/LedgerPicker';
 import { useApp } from '../../context/AppContext';
-import { getPickerLedgers } from '../../shared/ledgerPickerRules';
+import { pickerFieldFor } from '../../shared/ledgerPickerRules';
+import { singleOppositeLedgerId } from './voucherEntryHelpers';
+import { isBillWiseLedger } from './voucherExtrasHelpers';
+import { autoBalanceLedgerRow, buildBalancedNewRow, computeGridTotals, flipEntrySideAt, insertEntryMaintainingDebitFirst } from './voucherGridHelpers';
+import { ClassicGridDebitFirstBar } from './ClassicGridDebitFirstBar';
+import { ClassicGridSideButton } from './ClassicGridSideButton';
+import { computeDraftLedgerBalances } from './voucherCurBalance';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { NumericTextInput } from '../common/inputs';
+import { useAlterMaster } from '../masters/useAlterMaster';
 
 interface VoucherLedgerGridProps {
   form: VoucherFormReturn;
+  onOpenBillModal?: (entryIndex: number) => void;
+  onOpenCostCentreModal?: (entryIndex: number) => void;
 }
 
-export const VoucherLedgerGrid: React.FC<VoucherLedgerGridProps> = ({ form }) => {
+export const VoucherLedgerGrid: React.FC<VoucherLedgerGridProps> = ({
+  form,
+  onOpenBillModal,
+  onOpenCostCentreModal
+}) => {
   const {
-    ledgers,
+    ledgers = [],
     activeType,
     openMasterModal,
-    entries,
+    entries = [],
     setEntries,
+    billReferences = [],
+    costCentres = [],
     handleSave
   } = form;
 
   // Only the accounts this voucher type may use (Design D6.1). The rule table is
   // data in src/shared/ledgerPickerRules.ts, not scattered conditions.
-  const { groups } = useApp();
-  const pickerLedgers = getPickerLedgers({ voucherType: activeType, field: 'line', ledgers, groups });
-
-  // A ledger already on the voucher stays visible even if the rule hides it, so
-  // changing the voucher type never blanks a line the accountant already filled.
-  const optionLedgers = [...pickerLedgers];
-  for (const entry of entries) {
-    const chosen = ledgers.find((l) => l.id === entry.ledgerId);
-    if (chosen && !optionLedgers.some((l) => l.id === chosen.id)) optionLedgers.push(chosen);
-  }
+  const { groups, pluginSettings, vouchers = [] } = useApp();
+  const { tr } = useTranslation();
+  const { alterLedger, modal: alterModal } = useAlterMaster();
+  const useByTo = pluginSettings?.drCrLabelMode === 'ByTo';
+  const curBalances = React.useMemo(
+    () => computeDraftLedgerBalances(ledgers, vouchers, entries, form.editingVoucherId, form.voucherDate),
+    [ledgers, vouchers, entries, form.editingVoucherId, form.voucherDate]
+  );
+  const manualSideIdsRef = React.useRef<Set<string>>(new Set());
+  const markManualSide = (rowIdx: number) => {
+    const rowId = entries[rowIdx]?.id;
+    if (rowId) manualSideIdsRef.current.add(rowId);
+  };
+  const { totalDrPaise, totalCrPaise, diffPaise } = computeGridTotals(entries);
 
   const handleAddRow = () => {
-    setEntries([
-      ...entries,
-      {
-        id: generateId('ve'),
-        ledgerId: pickerLedgers[0]?.id || '',
-        ledgerName: pickerLedgers[0]?.name || '',
-        type: 'Cr',
-        amountPaise: 0
-      }
-    ]);
+    setEntries(insertEntryMaintainingDebitFirst(entries, buildBalancedNewRow(entries, '', '')));
   };
 
   const handleDeleteRow = (rowIndex: number) => {
@@ -73,56 +85,78 @@ export const VoucherLedgerGrid: React.FC<VoucherLedgerGridProps> = ({ form }) =>
     onAddRow: handleAddRow,
     onDeleteRow: handleDeleteRow,
     onSave: () => handleSave(),
-    onInlineCreate: (row) => handleInlineCreate(row)
+    onExitTop: () => document.getElementById('voucher-ref-input')?.focus(),
+    onInlineCreate: (row) => handleInlineCreate(row),
+    shouldCompleteOnLastCell: () => diffPaise === 0 && totalDrPaise > 0,
+    onCompleteGrid: () => {
+      const narrationEl = document.getElementById('voucher-narration-input') as HTMLInputElement | null;
+      narrationEl?.focus();
+      narrationEl?.select();
+    }
   });
 
   return (
-    <div className="bg-[#12273F] rounded-lg border border-[#23456C] overflow-hidden">
-      <div className="bg-[#183556] px-3 py-2 border-b border-[#23456C] flex items-center justify-between">
-        <span className="text-xs font-bold uppercase font-mono text-white">
-          Tally Classic Accounting Table (Dr / Cr) • Enter: Next • Esc: Back • Alt+D: Del • Ctrl+A: Save
+    <div className="bg-surface rounded-lg border border-line">
+      <div className="bg-surface rounded-t-lg px-3 py-1.5 border-b border-line flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-fg">
+          {tr('Classic Accounting Table (Dr / Cr)')}
         </span>
-        <button
-          type="button"
-          onClick={() => handleInlineCreate(entries.length - 1)}
-          className="text-xs bg-[#1C3E60] hover:bg-[#254F7C] text-amber-300 px-2 py-1 rounded border border-[#2C4F76] font-mono"
-        >
-          + Alt+C New Ledger
-        </button>
+        <span className="text-[11px] text-fg-muted hidden sm:inline">
+          {tr('Use Space or ↑↓ on By/To (or Ctrl+D on any row) to switch Dr/Cr')}
+        </span>
+        {!form.isDisplayMode && (
+          <button type="button" tabIndex={-1} onClick={() => handleInlineCreate(entries.length - 1)} className="text-xs text-accent hover:underline font-medium shrink-0">
+            + {tr('Alt+C New Ledger')}
+          </button>
+        )}
       </div>
-
+      {!form.isDisplayMode && <ClassicGridDebitFirstBar entries={entries} onReorder={setEntries} />}
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#23456C] bg-[#0F2236] text-xs font-mono text-slate-400 uppercase">
-              <th className="py-2 px-3 w-20">By/To</th>
-              <th className="py-2 px-3">Particulars (Ledger)</th>
-              <th className="py-2 px-3 text-right w-36">Debit Amount (₹)</th>
-              <th className="py-2 px-3 text-right w-36">Credit Amount (₹)</th>
-              <th className="py-2 px-2 text-center w-12">Del</th>
+            <tr className="border-b border-line bg-app text-[11px] font-semibold text-fg-muted uppercase">
+              <th className="py-1.5 px-3 w-20">{tr('By/To')}</th>
+              <th className="py-1.5 px-3">{tr('Particulars (Ledger)')}</th>
+              <th className="py-1.5 px-3 text-right w-36">{tr('Debit Amount (₹)')}</th>
+              <th className="py-1.5 px-3 text-right w-36">{tr('Credit Amount (₹)')}</th>
+              <th className="py-1.5 px-2 text-center w-20">{tr('Alloc')}</th>
+              {!form.isDisplayMode && <th className="py-1.5 px-2 text-center w-10">{tr('Del')}</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#1A334F]">
+          <tbody className="divide-y divide-line">
             {entries.map((entry, idx) => (
-              <tr key={entry.id} className="hover:bg-[#142A43]">
-                {/* Col 0: Type */}
-                <td className="py-2 px-3">
-                  <select
-                    data-grid-id="voucher_ledger_grid"
-                    data-grid-row={idx}
-                    data-grid-col={0}
-                    value={entry.type}
-                    onKeyDown={(e) => handleCellKeyDown(e, idx, 0)}
-                    onChange={(e) => {
+              <tr
+                key={entry.id}
+                className="hover:bg-surface"
+                onKeyDown={(e) => {
+                  if (e.ctrlKey && e.key.toLowerCase() === 'd') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const activeCol = (document.activeElement as HTMLElement | null)?.getAttribute('data-grid-col');
+                    markManualSide(idx);
+                    setEntries(flipEntrySideAt(entries, idx));
+                    if (activeCol === '2') requestAnimationFrame(() => focusCell(idx, 2));
+                  }
+                }}
+              >
+                <td className="py-1.5 px-3">
+                  <ClassicGridSideButton
+                    rowIndex={idx}
+                    side={entry.type}
+                    useByTo={useByTo}
+                    onFlip={() => {
+                      markManualSide(idx);
+                      setEntries(flipEntrySideAt(entries, idx));
+                    }}
+                    onSetSide={(nextSide) => {
+                      markManualSide(idx);
                       const updated = [...entries];
-                      updated[idx].type = e.target.value as 'Dr' | 'Cr';
+                      updated[idx] = { ...updated[idx], type: nextSide };
                       setEntries(updated);
                     }}
-                    className="bg-[#0A1828] border border-[#2C4F76] rounded px-1.5 py-1 text-xs font-bold font-mono text-amber-300 focus:outline-none focus:ring-1 focus:ring-amber-400"
-                  >
-                    <option value="Dr">Dr (By)</option>
-                    <option value="Cr">Cr (To)</option>
-                  </select>
+                    onAdvanceToLedger={() => focusCell(idx, 1)}
+                    onFallbackKeyDown={(e) => handleCellKeyDown(e, idx, 0)}
+                  />
                 </td>
 
                 {/* Col 1: Ledger Searchable Select */}
@@ -132,100 +166,135 @@ export const VoucherLedgerGrid: React.FC<VoucherLedgerGridProps> = ({ form }) =>
                     gridRow={idx}
                     gridCol={1}
                     voucherType={activeType}
-                    field="line"
+                    field={pickerFieldFor(activeType, entry.type)}
                     ledgers={ledgers}
                     groups={groups}
-                    keepIds={optionLedgers.map((l) => l.id)}
+                    otherSideLedgerId={singleOppositeLedgerId(entries, idx)}
+                    keepIds={entry.ledgerId && activeType !== 'Contra' ? [entry.ledgerId] : []}
+                    openOnFocus={!form.isDisplayMode}
                     value={entry.ledgerId}
                     onChange={(id) => {
+                      if (id === entries[idx]?.ledgerId) return;
                       const updated = [...entries];
                       const led = ledgers.find((l) => l.id === id);
                       updated[idx].ledgerId = id;
                       updated[idx].ledgerName = led?.name || '';
-                      setEntries(updated);
+                      setEntries(autoBalanceLedgerRow(updated, idx, manualSideIdsRef.current.has(updated[idx].id)));
                     }}
                     onEnter={() => focusCell(idx, 2)}
                     onEsc={() => focusCell(idx, 0)}
+                    onBackspace={() => focusCell(idx, 0)}
                     onAltC={() => handleInlineCreate(idx)}
+                    onAlter={alterLedger}
                     recentScope="voucher-line"
                   />
+                  {entry.ledgerId && curBalances[entry.ledgerId] && (
+                    <div className="text-[10px] font-mono text-fg-muted mt-0.5 pl-1 tabular-nums">
+                      {tr('Cur Bal')}: <span className="font-semibold text-fg-secondary">{curBalances[entry.ledgerId]}</span>
+                    </div>
+                  )}
                 </td>
 
-                {/* Col 2: Amount (Debit or Credit) */}
-                <td className="py-2 px-3 text-right">
-                  <input
-                    type="number"
-                    step="0.01"
-                    disabled={entry.type !== 'Dr'}
-                    data-grid-id="voucher_ledger_grid"
-                    data-grid-row={idx}
-                    data-grid-col={entry.type === 'Dr' ? 2 : undefined}
-                    value={entry.type === 'Dr' ? (entry.amountPaise ? paiseToRupees(entry.amountPaise) : '') : ''}
-                    onKeyDown={(e) => {
-                      if (entry.type === 'Dr') handleCellKeyDown(e, idx, 2);
-                    }}
-                    onChange={(e) => {
-                      const updated = [...entries];
-                      updated[idx].amountPaise = rupeesToPaise(e.target.value);
-                      setEntries(updated);
-                    }}
-                    placeholder={entry.type === 'Dr' ? '0.00' : '-'}
-                    className={`w-full bg-[#0A1828] border border-[#2C4F76] rounded px-2 py-1 text-right font-mono text-white focus:outline-none focus:ring-1 focus:ring-amber-400 ${entry.type !== 'Dr' ? 'opacity-30 cursor-not-allowed' : ''}`}
-                  />
+                {/* Col 2: Amount (Debit or Credit handled uniformly) */}
+                {(['Dr', 'Cr'] as const).map((side) => {
+                  const isActive = entry.type === side;
+                  return (
+                    <td key={side} className="py-1.5 px-3 text-right">
+                      <NumericTextInput
+                        maxDecimals={2}
+                        disabled={!isActive}
+                        data-grid-id="voucher_ledger_grid"
+                        data-grid-row={idx}
+                        data-grid-col={isActive ? 2 : undefined}
+                        value={isActive ? (entry.amountPaise ? paiseToRupees(entry.amountPaise) : '') : ''}
+                        onKeyDown={(e) => {
+                          if (isActive) handleCellKeyDown(e, idx, 2);
+                        }}
+                        onChange={(e) => {
+                          const updated = [...entries];
+                          updated[idx].amountPaise = rupeesToPaise(e.target.value);
+                          setEntries(updated);
+                        }}
+                        placeholder={isActive ? '0.00' : '-'}
+                        className={`w-full bg-app border border-line rounded px-2 py-1 text-right font-mono text-fg focus:outline-none focus:ring-1 focus:ring-accent ${!isActive ? 'opacity-30 cursor-not-allowed' : ''}`}
+                      />
+                    </td>
+                  );
+                })}
+
+                {/* Col 3: Bill / Cost Centre Allocation */}
+                <td className="py-2 px-2 text-center space-x-1">
+                  {isBillWiseLedger(entry.ledgerId, ledgers, groups) && onOpenBillModal && (
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      onClick={() => onOpenBillModal(idx)}
+                      className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-app border border-accent text-accent font-bold"
+                      title="Allocate Bill-by-Bill (New Ref / Agst Ref)"
+                    >
+                      Bills ({billReferences.filter((b) => !b.ledgerId || b.ledgerId === entry.ledgerId).length})
+                    </button>
+                  )}
+                  {entry.ledgerId && entry.amountPaise > 0 && !isBillWiseLedger(entry.ledgerId, ledgers, groups) && onOpenCostCentreModal && (
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      onClick={() => onOpenCostCentreModal(idx)}
+                      className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-app border border-line text-fg-muted hover:text-accent hover:border-accent"
+                      title="Allocate Cost Centres"
+                    >
+                      CC ({costCentres.filter((c) => c.entryIndex === idx).length})
+                    </button>
+                  )}
                 </td>
 
-                <td className="py-2 px-3 text-right">
-                  <input
-                    type="number"
-                    step="0.01"
-                    disabled={entry.type !== 'Cr'}
-                    data-grid-id="voucher_ledger_grid"
-                    data-grid-row={idx}
-                    data-grid-col={entry.type === 'Cr' ? 2 : undefined}
-                    value={entry.type === 'Cr' ? (entry.amountPaise ? paiseToRupees(entry.amountPaise) : '') : ''}
-                    onKeyDown={(e) => {
-                      if (entry.type === 'Cr') handleCellKeyDown(e, idx, 2);
-                    }}
-                    onChange={(e) => {
-                      const updated = [...entries];
-                      updated[idx].amountPaise = rupeesToPaise(e.target.value);
-                      setEntries(updated);
-                    }}
-                    placeholder={entry.type === 'Cr' ? '0.00' : '-'}
-                    className={`w-full bg-[#0A1828] border border-[#2C4F76] rounded px-2 py-1 text-right font-mono text-white focus:outline-none focus:ring-1 focus:ring-amber-400 ${entry.type !== 'Cr' ? 'opacity-30 cursor-not-allowed' : ''}`}
-                  />
-                </td>
-
-                {/* Col 3: Delete */}
-                <td className="py-2 px-2 text-center">
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteRow(idx)}
-                    className="text-red-400 hover:text-red-300 p-1"
-                    title="Delete row (Alt+D)"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </td>
+                {/* Col 4: Delete */}
+                {!form.isDisplayMode && (
+                  <td className="py-2 px-2 text-center">
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      onClick={() => handleDeleteRow(idx)}
+                      className="text-danger hover:text-danger p-1"
+                      title="Delete row (Alt+D)"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
+          <tfoot>
+            <tr className="bg-surface-subtle border-t-2 border-line text-xs font-mono font-bold tabular-nums">
+              <td colSpan={2} className="py-2 px-3 text-fg-secondary">
+                {diffPaise === 0 && totalDrPaise > 0 ? tr('Balanced Total (Dr = Cr)') : diffPaise !== 0 ? `${tr('Remaining Diff')}: ${formatPaise(Math.abs(diffPaise))}` : tr('Totals')}
+              </td>
+              <td className="py-2 px-3 text-right text-fg">{formatPaise(totalDrPaise)}</td>
+              <td className="py-2 px-3 text-right text-fg">{formatPaise(totalCrPaise)}</td>
+              <td colSpan={2}></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
 
-      <div className="p-2 bg-[#0F2236] border-t border-[#23456C] flex justify-between">
-        <button
-          type="button"
-          onClick={handleAddRow}
-          className="text-xs text-[#F7B500] hover:underline flex items-center space-x-1"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>+ Add Entry Line (or press Enter on last line)</span>
-        </button>
-        <span className="text-xs text-slate-400 font-mono">
-          Save: <kbd className="text-amber-400 font-bold">Ctrl+A</kbd> • Delete Line: <kbd className="text-amber-400 font-bold">Alt+D</kbd>
-        </span>
-      </div>
+      {!form.isDisplayMode && (
+        <div className="px-3 py-1.5 bg-app rounded-b-lg border-t border-line flex items-center justify-between gap-2">
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={handleAddRow}
+            className="text-xs text-accent hover:underline flex items-center space-x-1"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{tr('Add Entry Line (or press Enter on last line)')}</span>
+          </button>
+          <span className="text-[11px] text-fg-muted">
+            {tr('Press D/B for Dr, C/T for Cr')}
+          </span>
+        </div>
+      )}
+      {alterModal}
     </div>
   );
 };

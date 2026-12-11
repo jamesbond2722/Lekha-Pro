@@ -1,68 +1,76 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Company } from '../../types';
 import { CompanyForm } from './CompanyForm';
 import { NewCompanyWizard } from './NewCompanyWizard';
-import { Building2, Plus, X, Edit2, FolderOpen, Search, AlertCircle } from 'lucide-react';
+import { Building2, Plus, X, FolderOpen, Search, AlertCircle } from 'lucide-react';
 import { getLekhaDb } from '../../services/storage';
-import { useShortcut } from '../../shortcuts/useShortcut';
+import { getDbBridge } from '../../services/dbBridge';
 import { filterCompanies } from '../../shared/companyFilter';
+import { CompanyModalList } from './CompanyModalList';
+import { CompanyActiveCard, buildUnifiedCompanyList } from './CompanyActiveCard';
+import { DeleteCompanyModal, type DeleteCompanyTarget } from './DeleteCompanyModal';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { ModalShell } from '../common/ModalShell';
 
 export const CompanyModal: React.FC = () => {
   const {
-    isCompanyModalOpen,
-    setIsCompanyModalOpen,
-    activeCompany,
-    data,
-    switchCompany,
-    saveCompany,
-    refreshData
+    isCompanyModalOpen, setIsCompanyModalOpen, activeCompany, data,
+    switchCompany, switchCompanyError, clearSwitchCompanyError,
+    closeCompany, recentCompanies, saveCompany, deleteCompany, setActiveView, refreshData
   } = useApp();
 
+  const { tr } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const [isCreatingNew, setIsCreatingNew] = useState(!activeCompany);
   const [query, setQuery] = useState('');
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const [openingId, setOpeningId] = useState<string | null>(null);
-  const [switchError, setSwitchError] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteCompanyTarget | null>(null);
 
-  // The company panel owns Esc while it is open (the wizard owns its own Esc).
-  useShortcut({
-    scope: 'dialog',
-    includeGlobal: false,
-    enabled: isCompanyModalOpen && !isCreatingNew,
-    handlers: {
-      dialog_dismiss: () => setIsCompanyModalOpen(false)
+  const unifiedCompanies = useMemo(
+    () => buildUnifiedCompanyList(data?.companies || [], recentCompanies || [], activeCompany),
+    [data?.companies, recentCompanies, activeCompany]
+  );
+  const filteredCompanies = filterCompanies(unifiedCompanies, query);
+
+  useEffect(() => {
+    if (isCompanyModalOpen) {
+      setIsCreatingNew(!activeCompany);
+      setQuery('');
+      setSelectedIndex(0);
+      setLocalError(null);
+      clearSwitchCompanyError?.();
     }
-  });
+  }, [isCompanyModalOpen]);
+
+  useEffect(() => {
+    setSelectedIndex((prev) => Math.max(0, Math.min(prev, Math.max(0, filteredCompanies.length - 1))));
+  }, [filteredCompanies.length]);
 
   const handleBrowseFile = async () => {
     try {
+      setLocalError(null);
+      clearSwitchCompanyError?.();
       const db = getLekhaDb();
       if (!db || !db.browseCompanyFile) return;
       const res = await db.browseCompanyFile();
       if (res?.success && res.filePath) {
-        const opened = await switchCompany(res.filePath);
-        if (!opened) {
-          setSwitchError('That file could not be opened. It may not be a LekhaPro company file.');
-        }
+        await switchCompany(res.filePath);
       }
     } catch (err: any) {
-      setSwitchError(err?.message || 'Could not open the file chooser.');
+      setLocalError(err?.message || 'Could not open the file chooser.');
     }
   };
 
   const handleOpen = async (comp: Company) => {
     if (openingId) return;
     setOpeningId(comp.id);
-    setSwitchError(null);
-
-    const opened = await switchCompany(comp.filePath || comp.id);
-    if (!opened) {
-      setSwitchError(
-        `Could not open ${comp.name}. The file may have been moved, renamed or deleted, or another copy of LekhaPro may be using it.`
-      );
-      setOpeningId(null);
-    }
+    setLocalError(null);
+    clearSwitchCompanyError?.();
+    await switchCompany(comp.filePath || comp.id);
+    setOpeningId(null);
   };
 
   if (!isCompanyModalOpen) return null;
@@ -72,10 +80,20 @@ export const CompanyModal: React.FC = () => {
       <NewCompanyWizard
         isOpen={true}
         onClose={() => setIsCreatingNew(false)}
-        onSuccess={async () => {
-          await refreshData();
+        onSwitchToImport={() => {
           setIsCreatingNew(false);
           setIsCompanyModalOpen(false);
+          if (activeCompany) {
+            setActiveView('xmlMigration');
+          } else {
+            window.dispatchEvent(new CustomEvent('lekhapro_open_startup_import'));
+          }
+        }}
+        onSuccess={async (_path, openImporter) => {
+          setIsCreatingNew(false);
+          setIsCompanyModalOpen(false);
+          await refreshData();
+          if (openImporter) setActiveView('xmlMigration');
         }}
       />
     );
@@ -87,17 +105,46 @@ export const CompanyModal: React.FC = () => {
     setIsCreatingNew(false);
   };
 
-  const companies = data?.companies || [];
-  const filteredCompanies = filterCompanies(companies, query);
+  const handleModalKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (isEditing) return;
+    if (e.altKey && (e.key === 'n' || e.key === 'N')) { e.preventDefault(); e.stopPropagation(); setIsCreatingNew(true); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'o' || e.key === 'O')) { e.preventDefault(); e.stopPropagation(); void handleBrowseFile(); return; }
+    if (e.altKey && (e.key === 'e' || e.key === 'E') && activeCompany) { e.preventDefault(); e.stopPropagation(); setIsEditing(true); return; }
+    if (e.key === 'ArrowDown' && filteredCompanies.length > 0) {
+      e.preventDefault();
+      setSelectedIndex((prev) => Math.min(filteredCompanies.length - 1, prev + 1));
+      return;
+    }
+    if (e.key === 'ArrowUp' && filteredCompanies.length > 0) {
+      e.preventDefault();
+      setSelectedIndex((prev) => Math.max(0, prev - 1));
+      return;
+    }
+    if (e.key === 'Enter' && filteredCompanies[selectedIndex]) {
+      const target = filteredCompanies[selectedIndex];
+      if (target.id === activeCompany?.id) { e.preventDefault(); setIsCompanyModalOpen(false); }
+      else if (target.readable !== false) { e.preventDefault(); void handleOpen(target); }
+    }
+  };
+
+  const displayedError = localError || switchCompanyError;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" data-modal-root="true">
-      <div className="bg-surface border-2 border-accent rounded-xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-hidden flex flex-col text-fg">
-        <div className="bg-app px-4 py-3 border-b border-line flex items-center justify-between">
+    <>
+      <ModalShell
+        isOpen={isCompanyModalOpen}
+        onDismiss={() => setIsCompanyModalOpen(false)}
+        ariaLabel={tr('Companies')}
+        maxWidthClass="max-w-xl"
+        panelClassName="border-2 border-accent"
+        bodyClassName="flex-1 min-h-0 flex flex-col overflow-hidden"
+      >
+        <div onKeyDown={handleModalKeyDown} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="bg-app px-4 py-3 border-b border-line flex items-center justify-between shrink-0">
           <div className="flex items-center space-x-2">
             <Building2 className="w-5 h-5 text-accent" />
             <h2 className="text-sm font-bold text-fg uppercase tracking-wider font-mono">
-              Companies
+              {tr('Companies')}
             </h2>
           </div>
           <button
@@ -119,43 +166,28 @@ export const CompanyModal: React.FC = () => {
             />
           ) : (
             <div className="space-y-5">
-              {/* Active Company Card */}
-              <div className="bg-app border-2 border-success rounded-xl p-4 relative">
-                <div className="flex items-center justify-between pb-2 border-b border-line">
-                  <div className="flex items-center space-x-2">
-                    <span className="w-2 h-2 rounded-full bg-success"></span>
-                    <span className="text-xs font-bold font-mono uppercase text-success">
-                      Open now
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => setIsEditing(true)}
-                    className="text-xs text-accent hover:underline flex items-center space-x-1"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                    <span>Edit Profile</span>
-                  </button>
-                </div>
+              {activeCompany && (
+                <CompanyActiveCard
+                  company={activeCompany}
+                  onEdit={() => setIsEditing(true)}
+                  onCloseCompany={() => void closeCompany()}
+                  onShowInFolder={(p) => void getDbBridge()?.showCompanyInFolder?.(p)}
+                  onRequestDelete={(comp) =>
+                    comp.filePath &&
+                    setDeleteTarget({
+                      name: comp.name,
+                      filePath: comp.filePath,
+                      hasPassword: comp.hasPassword,
+                      isOpenNow: true
+                    })
+                  }
+                />
+              )}
 
-                <div className="mt-3 space-y-1">
-                  <h3 className="text-lg font-bold text-fg">{activeCompany?.name}</h3>
-                  <div className="text-xs text-fg-muted font-mono">
-                    GSTIN: {activeCompany?.gstin || 'Not registered'}
-                  </div>
-                  <div className="text-xs text-fg-muted">
-                    State: {activeCompany?.state} {activeCompany?.stateCode ? `(${activeCompany.stateCode})` : ''}
-                  </div>
-                  <div className="text-xs text-fg-muted font-mono">
-                    Year: {activeCompany?.financialYearStart} to {activeCompany?.financialYearEnd}
-                  </div>
-                </div>
-              </div>
-
-              {/* Company Switcher */}
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold uppercase text-fg-secondary font-mono">
-                    All Companies ({filteredCompanies.length}) · most recent first
+                    {tr('All Companies')} ({filteredCompanies.length})
                   </span>
                   <div className="flex items-center space-x-3">
                     <button
@@ -164,7 +196,7 @@ export const CompanyModal: React.FC = () => {
                       className="text-xs text-accent hover:underline flex items-center space-x-1 font-mono font-bold"
                     >
                       <FolderOpen className="w-3.5 h-3.5" />
-                      <span>Open a file</span>
+                      <span>{tr('Open a file (Ctrl+O)')}</span>
                     </button>
                     <button
                       type="button"
@@ -172,7 +204,7 @@ export const CompanyModal: React.FC = () => {
                       className="text-xs text-accent hover:underline flex items-center space-x-1 font-mono font-bold"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>+ Create New</span>
+                      <span>{tr('Create New (Alt+N)')}</span>
                     </button>
                   </div>
                 </div>
@@ -182,87 +214,61 @@ export const CompanyModal: React.FC = () => {
                   <input
                     autoFocus
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && filteredCompanies.length > 0) {
-                        e.preventDefault();
-                        void handleOpen(filteredCompanies[0]);
-                      }
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      setSelectedIndex(0);
                     }}
-                    placeholder="Type a name or GSTIN, then press Enter"
+                    placeholder={tr('Type a name or GSTIN, ↑↓ to choose, click or Enter to open')}
                     className="w-full bg-app border border-line rounded pl-8 pr-2 py-1.5 text-xs text-fg placeholder:text-fg-muted"
                   />
                 </div>
 
-                {switchError && (
+                {displayedError && (
                   <div
                     role="alert"
                     className="mb-2 p-2.5 rounded border border-danger bg-app text-danger text-xs flex items-start space-x-2"
                   >
                     <AlertCircle className="w-4 h-4 shrink-0" />
-                    <span>{switchError}</span>
+                    <span>{displayedError}</span>
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  {filteredCompanies.length === 0 && (
-                    <div className="text-xs text-fg-muted p-3 bg-app rounded border border-line">
-                      {companies.length === 0
-                        ? 'No company files yet. Use "+ Create New" to make the first one.'
-                        : `No company matches "${query}".`}
-                    </div>
-                  )}
-
-                  {filteredCompanies.map((comp) => (
-                    <div
-                      key={comp.id}
-                      className={`p-3 rounded-lg border flex items-center justify-between transition ${
-                        comp.id === activeCompany?.id
-                          ? 'bg-surface border-success'
-                          : 'bg-app border-line hover:border-accent'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="text-sm font-bold text-fg truncate">{comp.name}</div>
-                        <div className="text-xs text-fg-muted font-mono">
-                          {comp.gstin || 'Not registered'} • {comp.state || comp.fileName || 'Local file'}
-                        </div>
-                        {comp.financialYearStart && comp.financialYearEnd && (
-                          <div className="text-xs text-fg-muted font-mono">
-                            {comp.financialYearStart} to {comp.financialYearEnd}
-                          </div>
-                        )}
-                      </div>
-
-                      {comp.id === activeCompany?.id ? (
-                        <span className="text-xs font-mono font-bold text-success border border-success px-2 py-0.5 rounded shrink-0">
-                          Open
-                        </span>
-                      ) : comp.readable === false ? (
-                        <span
-                          className="text-xs font-mono font-bold text-danger border border-danger px-2 py-0.5 rounded shrink-0"
-                          title="This file could not be read. It may be damaged or not a LekhaPro file."
-                        >
-                          Cannot read
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={openingId === comp.id}
-                          onClick={() => void handleOpen(comp)}
-                          className="text-xs px-3 py-1 rounded bg-surface hover:bg-app text-fg border border-line disabled:opacity-60 shrink-0"
-                        >
-                          {openingId === comp.id ? 'Opening…' : 'Open'}
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
+                <CompanyModalList
+                  companies={filteredCompanies}
+                  activeCompanyId={activeCompany?.id}
+                  selectedIndex={selectedIndex}
+                  openingId={openingId}
+                  query={query}
+                  onSelectIndex={setSelectedIndex}
+                  onOpen={(comp) => void handleOpen(comp)}
+                  onShowInFolder={(p) => void getDbBridge()?.showCompanyInFolder?.(p)}
+                  onRequestDelete={(comp) =>
+                    comp.filePath &&
+                    setDeleteTarget({
+                      name: comp.name,
+                      filePath: comp.filePath,
+                      hasPassword: comp.hasPassword,
+                      isOpenNow: comp.id === activeCompany?.id
+                    })
+                  }
+                />
               </div>
             </div>
           )}
         </div>
-      </div>
-    </div>
+        </div>
+      </ModalShell>
+
+      <DeleteCompanyModal
+        target={deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={async (mode, password) => {
+          if (!deleteTarget || !deleteCompany) return { success: false, error: 'No company selected.' };
+          const res = await deleteCompany(deleteTarget.filePath, mode, password);
+          if (res.success) setDeleteTarget(null);
+          return res;
+        }}
+      />
+    </>
   );
 };

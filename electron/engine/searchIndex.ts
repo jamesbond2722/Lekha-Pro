@@ -12,6 +12,24 @@ export interface SearchResultItem {
   subtitle: string;
 }
 
+/** Zero-float rupee amount string parser -> integer paise (returns null if not numeric). */
+function parsePositiveAmountToPaise(raw: string): number | null {
+  const cleaned = raw.replace(/[₹,\s]/g, '').trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  const [rupeesStr, decStr = ''] = cleaned.split('.');
+  const rupees = parseInt(rupeesStr, 10) || 0;
+  const paise = parseInt((decStr + '00').slice(0, 2), 10) || 0;
+  const total = rupees * 100 + paise;
+  return total > 0 ? total : null;
+}
+
+function fmtPaiseBadge(p: number): string {
+  const abs = Math.round(Math.abs(p || 0));
+  const r = Math.floor(abs / 100);
+  const c = abs % 100;
+  return `₹${r.toLocaleString('en-IN')}.${String(c).padStart(2, '0')}`;
+}
+
 export function indexEntity(
   db: SqliteDatabase,
   kind: 'ledger' | 'stock_item' | 'voucher',
@@ -20,10 +38,7 @@ export function indexEntity(
   subtitle: string,
   searchText: string
 ): void {
-  // Remove existing
   db.prepare('DELETE FROM search_index WHERE ref_id = ?').run(refId);
-
-  // Insert fresh index entry
   db.prepare(`
     INSERT INTO search_index (kind, ref_id, title, subtitle, search_text)
     VALUES (?, ?, ?, ?, ?)
@@ -32,6 +47,50 @@ export function indexEntity(
 
 export function removeEntityFromIndex(db: SqliteDatabase, refId: string): void {
   db.prepare('DELETE FROM search_index WHERE ref_id = ?').run(refId);
+}
+
+function searchLiveVouchers(
+  db: SqliteDatabase,
+  cleanQuery: string,
+  limit: number
+): SearchResultItem[] {
+  const pattern = `%${cleanQuery}%`;
+  const amountPaise = parsePositiveAmountToPaise(cleanQuery);
+  try {
+    const rows = db
+      .prepare(`
+        SELECT v.id, v.voucher_type, v.voucher_number, v.date, v.total_paise, v.narration, l.name AS party_name
+        FROM vouchers v
+        LEFT JOIN ledgers l ON l.id = v.party_ledger_id
+        WHERE COALESCE(v.is_cancelled, 0) = 0
+          AND (
+            v.voucher_number LIKE ?
+            OR COALESCE(v.narration, '') LIKE ?
+            OR COALESCE(l.name, '') LIKE ?
+            ${amountPaise !== null ? 'OR v.total_paise = ?' : ''}
+          )
+        ORDER BY v.date DESC, v.voucher_number DESC
+        LIMIT ?
+      `)
+      .all(...(amountPaise !== null ? [pattern, pattern, pattern, amountPaise, limit] : [pattern, pattern, pattern, limit])) as Array<{
+        id: string;
+        voucher_type: string;
+        voucher_number: string;
+        date: string;
+        total_paise: number;
+        narration?: string | null;
+        party_name?: string | null;
+      }>;
+
+    return rows.map((v) => ({
+      kind: 'voucher' as const,
+      ref_id: v.id,
+      title: `${v.voucher_type} #${v.voucher_number}${v.party_name ? ` · ${v.party_name}` : ''}`,
+      subtitle: `${v.date} · ${fmtPaiseBadge(v.total_paise)}${v.narration ? ` · ${v.narration}` : ''}`
+    }));
+  } catch {
+    return [];
+  }
 }
 
 export function searchGlobalIndex(
@@ -44,47 +103,58 @@ export function searchGlobalIndex(
   if (!clean) return [];
 
   const ftsQuery = clean.split(/\s+/).map((w) => `"${w}"*`).join(' ');
+  let ftsRows: SearchResultItem[] = [];
 
   try {
-    if (kind) {
-      return db
-        .prepare(`
-          SELECT kind, ref_id, title, subtitle 
-          FROM search_index 
-          WHERE kind = ? AND search_index MATCH ? 
-          LIMIT ?
-        `)
-        .all(kind, ftsQuery, limit) as SearchResultItem[];
-    }
-
-    return db
-      .prepare(`
-        SELECT kind, ref_id, title, subtitle 
-        FROM search_index 
-        WHERE search_index MATCH ? 
-        LIMIT ?
-      `)
-      .all(ftsQuery, limit) as SearchResultItem[];
+    ftsRows = (kind
+      ? db
+          .prepare(`
+            SELECT kind, ref_id, title, subtitle
+            FROM search_index
+            WHERE kind = ? AND search_index MATCH ?
+            LIMIT ?
+          `)
+          .all(kind, ftsQuery, limit)
+      : db
+          .prepare(`
+            SELECT kind, ref_id, title, subtitle
+            FROM search_index
+            WHERE search_index MATCH ?
+            LIMIT ?
+          `)
+          .all(ftsQuery, limit)) as SearchResultItem[];
   } catch {
-    // Fallback if FTS5 syntax fails
     const pattern = `%${clean}%`;
-    if (kind) {
-      return db
-        .prepare(`
-          SELECT kind, ref_id, title, subtitle 
-          FROM search_index 
-          WHERE kind = ? AND search_text LIKE ? 
-          LIMIT ?
-        `)
-        .all(kind, pattern, limit) as SearchResultItem[];
-    }
-    return db
-      .prepare(`
-        SELECT kind, ref_id, title, subtitle 
-        FROM search_index 
-        WHERE search_text LIKE ? 
-        LIMIT ?
-      `)
-      .all(pattern, limit) as SearchResultItem[];
+    ftsRows = (kind
+      ? db
+          .prepare(`
+            SELECT kind, ref_id, title, subtitle
+            FROM search_index
+            WHERE kind = ? AND search_text LIKE ?
+            LIMIT ?
+          `)
+          .all(kind, pattern, limit)
+      : db
+          .prepare(`
+            SELECT kind, ref_id, title, subtitle
+            FROM search_index
+            WHERE search_text LIKE ?
+            LIMIT ?
+          `)
+          .all(pattern, limit)) as SearchResultItem[];
   }
+
+  if (kind && kind !== 'voucher') return ftsRows;
+
+  const voucherRows = searchLiveVouchers(db, clean, limit);
+  const seen = new Set<string>();
+  const combined: SearchResultItem[] = [];
+  for (const row of [...voucherRows, ...ftsRows]) {
+    const key = `${row.kind}:${row.ref_id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    combined.push(row);
+    if (combined.length >= limit) break;
+  }
+  return combined;
 }

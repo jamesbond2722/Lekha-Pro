@@ -2,11 +2,15 @@ import type { SqliteDatabase, LedgerRecord } from '../types';
 import { withAudit } from '../../engine/audit/withAudit';
 
 export function getAllLedgersQuery(db: SqliteDatabase): LedgerRecord[] {
-  return db.prepare('SELECT * FROM ledgers WHERE is_active = 1 ORDER BY name ASC').all() as LedgerRecord[];
+  return db
+    .prepare('SELECT l.*, g.name AS group_name FROM ledgers l LEFT JOIN account_groups g ON l.group_id = g.id WHERE l.is_active = 1 ORDER BY l.name ASC')
+    .all() as LedgerRecord[];
 }
 
 export function getLedgerByIdQuery(db: SqliteDatabase, id: string): LedgerRecord | null {
-  const row = db.prepare('SELECT * FROM ledgers WHERE id = ?').get(id) as LedgerRecord | undefined;
+  const row = db
+    .prepare('SELECT l.*, g.name AS group_name FROM ledgers l LEFT JOIN account_groups g ON l.group_id = g.id WHERE l.id = ?')
+    .get(id) as LedgerRecord | undefined;
   return row || null;
 }
 
@@ -25,7 +29,7 @@ export function insertLedgerQuery(db: SqliteDatabase, ledger: LedgerRecord): Led
     operation: () => {
       const stmt = db.prepare(`
         INSERT INTO ledgers (
-          id, name, alias, group_id, opening_balance_paise, opening_balance_type,
+          id, name, local_name, alias, group_id, opening_balance_paise, opening_balance_type,
           is_bank_or_cash, is_tax_ledger, tax_rate_percent, rate_bp, gstin, state,
           state_code, pan, address, phone, email,
           credit_period_days, credit_limit_paise, bank_account_no, bank_ifsc,
@@ -33,7 +37,7 @@ export function insertLedgerQuery(db: SqliteDatabase, ledger: LedgerRecord): Led
           udyam_no, partner_id, partner_role, is_reserved, is_active,
           created_at, updated_at
         ) VALUES (
-          @id, @name, @alias, @group_id, @opening_balance_paise, @opening_balance_type,
+          @id, @name, @local_name, @alias, @group_id, @opening_balance_paise, @opening_balance_type,
           @is_bank_or_cash, @is_tax_ledger, @tax_rate_percent, @rate_bp, @gstin, @state,
           @state_code, @pan, @address, @phone, @email,
           @credit_period_days, @credit_limit_paise, @bank_account_no, @bank_ifsc,
@@ -53,6 +57,7 @@ export function insertLedgerQuery(db: SqliteDatabase, ledger: LedgerRecord): Led
       stmt.run({
         id: ledger.id,
         name: ledger.name,
+        local_name: ledger.local_name ?? null,
         alias: ledger.alias ?? null,
         group_id: ledger.group_id,
         opening_balance_paise: Math.round(ledger.opening_balance_paise || 0),
@@ -120,7 +125,7 @@ export function updateLedgerQuery(
       const updated: LedgerRecord = { ...existing, ...ledger, updated_at: new Date().toISOString() };
       const stmt = db.prepare(`
         UPDATE ledgers SET
-          name = @name, alias = @alias, group_id = @group_id,
+          name = @name, local_name = @local_name, alias = @alias, group_id = @group_id,
           opening_balance_paise = @opening_balance_paise, opening_balance_type = @opening_balance_type,
           is_bank_or_cash = @is_bank_or_cash, is_tax_ledger = @is_tax_ledger,
           tax_rate_percent = @tax_rate_percent, rate_bp = @rate_bp, gstin = @gstin, state = @state,
@@ -145,6 +150,7 @@ export function updateLedgerQuery(
       stmt.run({
         id: updated.id,
         name: updated.name,
+        local_name: updated.local_name ?? null,
         alias: updated.alias ?? null,
         group_id: updated.group_id,
         opening_balance_paise: Math.round(updated.opening_balance_paise || 0),

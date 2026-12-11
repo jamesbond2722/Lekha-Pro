@@ -1,28 +1,8 @@
 import { Ledger, AccountGroup, StockItem, Voucher } from '../types';
 import { calculateAllLedgerBalances } from './accounting';
+import type { TrialBalanceItem, TrialBalanceReport } from '../types/reportTypes';
 
-export interface TrialBalanceItem {
-  ledgerId: string;
-  ledgerName: string;
-  groupName: string;
-  openingPaise: number;
-  openingType: 'Dr' | 'Cr';
-  debitPaise: number;
-  creditPaise: number;
-  closingDrPaise: number;
-  closingCrPaise: number;
-}
-
-export interface TrialBalanceReport {
-  items: TrialBalanceItem[];
-  totalOpeningDrPaise: number;
-  totalOpeningCrPaise: number;
-  totalDebitPaise: number;
-  totalCreditPaise: number;
-  totalClosingDrPaise: number;
-  totalClosingCrPaise: number;
-  isBalanced: boolean;
-}
+export type { TrialBalanceItem, TrialBalanceReport };
 
 export function generateTrialBalance(
   ledgers: Ledger[], 
@@ -57,6 +37,7 @@ export function generateTrialBalance(
     const item: TrialBalanceItem = {
       ledgerId: ledger.id,
       ledgerName: ledger.name,
+      groupId: ledger.groupId,
       groupName: ledger.groupName || groupMap.get(ledger.groupId) || 'General',
       openingPaise: b.openingDrPaise > 0 ? b.openingDrPaise : b.openingCrPaise,
       openingType: b.openingDrPaise > 0 ? 'Dr' : 'Cr',
@@ -80,6 +61,13 @@ export function generateTrialBalance(
 
   return {
     items,
+    groups: groups.map((g) => ({
+      id: g.id,
+      name: g.name,
+      localName: g.localName ?? null,
+      parentGroupId: g.parentGroupId ?? null,
+      nature: g.nature
+    })),
     totalOpeningDrPaise,
     totalOpeningCrPaise,
     totalDebitPaise,

@@ -6,6 +6,7 @@
 import type { SqliteDatabase } from '../types';
 import {
   createChequeBook,
+  getChequeBooks,
   issueCheque,
   updateChequeStatus,
   handleChequeBounce,
@@ -16,8 +17,13 @@ import {
 import {
   reconcileVoucherEntry,
   unreconcileVoucherEntry,
-  computeBrsStatement
+  computeBrsStatement,
+  getBrsLedgerRows
 } from '../../engine/banking/reconciliationEngine';
+import {
+  listPostDatedVouchers,
+  regularizePostDatedVoucher
+} from '../../engine/banking/pdcEngine';
 import {
   importStatementLines,
   autoMatchStatementLines
@@ -42,6 +48,8 @@ export function executeBankingDomainQuery(
     // Cheque Management
     case 'banking:createChequeBook':
       return createChequeBook(db, params);
+    case 'banking:listChequeBooks':
+      return getChequeBooks(db, params?.ledgerId);
     case 'banking:issueCheque':
       return issueCheque(db, params);
     case 'banking:updateChequeStatus':
@@ -62,6 +70,12 @@ export function executeBankingDomainQuery(
       return unreconcileVoucherEntry(db, params?.voucherEntryId, params?.context);
     case 'banking:computeBrs':
       return computeBrsStatement(db, params);
+    case 'banking:getBrsRows':
+      return getBrsLedgerRows(db, params || {});
+    case 'banking:listPdc':
+      return listPostDatedVouchers(db);
+    case 'banking:regularizePdc':
+      return regularizePostDatedVoucher(db, params?.voucherId, params?.userId);
 
     // Bank Statement & Auto-Match
     case 'banking:importStatement':

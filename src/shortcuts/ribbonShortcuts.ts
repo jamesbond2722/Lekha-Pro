@@ -1,12 +1,18 @@
 import { ShortcutDef } from './shortcutTypes';
 
+/**
+ * Function Ribbon Shortcuts (F1–F12) — Phase 7C Update (F3.2):
+ *   - F1 opens context-aware Help Center (`open_help_center`) for the active screen.
+ *   - Ctrl+/ opens the searchable Keyboard Shortcuts cheat-sheet (`show_shortcuts`).
+ *   - Zero user-visible legacy brand references.
+ */
 export const RIBBON_SHORTCUTS: ShortcutDef[] = [
   {
     id: 'f1_help',
-    action: 'show_help',
+    action: 'open_help_center',
     keyCombo: 'F1',
-    label: 'Help / Shortcuts',
-    description: 'Open keyboard shortcuts cheatsheet window',
+    label: 'Help Center',
+    description: 'Open context-aware Help Center for the current screen',
     category: 'FunctionRibbon',
     scope: 'global',
     key: 'F1',
@@ -14,10 +20,10 @@ export const RIBBON_SHORTCUTS: ShortcutDef[] = [
   },
   {
     id: 'ctrl_slash_help',
-    action: 'show_help',
+    action: 'show_shortcuts',
     keyCombo: 'Ctrl+/',
-    label: 'Help / Shortcuts',
-    description: 'Open keyboard shortcuts cheatsheet window',
+    label: 'Keyboard Shortcuts',
+    description: 'Open searchable keyboard shortcuts cheat-sheet',
     category: 'FunctionRibbon',
     scope: 'global',
     key: '/',
@@ -51,8 +57,8 @@ export const RIBBON_SHORTCUTS: ShortcutDef[] = [
     id: 'alt_f2_period',
     action: 'change_period',
     keyCombo: 'Alt+F2',
-    label: 'Period',
-    description: 'Change the reporting period (the Tally habit)',
+    label: 'Period (Alt)',
+    description: 'Change the reporting period (alternate quick shortcut)',
     category: 'FunctionRibbon',
     scope: 'global',
     key: 'F2',
@@ -64,7 +70,7 @@ export const RIBBON_SHORTCUTS: ShortcutDef[] = [
     action: 'select_company',
     keyCombo: 'F3',
     label: 'Select Company',
-    description: 'Select or switch company workspace file',
+    description: 'Select or switch company file',
     category: 'FunctionRibbon',
     scope: 'global',
     key: 'F3',

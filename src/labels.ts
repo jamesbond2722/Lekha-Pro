@@ -1,28 +1,30 @@
 import { AppView } from './types';
 
 /**
- * Every word the owner reads comes from this file (KILO_MASTER_PROMPT 3.1).
- *
- * Rules for the words below:
- *  - plain English an accountant would use at a desk, not software jargon;
- *  - no "Hub", "Workspace", "Dashboard" or "Console";
- *  - no brackets in names.
- *
- * When a screen needs a new title, change it here, not inside the screen.
+ * Every word the owner reads comes from this file.
+ * Rules (Section 2.1 Rule 13 & 17):
+ *  - Plain English an accountant uses at a desk, no software jargon;
+ *  - Never use the Tally name or logo in user-visible labels;
+ *  - No "Hub", "Workspace", "Dashboard" or "Console".
  */
 export const SCREEN_TITLES: Record<AppView, string> = {
   dashboard: 'Home',
   daybook: 'Day Book',
+  ledgerStatement: 'Ledger Vouchers',
   trialBalance: 'Trial Balance',
   pnl: 'Profit & Loss',
   balanceSheet: 'Balance Sheet',
+  ratioAndCashFlow: 'Ratio Analysis & Cash Flow',
+  exceptionReports: 'Exception Reports',
   stockSummary: 'Stock Summary',
+  billsOutstanding: 'Bills Outstanding',
   gstSummary: 'GST Summary',
   masters: 'Masters',
   partners: 'Partners',
   capitalNote: "Partners' Capital Note",
-  xmlMigration: 'Tally Import / Export',
+  xmlMigration: 'Legacy XML Import / Export',
   plugins: 'Add-ons',
+  configure: 'Configure',
   features: 'Company Features',
   vouchers: 'Vouchers',
   editLog: 'Audit Trail',
@@ -35,13 +37,20 @@ export const SCREEN_TITLES: Record<AppView, string> = {
   backupRestore: 'Backup & Restore',
   compliance: 'Due Dates Calendar',
   inventoryHub: 'Warehouse & Batches',
-  institution: 'School / Trust'
+  institution: 'School / Trust',
+  scanBill: 'Scan Purchase Bill',
+  voiceAssistant: 'Voice & Quick Entry',
+  fixedAssetsSchedule: 'Fixed Assets & Depreciation',
+  statutoryUpdates: 'Statutory Updates',
+  blockedItcRegister: 'Blocked & Expensed ITC',
+  yearEndPack: 'Year-End CA Pack',
+  proposedEntries: 'Proposed Entries',
+  reconciliationWorkbench: 'Reconciliation Workbench',
 };
 
-/** Section headings used by the main menu. */
 export const MENU_SECTIONS = {
   masters: 'Masters',
   transactions: 'Transactions',
   reports: 'Reports',
-  utilities: 'Utilities'
+  utilities: 'Utilities',
 } as const;

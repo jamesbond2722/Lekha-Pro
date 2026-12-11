@@ -1,7 +1,7 @@
 {
   "key": "contractor",
   "label": "Civil / Electrical Contractor / EPC",
-  "entity": ["PARTNERSHIP", "PROPRIETORSHIP", "PVT_LTD", "LLP"],
+  "entity": ["PARTNERSHIP", "PROPRIETORSHIP", "PVT_LTD", "ONE_PERSON_COMPANY", "LLP", "AOP_BOI"],
   "coaPack": "coa/real_estate_builder.json",
   "features": ["gst", "tds_tcs", "cost_centres", "inventory", "multi_godown"],
   "voucherTypes": ["Sales", "Purchase", "Payment", "Receipt", "Journal"],

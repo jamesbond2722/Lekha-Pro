@@ -65,6 +65,12 @@ export function getGstRateForHsn(
   return row || null;
 }
 
+export function listGstRates(db: SqliteDatabase): GstRateRecord[] {
+  return db.prepare(`
+    SELECT * FROM gst_rates ORDER BY hsn_or_sac ASC, effective_from DESC
+  `).all() as GstRateRecord[];
+}
+
 export function saveCompanyGstRegistration(
   db: SqliteDatabase,
   input: {

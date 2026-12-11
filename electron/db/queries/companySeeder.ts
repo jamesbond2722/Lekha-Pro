@@ -2,11 +2,16 @@ import Database from 'better-sqlite3';
 import * as fs from 'fs';
 import * as path from 'path';
 import type { SqliteDatabase } from '../types';
+import { getAssetPath } from '../assetPaths';
 import { runMigrations } from '../migrationRunner';
 import { runCompanySelfCheck } from './companySelfCheck';
 import { seedDefaults, loadAndInsertFormat } from './seederHelpers';
 import { seedPartnersAndLedgers } from './seederLedgers';
+import { ensureDefaultLedgers } from '../../engine/defaultLedgers';
 import { applyIndustryToCompany } from '../../engine/industryEngine';
+import { ensureFinancialYearForDate, getFyForIsoDate } from '../../engine/fyHelper';
+import { applyCompanySecurityLock } from '../../engine/companyStorage';
+import { seedCompanySecurityOnCreate } from '../../engine/companyUsersEngine';
 
 export interface PartnerInput {
   name: string;
@@ -36,6 +41,7 @@ export type EntityType =
 
 export interface CreateCompanyOptions {
   filePath: string;
+  saveFolder?: string;
   companyName: string;
   tradeName?: string;
   gstin?: string;
@@ -59,6 +65,9 @@ export interface CreateCompanyOptions {
   partnerInterestPlacement?: 'FINANCE_COST' | 'APPROPRIATION';
   proprietorName?: string;
   partners?: PartnerInput[];
+  companyUsername?: string;
+  companyPassword?: string;
+  passwordHint?: string;
   templatesDir?: string;
   migrationsDir?: string;
   /**
@@ -79,7 +88,7 @@ function cleanupFailedDb(filePath: string): void {
 }
 
 export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: boolean; filePath: string } {
-  const templatesDir = opts.templatesDir || path.resolve(__dirname, '../../templates');
+  const templatesDir = opts.templatesDir || getAssetPath('templates');
   const registryPath = path.join(templatesDir, 'entity_registry.json');
   if (!fs.existsSync(registryPath)) {
     throw new Error(`Entity registry not found at: ${registryPath}`);
@@ -167,11 +176,24 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
         now
       );
 
-      // 3. Defaults (Units, Godowns, Voucher Types)
+      // 3. Defaults (Units, Godowns, Voucher Types) & real initial Financial Year
       seedDefaults(db!);
+      if (opts.financialYearStart) {
+        const initialFy = getFyForIsoDate(opts.financialYearStart);
+        if (initialFy.id !== 'fy_2024_25') {
+          db!.prepare(`DELETE FROM financial_years WHERE id = 'fy_2024_25'`).run();
+        }
+        ensureFinancialYearForDate(db!, opts.financialYearStart);
+      }
 
       // 4. Formats were loaded first so the profile could store the real code.
       // 5. Account Groups (Base + Template + Entity)
+      const formatMapPath = path.join(templatesDir, 'coa/format_group_map.json');
+      const allFormatMaps: Record<string, Record<string, string>> = fs.existsSync(formatMapPath)
+        ? JSON.parse(fs.readFileSync(formatMapPath, 'utf8'))
+        : {};
+      const formatGroupMap = allFormatMaps[primaryFormatCode] || {};
+
       const groupMap = new Map<string, string>();
       const insertGroupStmt = db!.prepare(`
         INSERT INTO account_groups (
@@ -180,9 +202,15 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
-      const insertGroup = (g: any, isSys: number, isTmpl: number) => {
+      const insertGroup = (g: any, isSys: number, isTmpl: number, useFormatMap = true) => {
         const id = `grp_${g.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
         const parentId = g.parent ? groupMap.get(g.parent) || null : null;
+        const resolvedFsLine =
+          g.name === 'Suspense A/c'
+            ? null
+            : useFormatMap && formatGroupMap[g.name]
+              ? formatGroupMap[g.name]
+              : g.fsLineCode || null;
         insertGroupStmt.run(
           id,
           g.name,
@@ -192,32 +220,34 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
           1,
           isSys,
           isTmpl,
-          g.fsLineCode || null,
+          resolvedFsLine,
           g.maturityClass || 'NA'
         );
         groupMap.set(g.name, id);
       };
 
       const baseGroups = JSON.parse(fs.readFileSync(path.join(templatesDir, entityConfig.baseGroups), 'utf8'));
-      for (const g of baseGroups.filter((x: any) => !x.parent)) insertGroup(g, 1, 0);
-      for (const g of baseGroups.filter((x: any) => x.parent)) insertGroup(g, 1, 0);
+      for (const g of baseGroups.filter((x: any) => !x.parent)) insertGroup(g, 1, 0, true);
+      for (const g of baseGroups.filter((x: any) => x.parent)) insertGroup(g, 1, 0, true);
 
       const templateGroups = JSON.parse(fs.readFileSync(path.join(templatesDir, entityConfig.templateGroups), 'utf8'));
-      for (const g of templateGroups) insertGroup(g, 0, 1);
+      for (const g of templateGroups) insertGroup(g, 0, 1, true);
 
       const entityTemplate = JSON.parse(fs.readFileSync(path.join(templatesDir, entityConfig.entityTemplate), 'utf8'));
-      for (const g of entityTemplate.groups) insertGroup(g, 0, 1);
+      for (const g of entityTemplate.groups) insertGroup(g, 0, 1, false);
 
       // 6 & 7. Partners & Starter Ledgers
       seedPartnersAndLedgers(db!, opts, entityTemplate, groupMap, now);
+      ensureDefaultLedgers(db!);
 
       // 8. Apply Industry Manifest (Phase 7.4)
       const indKey = opts.industryKey || (
         opts.entityType === 'PARTNERSHIP' || opts.entityType === 'LLP' ? 'partnership_generic' :
         opts.entityType === 'EDU_TRUST' ? 'edu_trust' :
-        opts.entityType === 'CHARITABLE_TRUST' || opts.entityType === 'TRUST' ? 'charitable_ngo_temple' :
+        opts.entityType === 'CHARITABLE_TRUST' || opts.entityType === 'SECTION_8' || opts.entityType === 'TRUST' ? 'charitable_ngo_temple' :
         opts.entityType === 'HOUSING_SOCIETY' || opts.entityType === 'COOP_SOCIETY' ? 'housing_society_rwa' :
         opts.entityType === 'INDIVIDUAL_PROFESSIONAL' ? 'service_professional' :
+        opts.entityType === 'PVT_LTD' || opts.entityType === 'COMPANY' ? 'trader_wholesale' :
         'proprietor_generic'
       );
       applyIndustryToCompany(db!, indKey, {
@@ -231,7 +261,17 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
         customFeatures: opts.customFeatures
       });
 
-      // 9. Self-Check (Section 3A.4)
+      // 9. Per-company credentials stored strictly inside this .lekha file
+      seedCompanySecurityOnCreate(db!, {
+        proprietorName: opts.proprietorName,
+        companyUsername: opts.companyUsername,
+        companyPassword: opts.companyPassword,
+        passwordHint: opts.passwordHint,
+        now,
+        applyVaultLock: applyCompanySecurityLock
+      });
+
+      // 10. Self-Check (Section 3A.4)
       const checkRes = runCompanySelfCheck(db!, primaryFormatCode);
       if (!checkRes.passed) {
         throw new Error(`Company self-check validation failed:\n${checkRes.errors.join('\n')}`);
@@ -245,6 +285,9 @@ export function seedCompanyDatabase(opts: CreateCompanyOptions): { success: bool
     });
 
     seedTransaction();
+    try { db.pragma('wal_checkpoint(TRUNCATE)'); } catch {}
+    db.close();
+    db = null;
     return { success: true, filePath: opts.filePath };
   } catch (error: any) {
     if (db) {

@@ -73,9 +73,13 @@ export function useMasterActions(
       await db.query(existing ? 'group:update' : 'group:insert', {
         id: group.id,
         name: group.name,
+        local_name: group.localName || null,
+        alias: group.alias || null,
         parent_group_id: group.parentGroupId || null,
         nature: group.nature,
         affects_gross_profit: group.affectsGrossProfit,
+        behaves_like_subledger: Boolean(group.behavesLikeSubledger),
+        nett_debit_credit: Boolean(group.nettDebitCredit),
         fs_line_code: group.fsLineCode || null,
         maturity_class: group.maturityClass || 'NA'
       });

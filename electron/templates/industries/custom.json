@@ -4,7 +4,7 @@
   "entity": [
     "PROPRIETORSHIP", "PARTNERSHIP", "LLP", "HUF", "CHARITABLE_TRUST",
     "EDU_TRUST", "SECTION_8", "COOP_SOCIETY", "HOUSING_SOCIETY", "PVT_LTD",
-    "AOP_BOI", "INDIVIDUAL_PROFESSIONAL"
+    "ONE_PERSON_COMPANY", "AOP_BOI", "INDIVIDUAL_PROFESSIONAL"
   ],
   "coaPack": "coa/proprietorship.json",
   "features": ["audit_trail"],

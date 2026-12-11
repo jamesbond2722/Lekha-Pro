@@ -230,10 +230,10 @@ describe('Company access per person', () => {
   const companyA = path.resolve(testDir, 'company_a.lekha');
   const companyB = path.resolve(testDir, 'company_b.lekha');
 
-  it('allows every company when no access rows are set', () => {
+  it('refuses unassigned non-Owners when no company access rows are set', () => {
     const sita = findUser('sita');
     signInAs('DataEntry', sita.id);
-    expect(assertCanOpenCompany(db, companyA)).toBeNull();
+    expect(() => assertCanOpenCompany(db, companyA)).toThrow(/not been assigned to any company/i);
   });
 
   it('limits the files a person may open once rows are set', () => {

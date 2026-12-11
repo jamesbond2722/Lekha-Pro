@@ -1,4 +1,5 @@
 import type { SqliteDatabase } from '../types';
+import { ensureFinancialYearForDate } from '../fyHelper';
 
 export interface CostCategoryRecord {
   id: string;
@@ -36,15 +37,35 @@ export function createCostCategory(
   return db.prepare(`SELECT * FROM cost_categories WHERE id = ?`).get(id) as CostCategoryRecord;
 }
 
+export function ensureDefaultCostCategory(db: SqliteDatabase): CostCategoryRecord {
+  const existing = db.prepare('SELECT * FROM cost_categories ORDER BY created_at ASC LIMIT 1').get() as CostCategoryRecord | undefined;
+  if (existing) return existing;
+  return createCostCategory(db, { name: 'Primary Cost Category', allocateRevenue: true, allocateNonRevenue: false });
+}
+
+export function listCostCategories(db: SqliteDatabase): CostCategoryRecord[] {
+  return db.prepare('SELECT * FROM cost_categories ORDER BY name ASC').all() as CostCategoryRecord[];
+}
+
+export function listCostCentres(db: SqliteDatabase): Array<CostCentreRecord & { category_name: string }> {
+  return db.prepare(`
+    SELECT cc.*, cat.name as category_name
+    FROM cost_centres cc
+    JOIN cost_categories cat ON cc.category_id = cat.id
+    ORDER BY cat.name ASC, cc.name ASC
+  `).all() as Array<CostCentreRecord & { category_name: string }>;
+}
+
 export function createCostCentre(
   db: SqliteDatabase,
   opts: {
-    categoryId: string;
+    categoryId?: string;
     parentId?: string | null;
     name: string;
     kind?: 'cost' | 'project' | 'branch' | 'fund' | 'class' | 'department' | 'vehicle';
   }
 ): CostCentreRecord {
+  const catId = opts.categoryId?.trim() ? opts.categoryId : ensureDefaultCostCategory(db).id;
   const id = `cc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const now = new Date().toISOString();
   db.prepare(`
@@ -52,7 +73,7 @@ export function createCostCentre(
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `).run(
     id,
-    opts.categoryId,
+    catId,
     opts.parentId ?? null,
     opts.name,
     opts.kind || 'cost',
@@ -92,7 +113,7 @@ export function getCostCentreSummary(
     JOIN voucher_entry_costcentres vecc ON cc.id = vecc.cost_centre_id
     JOIN voucher_entries ve ON vecc.entry_id = ve.id
     JOIN vouchers v ON ve.voucher_id = v.id
-    WHERE v.is_cancelled = 0
+    WHERE v.is_cancelled = 0 AND v.is_optional = 0
   `;
   const params: any[] = [];
 
@@ -123,6 +144,19 @@ export function setBudget(
     amountPaise: number;
   }
 ): void {
+  const existingFy = db.prepare('SELECT id FROM financial_years WHERE id = ?').get(opts.fyId);
+  if (!existingFy) {
+    const match = opts.fyId.match(/^fy_(\d{4})_/);
+    if (match) {
+      ensureFinancialYearForDate(db, `${match[1]}-04-01`);
+    } else {
+      db.prepare(`
+        INSERT OR IGNORE INTO financial_years (id, label, start_date, end_date, status, created_at, updated_at)
+        VALUES (?, ?, '2026-04-01', '2027-03-31', 'open', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      `).run(opts.fyId, opts.fyId);
+    }
+  }
+
   const id = `bgt_${opts.scope}_${opts.refId}_${opts.fyId}_${opts.period}`;
   const now = new Date().toISOString();
 
@@ -132,7 +166,7 @@ export function setBudget(
     ON CONFLICT(id) DO UPDATE SET
       amount_paise = excluded.amount_paise,
       updated_at = excluded.updated_at
-  `).run(id, opts.scope, opts.refId, opts.fyId, opts.period, opts.amountPaise, now, now);
+  `).run(id, opts.scope, opts.refId, opts.fyId, opts.period, Math.round(opts.amountPaise), now, now);
 }
 
 export function getBudgetVsActual(
@@ -163,6 +197,15 @@ export function getBudgetVsActual(
       FROM voucher_entries ve
       JOIN vouchers v ON ve.voucher_id = v.id
       WHERE ve.ledger_id = ? AND v.is_cancelled = 0
+    `).get(opts.refId) as any;
+    actualPaise = act?.total_actual || 0;
+  } else if (opts.scope === 'group') {
+    const act = db.prepare(`
+      SELECT SUM(ve.amount_paise) as total_actual
+      FROM voucher_entries ve
+      JOIN ledgers l ON ve.ledger_id = l.id
+      JOIN vouchers v ON ve.voucher_id = v.id
+      WHERE l.group_id = ? AND v.is_cancelled = 0
     `).get(opts.refId) as any;
     actualPaise = act?.total_actual || 0;
   }

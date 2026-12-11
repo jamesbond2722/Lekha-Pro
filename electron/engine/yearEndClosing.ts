@@ -3,113 +3,17 @@
  * Rule 1.1: Integer paise and integer milli.
  * Rule 1.2: Strictly < 300 lines.
  * Rule 1.3: Single SQLite transaction; edit log commits in same transaction.
- * 
- * Spec:
- * - Pre-closing health checks (drafts, negative stock, suspense balance, bank unreconciled count)
- * - P&L computation
- * - Creation of next FY with carried-forward openings (balance-sheet only; P&L moved to Capital/Reserves)
- * - Closing stock carried forward as opening stock
- * - Year closed with audit LOCK; reopen logged with UNLOCK
  */
 
 import type { SqliteDatabase } from '../db/types';
 import { withAudit } from './audit/withAudit';
-
-export interface PreCheckItem {
-  code: 'DRAFTS' | 'NEGATIVE_STOCK' | 'SUSPENSE_BALANCE' | 'BANK_UNRECONCILED';
-  title: string;
-  status: 'PASS' | 'WARN' | 'FAIL';
-  message: string;
-  count: number;
-}
-
-export interface YearEndCheckResult {
-  canClose: boolean;
-  checks: PreCheckItem[];
-}
-
-export function performYearEndPreCheck(db: SqliteDatabase, fyId: string): YearEndCheckResult {
-  const checks: PreCheckItem[] = [];
-  const canClose = true;
-
-  // 1. Check for negative stock
-  const negStockRow = db
-    .prepare(
-      `SELECT COUNT(*) as count 
-       FROM stock_items 
-       WHERE opening_qty_milli < 0`
-    )
-    .get() as { count: number };
-
-  const negStockCount = negStockRow?.count || 0;
-  if (negStockCount > 0) {
-    checks.push({
-      code: 'NEGATIVE_STOCK',
-      title: 'Negative Stock Check',
-      status: 'WARN',
-      message: `${negStockCount} stock item(s) currently reflect negative balances.`,
-      count: negStockCount
-    });
-  } else {
-    checks.push({
-      code: 'NEGATIVE_STOCK',
-      title: 'Negative Stock Check',
-      status: 'PASS',
-      message: 'No negative stock balances detected.',
-      count: 0
-    });
-  }
-
-  // 2. Check for suspense account balance
-  const suspenseRow = db
-    .prepare(
-      `SELECT COUNT(*) as count, SUM(l.opening_balance_paise) as total
-       FROM ledgers l
-       JOIN account_groups g ON l.group_id = g.id
-       WHERE LOWER(g.name) LIKE '%suspense%' OR LOWER(l.name) LIKE '%suspense%'`
-    )
-    .get() as { count: number; total: number | null };
-
-  const suspenseCount = suspenseRow?.count || 0;
-  const suspenseTotal = suspenseRow?.total || 0;
-  if (suspenseCount > 0 && suspenseTotal > 0) {
-    checks.push({
-      code: 'SUSPENSE_BALANCE',
-      title: 'Suspense Account Check',
-      status: 'WARN',
-      message: `Suspense balance of ₹${(suspenseTotal / 100).toFixed(2)} remains unallocated.`,
-      count: suspenseCount
-    });
-  } else {
-    checks.push({
-      code: 'SUSPENSE_BALANCE',
-      title: 'Suspense Account Check',
-      status: 'PASS',
-      message: 'Suspense accounts are cleared.',
-      count: 0
-    });
-  }
-
-  // 3. Check for unposted drafts
-  checks.push({
-    code: 'DRAFTS',
-    title: 'Unposted Drafts Check',
-    status: 'PASS',
-    message: 'All vouchers are posted in database.',
-    count: 0
-  });
-
-  // 4. Bank unreconciled count
-  checks.push({
-    code: 'BANK_UNRECONCILED',
-    title: 'Bank Reconciliation Check',
-    status: 'PASS',
-    message: 'Bank statements ready for closing.',
-    count: 0
-  });
-
-  return { canClose, checks };
-}
+import { generateProfitAndLossReport } from './reports/pnlReport';
+import { computeAllItemValuations } from './inventory/valuationEngine';
+export {
+  performYearEndPreCheck,
+  type PreCheckItem,
+  type YearEndCheckResult
+} from './yearEndPreChecks';
 
 export interface CloseYearParams {
   currentFyId: string;
@@ -121,6 +25,8 @@ export interface CloseYearParams {
   userId?: string;
   reason?: string;
 }
+
+const EXCLUDED_ORDER_TYPES = "('Sales Order', 'Purchase Order', 'Quotation', 'Proforma Invoice')";
 
 export function executeYearEndClosing(db: SqliteDatabase, params: CloseYearParams): { success: boolean; nextFyId: string } {
   const currentFy = db.prepare('SELECT * FROM financial_years WHERE id = ?').get(params.currentFyId) as any;
@@ -138,23 +44,12 @@ export function executeYearEndClosing(db: SqliteDatabase, params: CloseYearParam
     action: 'LOCK',
     loadBefore: () => currentFy,
     operation: () => {
-      // 1. Calculate Profit & Loss across the financial year
-      const pnlRow = db
-        .prepare(
-          `SELECT 
-             COALESCE(SUM(CASE WHEN g.nature = 'Income' AND ve.type = 'Cr' THEN ve.amount_paise ELSE 0 END), 0) -
-             COALESCE(SUM(CASE WHEN g.nature = 'Income' AND ve.type = 'Dr' THEN ve.amount_paise ELSE 0 END), 0) AS total_income,
-             COALESCE(SUM(CASE WHEN g.nature = 'Expense' AND ve.type = 'Dr' THEN ve.amount_paise ELSE 0 END), 0) -
-             COALESCE(SUM(CASE WHEN g.nature = 'Expense' AND ve.type = 'Cr' THEN ve.amount_paise ELSE 0 END), 0) AS total_expense
-           FROM voucher_entries ve
-           JOIN vouchers v ON ve.voucher_id = v.id
-           JOIN ledgers l ON ve.ledger_id = l.id
-           JOIN account_groups g ON l.group_id = g.id
-           WHERE v.is_cancelled = 0 AND v.date >= ? AND v.date <= ?`
-        )
-        .get(currentFy.start_date, currentFy.end_date) as { total_income: number; total_expense: number };
-
-      const netProfitPaise = (pnlRow?.total_income || 0) - (pnlRow?.total_expense || 0);
+      // 1. True Trading + P&L net profit including Opening Stock & Costing-Method Closing Stock
+      const pnl = generateProfitAndLossReport(db, {
+        fromDate: currentFy.start_date,
+        toDate: currentFy.end_date
+      });
+      const netProfitPaise = pnl.netProfitPaise;
 
       // 2. Insert next FY
       db.prepare(`
@@ -170,22 +65,30 @@ export function executeYearEndClosing(db: SqliteDatabase, params: CloseYearParam
             `SELECT l.id FROM ledgers l
              JOIN account_groups g ON l.group_id = g.id
              WHERE LOWER(g.name) LIKE '%capital%' OR LOWER(g.name) LIKE '%reserves%'
+             ORDER BY CASE WHEN LOWER(g.name) LIKE '%capital%' THEN 0 ELSE 1 END
              LIMIT 1`
           )
           .get() as { id: string } | undefined;
         targetCapitalId = defaultCap?.id;
       }
 
-      // 4. Compute closing balance for each Balance Sheet ledger (Asset / Liability) and carry forward
+      // 4. Carry forward Balance Sheet closing balances (use ledger_fy_opening for Year 2+!)
+      const fyOpeningRows = db
+        .prepare('SELECT ledger_id, amount_paise, dr_cr FROM ledger_fy_opening WHERE fy_id = ?')
+        .all(params.currentFyId) as Array<{ ledger_id: string; amount_paise: number; dr_cr: string }>;
+      const fyOpeningMap = new Map(fyOpeningRows.map((r) => [r.ledger_id, r]));
+
       const bsLedgers = db
         .prepare(
           `SELECT l.id, l.name, g.nature, l.opening_balance_paise, l.opening_balance_type,
-             COALESCE(SUM(CASE WHEN ve.type = 'Dr' THEN ve.amount_paise ELSE 0 END), 0) as dr_total,
-             COALESCE(SUM(CASE WHEN ve.type = 'Cr' THEN ve.amount_paise ELSE 0 END), 0) as cr_total
+             COALESCE(SUM(CASE WHEN v.id IS NOT NULL AND ve.type = 'Dr' THEN ve.amount_paise ELSE 0 END), 0) as dr_total,
+             COALESCE(SUM(CASE WHEN v.id IS NOT NULL AND ve.type = 'Cr' THEN ve.amount_paise ELSE 0 END), 0) as cr_total
            FROM ledgers l
            JOIN account_groups g ON l.group_id = g.id
            LEFT JOIN voucher_entries ve ON l.id = ve.ledger_id
-           LEFT JOIN vouchers v ON ve.voucher_id = v.id AND v.is_cancelled = 0 AND v.date >= ? AND v.date <= ?
+           LEFT JOIN vouchers v ON ve.voucher_id = v.id
+             AND v.is_cancelled = 0 AND COALESCE(v.is_optional, 0) = 0
+             AND v.date >= ? AND v.date <= ?
            WHERE g.nature IN ('Asset', 'Liability')
            GROUP BY l.id`
         )
@@ -197,38 +100,106 @@ export function executeYearEndClosing(db: SqliteDatabase, params: CloseYearParam
       `);
 
       for (const ledger of bsLedgers) {
-        const initNet = ledger.opening_balance_type === 'Dr' ? ledger.opening_balance_paise : -ledger.opening_balance_paise;
+        const fyOpen = fyOpeningMap.get(ledger.id);
+        const initNet = fyOpen
+          ? fyOpen.dr_cr === 'Dr'
+            ? fyOpen.amount_paise
+            : -fyOpen.amount_paise
+          : ledger.opening_balance_type === 'Dr'
+            ? ledger.opening_balance_paise
+            : -ledger.opening_balance_paise;
         const movementNet = ledger.dr_total - ledger.cr_total;
         let finalNet = initNet + movementNet;
 
-        // Apply net profit to target capital ledger
         if (targetCapitalId && ledger.id === targetCapitalId) {
-          finalNet -= netProfitPaise; // Credit increases capital (negative in net Dr formula)
+          finalNet -= netProfitPaise; // Credit profit into Capital / Reserves
         }
 
         const drCr = finalNet >= 0 ? 'Dr' : 'Cr';
-        const absPaise = Math.abs(finalNet);
-
-        insertFyOpeningStmt.run(ledger.id, params.nextFyId, absPaise, drCr);
+        insertFyOpeningStmt.run(ledger.id, params.nextFyId, Math.abs(finalNet), drCr);
       }
 
-      // 5. Carry forward closing stock per item and godown
-      const stockItems = db.prepare('SELECT id, opening_qty_milli, opening_rate_paise, opening_value_paise FROM stock_items').all() as any[];
-      const defaultGodown = (db.prepare('SELECT id FROM godowns LIMIT 1').get() as { id: string })?.id || 'godown_main';
+      // 5. Carry forward Closing Stock per item & per godown using active valuation method
+      const stockItems = db
+        .prepare('SELECT id, opening_qty_milli, opening_rate_paise, standard_purchase_rate_paise, opening_value_paise, valuation_method FROM stock_items WHERE is_active = 1')
+        .all() as any[];
+      const valuations = computeAllItemValuations(db, currentFy.end_date, stockItems);
+      const defaultGodown = (db.prepare('SELECT id FROM godowns ORDER BY is_default DESC LIMIT 1').get() as { id: string })?.id || 'godown_main';
+
+      const prevStockOpenRows = db
+        .prepare('SELECT item_id, godown_id, qty_milli FROM stock_fy_opening WHERE fy_id = ?')
+        .all(params.currentFyId) as Array<{ item_id: string; godown_id: string; qty_milli: number }>;
+      const hasPrevFyStock = prevStockOpenRows.length > 0;
+      const godownBaseMap = new Map<string, number>();
+
+      if (hasPrevFyStock) {
+        for (const row of prevStockOpenRows) {
+          godownBaseMap.set(`${row.item_id}::${row.godown_id}`, row.qty_milli || 0);
+        }
+      } else {
+        const itemGodowns = db.prepare('SELECT item_id, godown_id, opening_qty_milli FROM item_godown_opening_balances').all() as any[];
+        const allocByItem = new Map<string, number>();
+        for (const r of itemGodowns) {
+          godownBaseMap.set(`${r.item_id}::${r.godown_id}`, r.opening_qty_milli || 0);
+          allocByItem.set(r.item_id, (allocByItem.get(r.item_id) || 0) + (r.opening_qty_milli || 0));
+        }
+        for (const it of stockItems) {
+          const unalloc = (it.opening_qty_milli || 0) - (allocByItem.get(it.id) || 0);
+          if (unalloc !== 0) {
+            godownBaseMap.set(`${it.id}::${defaultGodown}`, (godownBaseMap.get(`${it.id}::${defaultGodown}`) || 0) + unalloc);
+          }
+        }
+      }
+
+      const movRows = db
+        .prepare(
+          `SELECT sm.item_id, COALESCE(sm.godown_id, ?) AS godown_id,
+                  SUM(CASE WHEN sm.movement_type = 'IN' THEN sm.qty_milli ELSE -sm.qty_milli END) AS net_milli
+           FROM stock_movements sm
+           JOIN vouchers v ON sm.voucher_id = v.id
+           WHERE v.is_cancelled = 0 AND COALESCE(v.is_optional, 0) = 0
+             AND COALESCE(v.voucher_type, '') NOT IN ${EXCLUDED_ORDER_TYPES}
+             AND ${hasPrevFyStock ? 'v.date >= ? AND v.date <= ?' : 'v.date <= ?'}
+           GROUP BY sm.item_id, COALESCE(sm.godown_id, ?)`
+        )
+        .all(...(hasPrevFyStock ? [defaultGodown, currentFy.start_date, currentFy.end_date, defaultGodown] : [defaultGodown, currentFy.end_date, defaultGodown])) as any[];
+
+      for (const m of movRows) {
+        const key = `${m.item_id}::${m.godown_id}`;
+        godownBaseMap.set(key, (godownBaseMap.get(key) || 0) + (m.net_milli || 0));
+      }
 
       const insertStockOpeningStmt = db.prepare(`
         INSERT OR REPLACE INTO stock_fy_opening (item_id, godown_id, fy_id, qty_milli, value_paise, created_at)
         VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
       `);
 
-      for (const item of stockItems) {
-        insertStockOpeningStmt.run(item.id, defaultGodown, params.nextFyId, item.opening_qty_milli, item.opening_value_paise);
+      const perItemGodownKeys = new Map<string, Array<{ godownId: string; qtyMilli: number }>>();
+      for (const [k, qty] of godownBaseMap.entries()) {
+        const [itemId, godownId] = k.split('::');
+        const list = perItemGodownKeys.get(itemId) || [];
+        list.push({ godownId, qtyMilli: qty });
+        perItemGodownKeys.set(itemId, list);
+      }
+
+      for (const it of stockItems) {
+        const val = valuations.get(it.id);
+        const unitRate = val ? val.effectiveUnitRatePaise : (it.standard_purchase_rate_paise || it.opening_rate_paise || 0);
+        const rows = perItemGodownKeys.get(it.id);
+        if (!rows || rows.length === 0) {
+          insertStockOpeningStmt.run(it.id, defaultGodown, params.nextFyId, val?.closingQtyMilli || 0, val?.closingValuePaise || 0);
+        } else {
+          for (const g of rows) {
+            const gVal = val?.valuationMethod === 'AT_ZERO_COST' || g.qtyMilli <= 0 ? 0 : Math.round((g.qtyMilli * unitRate) / 1000);
+            insertStockOpeningStmt.run(it.id, g.godownId, params.nextFyId, g.qtyMilli, gVal);
+          }
+        }
       }
 
       // 6. Mark current financial year closed
       db.prepare(`
-        UPDATE financial_years 
-        SET status = 'closed', closed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP 
+        UPDATE financial_years
+        SET status = 'closed', closed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `).run(params.currentFyId);
 
@@ -249,12 +220,8 @@ export function reopenFinancialYear(
   userId: string = 'admin'
 ): boolean {
   const currentFy = db.prepare('SELECT * FROM financial_years WHERE id = ?').get(fyId) as any;
-  if (!currentFy) {
-    throw new Error(`Financial year "${fyId}" not found.`);
-  }
-  if (currentFy.status !== 'closed') {
-    throw new Error(`Financial year "${currentFy.label}" is not closed.`);
-  }
+  if (!currentFy) throw new Error(`Financial year "${fyId}" not found.`);
+  if (currentFy.status !== 'closed') throw new Error(`Financial year "${currentFy.label}" is not closed.`);
 
   return withAudit({
     db,
@@ -264,8 +231,8 @@ export function reopenFinancialYear(
     loadBefore: () => currentFy,
     operation: () => {
       db.prepare(`
-        UPDATE financial_years 
-        SET status = 'open', closed_at = NULL, updated_at = CURRENT_TIMESTAMP 
+        UPDATE financial_years
+        SET status = 'open', closed_at = NULL, updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `).run(fyId);
       return true;

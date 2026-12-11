@@ -6,7 +6,7 @@ import {
   assignMnemonic,
   ToolsActions
 } from '../src/components/layout/toolsMenuItems';
-import { SHORTCUT_DEFINITIONS } from '../src/shortcuts/shortcutDefinitions';
+import { SHORTCUT_DEFINITIONS } from '../src/shortcuts/shortcutMap';
 
 const allHandlers: ToolsActions = {
   backup_restore: () => {},
@@ -70,7 +70,7 @@ describe('Tools and Backup keys live in the one shortcut file', () => {
   it('opens Tools with Alt+T', () => {
     const def = SHORTCUT_DEFINITIONS.find((item) => item.action === 'open_tools');
     expect(def?.keyCombo).toBe('Alt+T');
-    expect(def?.allowInModalOpen).toBe(true);
+    expect(def?.allowInModalOpen).toBeFalsy();
   });
 
   it('opens Backup and Restore with Ctrl+B', () => {

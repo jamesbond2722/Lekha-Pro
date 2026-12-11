@@ -16,9 +16,10 @@ export function getReorderAlerts(db: SqliteDatabase): ReorderAlert[] {
       si.reorder_qty_milli,
       si.min_order_qty_milli,
       si.opening_qty_milli,
-      COALESCE(SUM(CASE WHEN sm.movement_type = 'IN' THEN sm.qty_milli ELSE -sm.qty_milli END), 0) AS net_movement_milli
+      COALESCE(SUM(CASE WHEN v.is_cancelled = 0 AND v.is_optional = 0 THEN (CASE WHEN sm.movement_type = 'IN' THEN sm.qty_milli ELSE -sm.qty_milli END) ELSE 0 END), 0) AS net_movement_milli
     FROM stock_items si
     LEFT JOIN stock_movements sm ON si.id = sm.item_id
+    LEFT JOIN vouchers v ON sm.voucher_id = v.id
     WHERE si.is_active = 1 AND si.reorder_level_milli > 0
     GROUP BY si.id
   `).all() as any[];
@@ -84,7 +85,8 @@ export function computeAbcAnalysis(
       COALESCE(SUM(sm.amount_paise), 0) AS consumed_value_paise
     FROM stock_items si
     JOIN stock_movements sm ON si.id = sm.item_id
-    WHERE sm.movement_type = 'OUT'
+    JOIN vouchers v ON sm.voucher_id = v.id
+    WHERE sm.movement_type = 'OUT' AND v.is_cancelled = 0 AND v.is_optional = 0
   `;
   const params: any[] = [];
 
@@ -145,10 +147,11 @@ export function getSlowMovingAndDeadStock(
       si.id,
       si.name,
       si.opening_qty_milli,
-      COALESCE(SUM(CASE WHEN sm.movement_type = 'IN' THEN sm.qty_milli ELSE -sm.qty_milli END), 0) AS net_milli,
-      MAX(CASE WHEN sm.movement_type = 'OUT' THEN sm.voucher_date ELSE NULL END) AS last_out_date
+      COALESCE(SUM(CASE WHEN v.is_cancelled = 0 AND v.is_optional = 0 THEN (CASE WHEN sm.movement_type = 'IN' THEN sm.qty_milli ELSE -sm.qty_milli END) ELSE 0 END), 0) AS net_milli,
+      MAX(CASE WHEN v.is_cancelled = 0 AND v.is_optional = 0 AND sm.movement_type = 'OUT' THEN sm.voucher_date ELSE NULL END) AS last_out_date
     FROM stock_items si
     LEFT JOIN stock_movements sm ON si.id = sm.item_id
+    LEFT JOIN vouchers v ON sm.voucher_id = v.id
     WHERE si.is_active = 1
     GROUP BY si.id
     HAVING (si.opening_qty_milli + net_milli) > 0

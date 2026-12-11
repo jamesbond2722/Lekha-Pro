@@ -30,7 +30,7 @@ export const StockTreeGroupRow: React.FC<GroupRowProps> = ({
     <div
       onClick={onSelect}
       className={`grid grid-cols-12 py-2 px-3 items-center text-xs cursor-pointer transition ${
-        isSelected ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white' : 'hover:bg-[#142C48]'
+        isSelected ? 'bg-surface ring-1 ring-accent font-semibold text-fg' : 'hover:bg-surface'
       }`}
     >
       <div className="col-span-5 flex items-center gap-1.5" style={{ paddingLeft: `${indent}px` }}>
@@ -40,22 +40,22 @@ export const StockTreeGroupRow: React.FC<GroupRowProps> = ({
             e.stopPropagation();
             onToggleExpand(node.id);
           }}
-          className="p-0.5 hover:text-amber-300 text-slate-400"
+          className="p-0.5 hover:text-accent text-fg-muted"
         >
           {isExp ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
         </button>
-        <Folder className="w-4 h-4 text-amber-400 shrink-0" />
-        <span className="font-bold text-white tracking-wide">{node.name}</span>
-        <span className="ml-2 px-1.5 py-0.2 rounded text-xs font-mono bg-[#16385F] text-amber-300 border border-[#2C4F76]">
+        <Folder className="w-4 h-4 text-accent shrink-0" />
+        <span className="font-bold text-fg tracking-wide">{node.name}</span>
+        <span className="ml-2 px-1.5 py-0.2 rounded text-xs font-mono bg-surface text-accent border border-line">
           {node.totalItemCount} item{node.totalItemCount === 1 ? '' : 's'}
         </span>
       </div>
 
-      <div className="col-span-2 text-slate-400 font-mono text-xs">
+      <div className="col-span-2 text-fg-muted font-mono text-xs">
         {node.children.length > 0 ? `${node.children.length} sub-group(s)` : '-'}
       </div>
-      <div className="col-span-2 text-right text-slate-400 font-mono">-</div>
-      <div className="col-span-2 text-right font-mono text-amber-300 font-semibold">
+      <div className="col-span-2 text-right text-fg-muted font-mono">-</div>
+      <div className="col-span-2 text-right font-mono text-accent font-semibold">
         {node.totalItemCount} total
       </div>
 
@@ -68,7 +68,7 @@ export const StockTreeGroupRow: React.FC<GroupRowProps> = ({
               e.stopPropagation();
               onAddSubGroup(node);
             }}
-            className="p-1 hover:text-emerald-300 text-slate-400 hover:bg-slate-700 rounded"
+            className="p-1 hover:text-success text-fg-muted hover:bg-surface rounded"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
@@ -81,7 +81,7 @@ export const StockTreeGroupRow: React.FC<GroupRowProps> = ({
               e.stopPropagation();
               onAlterGroup(node);
             }}
-            className="p-1 hover:text-amber-300 text-slate-400 hover:bg-slate-700 rounded"
+            className="p-1 hover:text-accent text-fg-muted hover:bg-surface rounded"
           >
             <Edit3 className="w-3.5 h-3.5" />
           </button>
@@ -94,7 +94,7 @@ export const StockTreeGroupRow: React.FC<GroupRowProps> = ({
               e.stopPropagation();
               onDeleteGroup(node);
             }}
-            className="p-1 hover:text-rose-400 text-slate-400 hover:bg-slate-700 rounded"
+            className="p-1 hover:text-danger text-fg-muted hover:bg-surface rounded"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -127,20 +127,20 @@ export const StockTreeItemRow: React.FC<ItemRowProps> = ({
     <div
       onClick={onSelect}
       className={`grid grid-cols-12 py-1.5 px-3 items-center text-xs cursor-pointer transition ${
-        isSelected ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white' : 'hover:bg-[#142C48]'
+        isSelected ? 'bg-surface ring-1 ring-accent font-semibold text-fg' : 'hover:bg-surface'
       }`}
     >
       <div className="col-span-5 flex items-center gap-1.5" style={{ paddingLeft: `${indent}px` }}>
-        <Box className="w-3.5 h-3.5 text-sky-400 shrink-0 ml-1" />
-        <span className="text-slate-100 font-medium">{item.name}</span>
+        <Box className="w-3.5 h-3.5 text-accent shrink-0 ml-1" />
+        <span className="text-fg font-medium">{item.name}</span>
       </div>
-      <div className="col-span-2 font-mono text-xs text-amber-300/80">
+      <div className="col-span-2 font-mono text-xs text-accent/80">
         {item.hsnCode || item.alias || '-'}
       </div>
-      <div className="col-span-2 text-right font-mono font-semibold text-white">
+      <div className="col-span-2 text-right font-mono font-semibold text-fg">
         {item.sellingRatePaise > 0 ? formatPaise(item.sellingRatePaise) : '-'}
       </div>
-      <div className="col-span-2 text-right font-mono font-bold text-sky-300">
+      <div className="col-span-2 text-right font-mono font-bold text-accent">
         {item.currentQty} {item.unitSymbol || 'Pcs'}
       </div>
       <div className="col-span-1 flex items-center justify-end space-x-1">
@@ -152,7 +152,7 @@ export const StockTreeItemRow: React.FC<ItemRowProps> = ({
               e.stopPropagation();
               onAlterItem(item);
             }}
-            className="p-1 hover:text-amber-300 text-slate-400 hover:bg-slate-700 rounded"
+            className="p-1 hover:text-accent text-fg-muted hover:bg-surface rounded"
           >
             <Edit3 className="w-3.5 h-3.5" />
           </button>
@@ -165,7 +165,7 @@ export const StockTreeItemRow: React.FC<ItemRowProps> = ({
               e.stopPropagation();
               onDeleteItem(item);
             }}
-            className="p-1 hover:text-rose-400 text-slate-400 hover:bg-slate-700 rounded"
+            className="p-1 hover:text-danger text-fg-muted hover:bg-surface rounded"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>

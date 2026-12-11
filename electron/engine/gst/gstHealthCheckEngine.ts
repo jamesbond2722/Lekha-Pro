@@ -11,6 +11,19 @@ export interface GstHealthIssue {
   title: string;
   details: string;
   voucherId?: string;
+  ledgerId?: string;
+  itemId?: string;
+  entityName?: string;
+  suggestedRateBp?: number;
+  repairable?: boolean;
+}
+
+function inferTaxRateBpFromName(name: string): number | undefined {
+  const m = name.match(/@\s*(\d+(?:\.\d+)?)\s*%?/);
+  if (!m) return undefined;
+  const pct = Number(m[1]);
+  if (!Number.isFinite(pct) || pct <= 0 || pct > 28) return undefined;
+  return Math.round(pct * 100);
 }
 
 export function runGstHealthChecks(
@@ -30,7 +43,9 @@ export function runGstHealthChecks(
       checkId: 'MISSING_HSN',
       severity: 'WARNING',
       title: 'Missing HSN Code',
-      details: `Stock item "${it.name}" does not have an HSN/SAC code configured.`
+      details: `Stock item "${it.name}" does not have an HSN/SAC code configured.`,
+      itemId: it.id,
+      entityName: it.name
     });
   }
 
@@ -41,11 +56,17 @@ export function runGstHealthChecks(
   `).all() as any[];
 
   for (const l of ledgersWithoutRate) {
+    if (/^(gst\s*(paid|payable|receivable|electronic|cash|credit\s*ledger)|electronic\s*(credit|cash)|tds\s*(paid|payable|receivable))/i.test((l.name || '').trim())) {
+      continue;
+    }
     issues.push({
       checkId: 'TAX_LEDGER_ZERO_RATE',
       severity: 'INFO',
       title: 'Tax Ledger without Defined Rate',
-      details: `Tax ledger "${l.name}" has 0% or undefined tax rate.`
+      details: `Tax ledger "${l.name}" has 0% or undefined tax rate.`,
+      ledgerId: l.id,
+      entityName: l.name,
+      suggestedRateBp: inferTaxRateBpFromName(l.name || '')
     });
   }
 
@@ -90,6 +111,51 @@ export function runGstHealthChecks(
       title: 'High-Value Sale to Unregistered Party',
       details: `Voucher ${m.voucher_number} to "${m.party_name}" exceeds Rs 5,00,000 without GSTIN. Verify B2C compliance.`,
       voucherId: m.id
+    });
+  }
+
+  // 5. GST Return Lines vs Accounting Tax Columns Mismatch (e.g. Nil lines while CGST/SGST posted)
+  const lineTaxMismatches = db.prepare(`
+    SELECT v.id, v.voucher_number, v.voucher_type,
+           (COALESCE(v.cgst_paise, 0) + COALESCE(v.sgst_paise, 0) + COALESCE(v.igst_paise, 0)) AS hdr_tax,
+           COALESCE((SELECT SUM(cgst_paise + sgst_paise + igst_paise) FROM voucher_gst_lines WHERE voucher_id = v.id), 0) AS lines_tax
+    FROM vouchers v
+    WHERE v.voucher_type IN ('Sales', 'Purchase', 'Credit Note', 'Debit Note', 'Sales Return', 'Purchase Return')
+      AND v.date >= ? AND v.date <= ? AND v.is_cancelled = 0 AND v.is_optional = 0
+      AND ABS((COALESCE(v.cgst_paise, 0) + COALESCE(v.sgst_paise, 0) + COALESCE(v.igst_paise, 0)) -
+              COALESCE((SELECT SUM(cgst_paise + sgst_paise + igst_paise) FROM voucher_gst_lines WHERE voucher_id = v.id), 0)) > 5
+  `).all(options.fromDate, options.toDate) as any[];
+
+  for (const tm of lineTaxMismatches) {
+    issues.push({
+      checkId: 'GST_LINES_TAX_MISMATCH',
+      severity: 'ERROR',
+      title: 'GST Tax Classification Mismatch',
+      details: `${tm.voucher_type} #${tm.voucher_number} has Rs ${((tm.hdr_tax || 0) / 100).toFixed(2)} voucher GST but Rs ${((tm.lines_tax || 0) / 100).toFixed(2)} on GST return lines. Click Fix Tax Classification Mismatches to rebuild.`,
+      voucherId: tm.id,
+      repairable: true
+    });
+  }
+
+  // 6. Active taxable items/vouchers still mapped to fallback HSN '9999'
+  const fallbackHsnItems = db.prepare(`
+    SELECT DISTINCT v.id, v.voucher_number, v.voucher_type
+    FROM vouchers v
+    JOIN stock_movements sm ON sm.voucher_id = v.id
+    LEFT JOIN stock_items si ON sm.item_id = si.id
+    WHERE v.voucher_type IN ('Sales', 'Credit Note', 'Sales Return')
+      AND v.date >= ? AND v.date <= ? AND v.is_cancelled = 0 AND v.is_optional = 0
+      AND (v.cgst_paise + v.sgst_paise + v.igst_paise) > 0
+      AND COALESCE(NULLIF(TRIM(si.hsn_code), ''), '9999') = '9999'
+  `).all(options.fromDate, options.toDate) as any[];
+
+  for (const fb of fallbackHsnItems) {
+    issues.push({
+      checkId: 'FALLBACK_HSN_9999',
+      severity: 'WARNING',
+      title: 'Fallback HSN 9999 on Taxable Supply',
+      details: `${fb.voucher_type} #${fb.voucher_number} uses placeholder HSN "9999". Assign real HSN codes on items for GSTR-1 Table 12.`,
+      voucherId: fb.id
     });
   }
 

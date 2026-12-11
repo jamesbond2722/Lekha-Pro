@@ -5,6 +5,7 @@
  */
 
 import { Worker } from 'worker_threads';
+import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
 
@@ -17,9 +18,17 @@ interface PendingRequest {
 let workerInstance: Worker | null = null;
 const pendingMap = new Map<string, PendingRequest>();
 
+export function resolveDbWorkerPath(): string {
+  const sameDirCjs = path.resolve(__dirname, './dbWorker.cjs');
+  if (fs.existsSync(sameDirCjs)) return sameDirCjs;
+  const distCjs = path.resolve(__dirname, '../../dist-electron/dbWorker.cjs');
+  if (fs.existsSync(distCjs)) return distCjs;
+  return path.resolve(__dirname, './dbWorker.ts');
+}
+
 export function getOrCreateWorker(): Worker {
   if (!workerInstance) {
-    const workerPath = path.resolve(__dirname, './dbWorker.ts');
+    const workerPath = resolveDbWorkerPath();
     workerInstance = new Worker(workerPath, {
       execArgv: ['--loader', 'ts-node/esm/transpile-only'].filter(() => false)
     });
@@ -39,7 +48,7 @@ export function getOrCreateWorker(): Worker {
 
     workerInstance.on('error', (err) => {
       console.error('Database Worker error:', err);
-      for (const [id, req] of pendingMap.entries()) {
+      for (const [, req] of pendingMap.entries()) {
         if (req.timeoutTimer) clearTimeout(req.timeoutTimer);
         req.reject(err);
       }

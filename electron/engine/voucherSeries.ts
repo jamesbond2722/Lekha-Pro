@@ -44,6 +44,7 @@ export interface AllocateNumberParams {
   manualNumber?: string;
   /** Alias used by the posting engine for a caller-supplied number. */
   requestedNumber?: string;
+  preserveRequestedNumber?: boolean;
 }
 
 export interface AllocateNumberResult {
@@ -56,7 +57,7 @@ function resolveFyId(db: SqliteDatabase, voucherDate?: string, explicitFyId?: st
   if (!voucherDate) return null;
   try {
     const row = db
-      .prepare('SELECT id FROM financial_years WHERE from_date <= ? AND to_date >= ? LIMIT 1')
+      .prepare('SELECT id FROM financial_years WHERE start_date <= ? AND end_date >= ? LIMIT 1')
       .get(voucherDate, voucherDate) as { id: string } | undefined;
     return row?.id || null;
   } catch {
@@ -149,6 +150,10 @@ export function allocateNextVoucherNumber(
   const fyId = resolveFyId(db, params.voucherDate, params.fyId);
   const series = resolveSeries(db, params, fyId);
   const manualNumber = params.manualNumber ?? params.requestedNumber;
+
+  if (params.preserveRequestedNumber && params.requestedNumber?.trim()) {
+    return { seriesId: series.id, voucherNumber: params.requestedNumber.trim() };
+  }
 
   if (series.method === 'manual') {
     if (!manualNumber || !manualNumber.trim()) {

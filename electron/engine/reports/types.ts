@@ -23,9 +23,18 @@ export interface DayBookReport {
   count: number;
 }
 
+export interface TrialBalanceGroupMeta {
+  id: string;
+  name: string;
+  localName?: string | null;
+  parentGroupId: string | null;
+  nature?: string;
+}
+
 export interface TrialBalanceItem {
   ledgerId: string;
   ledgerName: string;
+  groupId?: string;
   groupName: string;
   openingPaise: number;
   openingType: 'Dr' | 'Cr';
@@ -35,8 +44,41 @@ export interface TrialBalanceItem {
   closingCrPaise: number;
 }
 
+export interface TrialBalanceDiagCause {
+  title: string;
+  detail: string;
+  amountPaise?: number;
+  severity: 'error' | 'warning' | 'info';
+}
+
+export interface TrialBalanceDiagnostics {
+  openingDrPaise: number;
+  openingCrPaise: number;
+  openingDiffPaise: number;
+  stockItemsOpeningPaise: number;
+  stockLedgerOpeningPaise: number;
+  suspenseLedgerCount: number;
+  suspenseClosingPaise: number;
+  unbalancedVoucherCount: number;
+  unbalancedVouchers: Array<{
+    voucherType: string;
+    voucherNumber: string;
+    date: string;
+    drPaise: number;
+    crPaise: number;
+  }>;
+  voucherDateSummary: {
+    totalVouchers: number;
+    inPeriodVouchers: number;
+    minDate: string | null;
+    maxDate: string | null;
+  };
+  causes: TrialBalanceDiagCause[];
+}
+
 export interface TrialBalanceReport {
   items: TrialBalanceItem[];
+  groups?: TrialBalanceGroupMeta[];
   totalOpeningDrPaise: number;
   totalOpeningCrPaise: number;
   totalDebitPaise: number;
@@ -44,6 +86,24 @@ export interface TrialBalanceReport {
   totalClosingDrPaise: number;
   totalClosingCrPaise: number;
   isBalanced: boolean;
+  diagnostics?: TrialBalanceDiagnostics;
+}
+
+export interface ReportGroupMeta {
+  id: string;
+  name: string;
+  parentGroupId: string | null;
+  fsLineCode?: string | null;
+}
+
+export interface ReportLedgerBreakdownItem {
+  ledgerId?: string;
+  name: string;
+  amountPaise: number;
+  isOppositeBalance?: boolean;
+  groupId?: string;
+  groupName?: string;
+  fsLineCode?: string | null;
 }
 
 export interface ProfitAndLossReport {
@@ -57,22 +117,32 @@ export interface ProfitAndLossReport {
   indirectIncomesPaise: number;
   indirectExpensesPaise: number;
   netProfitPaise: number;
-  salesItems: { name: string; amountPaise: number }[];
-  purchaseItems: { name: string; amountPaise: number }[];
-  indirectExpenseItems: { name: string; amountPaise: number }[];
-  indirectIncomeItems: { name: string; amountPaise: number }[];
+  salesItems: ReportLedgerBreakdownItem[];
+  purchaseItems: ReportLedgerBreakdownItem[];
+  directExpenseItems?: ReportLedgerBreakdownItem[];
+  directIncomeItems?: ReportLedgerBreakdownItem[];
+  indirectExpenseItems: ReportLedgerBreakdownItem[];
+  indirectIncomeItems: ReportLedgerBreakdownItem[];
+  groups?: ReportGroupMeta[];
 }
 
 export interface BalanceSheetReport {
   liabilities: {
     capitalAccountPaise: number;
-    capitalItems: { name: string; amountPaise: number }[];
+    capitalItems: ReportLedgerBreakdownItem[];
     netProfitPaise: number;
     openingDiffPaise: number;
     loansLiabilityPaise: number;
     sundryCreditorsPaise: number;
     dutiesAndTaxesPaise: number;
+    otherLiabilitiesPaise?: number;
     totalLiabilitiesPaise: number;
+    items?: {
+      loansLiability?: ReportLedgerBreakdownItem[];
+      sundryCreditors?: ReportLedgerBreakdownItem[];
+      dutiesAndTaxes?: ReportLedgerBreakdownItem[];
+      otherLiabilities?: ReportLedgerBreakdownItem[];
+    };
   };
   assets: {
     fixedAssetsPaise: number;
@@ -82,8 +152,19 @@ export interface BalanceSheetReport {
     bankAccountsPaise: number;
     cashInHandPaise: number;
     dutiesAndTaxesItcPaise: number;
+    otherAssetsPaise?: number;
     totalAssetsPaise: number;
+    items?: {
+      fixedAssets?: ReportLedgerBreakdownItem[];
+      investments?: ReportLedgerBreakdownItem[];
+      sundryDebtors?: ReportLedgerBreakdownItem[];
+      bankAccounts?: ReportLedgerBreakdownItem[];
+      cashInHand?: ReportLedgerBreakdownItem[];
+      dutiesAndTaxesItc?: ReportLedgerBreakdownItem[];
+      otherAssets?: ReportLedgerBreakdownItem[];
+    };
   };
+  groups?: ReportGroupMeta[];
   differencePaise: number;
   isBalanced: boolean;
 }
@@ -92,6 +173,8 @@ export interface StockSummaryItem {
   id: string;
   name: string;
   alias?: string | null;
+  stockGroupId?: string | null;
+  stockGroupName?: string | null;
   hsnCode: string;
   unitSymbol: string;
   compoundDisplay?: string;
@@ -105,6 +188,7 @@ export interface StockSummaryItem {
   closingQtyMilli: number;
   avgRatePaise: number;
   closingValuePaise: number;
+  valuationMethod?: string;
 }
 
 export interface GstSummaryReport {

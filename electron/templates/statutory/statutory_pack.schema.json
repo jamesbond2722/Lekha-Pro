@@ -1,0 +1,180 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lekhapro.in/schemas/statutory_pack.schema.json",
+  "title": "LekhaPro Statutory Update Pack (.lekhapack)",
+  "type": "object",
+  "required": [
+    "header",
+    "entries",
+    "sha256Digest",
+    "signatureBase64"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "packId",
+        "schemaVersion",
+        "packVersion",
+        "publisher",
+        "releaseDate",
+        "appliesFrom",
+        "minAppVersion",
+        "releaseNotes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "packId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "packVersion": {
+          "type": "string",
+          "pattern": "^[0-9]{4}\\.[0-9]{2}\\.[0-9]+$"
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "releaseDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "appliesFrom": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "minAppVersion": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 20
+        },
+        "releaseNotes": {
+          "type": "object",
+          "required": [
+            "en"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "hi": {
+              "type": "string"
+            },
+            "kn": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "domain",
+          "label",
+          "valueType",
+          "valueRaw",
+          "unit",
+          "legalReference",
+          "effectiveFrom"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.]+$"
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "GST",
+              "TDS_TCS",
+              "INCOME_TAX",
+              "EINVOICE_EWAY",
+              "DUE_DATES",
+              "ITC",
+              "DEPRECIATION",
+              "MCA_OTHER",
+              "APP_CONFIG"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 2
+          },
+          "valueType": {
+            "type": "string",
+            "enum": [
+              "paise",
+              "basis_points",
+              "integer",
+              "boolean",
+              "date",
+              "text",
+              "json"
+            ]
+          },
+          "valueRaw": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "legalReference": {
+            "type": "string",
+            "minLength": 2
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "effectiveTo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sourceNote": {
+            "type": "string"
+          },
+          "linkedTargets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "sha256Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "signatureBase64": {
+      "type": "string",
+      "minLength": 16
+    }
+  }
+}

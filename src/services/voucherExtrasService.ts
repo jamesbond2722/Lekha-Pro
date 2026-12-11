@@ -5,16 +5,52 @@
 
 import { getDbBridge } from './dbBridge';
 
-export async function fetchPendingBills(ledgerId: string, asOnDate?: string): Promise<any[]> {
+export async function fetchPendingBills(ledgerId: string, asOnDate?: string, excludeVoucherId?: string): Promise<any[]> {
   const db = getDbBridge();
   if (db) {
     try {
-      return await db.query('bill:getPending', { ledgerId, asOnDate }) || [];
+      return await db.query('bill:getPending', { ledgerId, asOnDate, excludeVoucherId }) || [];
     } catch (e) {
       console.error('Failed to fetch pending bills:', e);
     }
   }
   return [];
+}
+
+export async function fetchBillsOutstandingReport(opts?: {
+  type?: 'receivable' | 'payable' | 'all';
+  asOnDate?: string;
+}): Promise<any[]> {
+  const db = getDbBridge();
+  if (!db) {
+    throw new Error('The database is not connected, so Bills Outstanding cannot be loaded. Restart LekhaPro and open the company again.');
+  }
+  const res = await db.query('bill:getOutstandingReport', opts || { type: 'all' });
+  return Array.isArray(res) ? res : [];
+}
+
+export async function fetchCostCategories(): Promise<any[]> {
+  const db = getDbBridge();
+  if (!db) return [];
+  try { return await db.query('cost:listCategories', {}) || []; } catch { return []; }
+}
+
+export async function fetchCostCentres(): Promise<any[]> {
+  const db = getDbBridge();
+  if (!db) return [];
+  try { return await db.query('cost:listCentres', {}) || []; } catch { return []; }
+}
+
+export async function createCostCategory(name: string, allocateRevenue = true, allocateNonRevenue = false): Promise<any> {
+  const db = getDbBridge();
+  if (!db) return null;
+  return await db.query('cost:createCategory', { name, allocateRevenue, allocateNonRevenue });
+}
+
+export async function createCostCentre(name: string, kind = 'cost', categoryId?: string): Promise<any> {
+  const db = getDbBridge();
+  if (!db) return null;
+  return await db.query('cost:createCentre', { name, kind, categoryId });
 }
 
 export async function autoAllocateReceipt(ledgerId: string, receiptAmountPaise: number): Promise<any[]> {
@@ -126,7 +162,7 @@ export async function checkNegativeStock(itemId: string, outgoingQtyMilli: numbe
   return { willBeNegative: false, currentStockMilli: 0 };
 }
 
-export async function checkCreditLimit(partyLedgerId: string, newBillAmountPaise: number): Promise<{ creditLimitExceeded: boolean; creditLimitPaise: number }> {
+export async function checkCreditLimit(partyLedgerId: string, newBillAmountPaise: number): Promise<{ creditLimitExceeded: boolean; creditLimitPaise: number; currentDuesPaise?: number }> {
   const db = getDbBridge();
   if (db) {
     try {
@@ -136,4 +172,97 @@ export async function checkCreditLimit(partyLedgerId: string, newBillAmountPaise
     }
   }
   return { creditLimitExceeded: false, creditLimitPaise: 0 };
+}
+
+export async function saveBudget(opts: {
+  scope: 'group' | 'ledger' | 'cost_centre';
+  refId: string;
+  fyId: string;
+  period: string;
+  amountPaise: number;
+}): Promise<void> {
+  const db = getDbBridge();
+  if (db) {
+    await db.query('cost:setBudget', opts);
+  }
+}
+
+export async function listBudgets(fyId?: string): Promise<any[]> {
+  const db = getDbBridge();
+  if (db) {
+    try {
+      return (await db.query('cost:listBudgets', { fyId })) || [];
+    } catch (e) {
+      console.error('Failed to list budgets:', e);
+    }
+  }
+  return [];
+}
+
+export async function deleteBudgetEntry(id: string): Promise<void> {
+  const db = getDbBridge();
+  if (db) {
+    await db.query('cost:deleteBudget', { id });
+  }
+}
+
+export async function closeOrderShort(orderVoucherId: string, reason: string): Promise<void> {
+  const db = getDbBridge();
+  if (db) {
+    await db.query('voucher:closeShort', { orderVoucherId, reason });
+  }
+}
+
+export async function fetchPriceLevels(): Promise<Array<{ id: string; name: string }>> {
+  const db = getDbBridge();
+  if (!db) return [];
+  try { return (await db.query('price:listLevels', {})) || []; } catch { return []; }
+}
+
+export async function createPriceLevelEntry(name: string): Promise<{ id: string; name: string } | null> {
+  const db = getDbBridge();
+  if (!db) return null;
+  return await db.query('price:createLevel', { name });
+}
+
+export async function fetchPriceListItems(levelId?: string): Promise<any[]> {
+  const db = getDbBridge();
+  if (!db) return [];
+  try { return (await db.query('price:listItems', { levelId })) || []; } catch { return []; }
+}
+
+export async function savePriceListItem(item: {
+  levelId: string;
+  itemId: string;
+  fromQtyMilli: number;
+  ratePaise: number;
+  effectiveFrom: string;
+  discountBp: number;
+}): Promise<any> {
+  const db = getDbBridge();
+  if (!db) return null;
+  return await db.query('price:setItem', item);
+}
+
+export async function fetchCurrencies(asOnDate?: string): Promise<any[]> {
+  const db = getDbBridge();
+  if (!db) return [];
+  try { return (await db.query('currency:list', { asOnDate })) || []; } catch { return []; }
+}
+
+export async function saveCurrencyEntry(opts: { code: string; symbol: string; formalName: string }): Promise<any> {
+  const db = getDbBridge();
+  if (!db) return null;
+  return await db.query('currency:save', opts);
+}
+
+export async function setExchangeRateEntry(currencyId: string, date: string, ratePaise: number): Promise<void> {
+  const db = getDbBridge();
+  if (db) await db.query('currency:setRate', { currencyId, date, ratePaise });
+}
+
+export async function fetchForexSummary(): Promise<any[]> {
+  const db = getDbBridge();
+  if (!db) return [];
+  try { return (await db.query('currency:forexSummary', {})) || []; } catch { return []; }
 }

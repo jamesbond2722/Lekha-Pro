@@ -1,10 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StockItem } from '../../types';
 import { generateId, rupeesToPaise, parseQty } from '../../utils/formatters';
 import { Check } from 'lucide-react';
+import { StockItemBasicFields } from './StockItemBasicFields';
 import { GodownAllocationSection } from './GodownAllocationSection';
 import { StockItemPricingFields } from './StockItemPricingFields';
+import { StockItemAdvancedFields, type StockAdvancedState } from './StockItemAdvancedFields';
+import { getLekhaDb } from '../../services/storage';
+import { handleMasterFormKeyDown } from '../../utils/formEnterFlow';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { appAlert } from '../../utils/appDialog';
 
 interface CreateStockItemFormProps {
   itemToEdit?: StockItem | null;
@@ -12,22 +18,12 @@ interface CreateStockItemFormProps {
   onCancel: () => void;
 }
 
-export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({ 
-  itemToEdit,
-  onSuccess, 
-  onCancel 
-}) => {
-  const { 
-    activeCompany, 
-    units, 
-    stockGroups, 
-    categories, 
-    godowns, 
-    saveStockItem, 
-    saveItemGodownBalances 
-  } = useApp();
+export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({ itemToEdit, onSuccess, onCancel }) => {
+  const { tr } = useTranslation();
+  const { activeCompany, units, stockGroups, categories, godowns, saveStockItem, saveItemGodownBalances } = useApp();
 
   const [itemName, setItemName] = useState(itemToEdit?.name || '');
+  const [localName, setLocalName] = useState(itemToEdit?.localName || '');
   const [alias, setAlias] = useState(itemToEdit?.alias || '');
   const [stockGroupId, setStockGroupId] = useState<string>(itemToEdit?.stockGroupId || '');
   const [stockCategoryId, setStockCategoryId] = useState<string>(itemToEdit?.stockCategoryId || '');
@@ -53,6 +49,45 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
   const [purchaseRateRupees, setPurchaseRateRupees] = useState(
     itemToEdit?.standardPurchasePricePaise ? String(itemToEdit.standardPurchasePricePaise / 100) : ''
   );
+  const [adv, setAdv] = useState<StockAdvancedState>({
+    valuationMethod: itemToEdit?.valuationMethod || 'DEFAULT',
+    mrpRupees: itemToEdit?.mrpPaise ? String(itemToEdit.mrpPaise / 100) : '',
+    minStockQty: itemToEdit?.minStockLevelMilli ? String(itemToEdit.minStockLevelMilli / 1000) : '',
+    reorderLevelQty: itemToEdit?.reorderLevelMilli ? String(itemToEdit.reorderLevelMilli / 1000) : '',
+    reorderQty: itemToEdit?.reorderQtyMilli ? String(itemToEdit.reorderQtyMilli / 1000) : '',
+    minOrderQty: itemToEdit?.minOrderQtyMilli ? String(itemToEdit.minOrderQtyMilli / 1000) : '',
+    alternateUnitId: itemToEdit?.alternateUnitId || '',
+    alternateUnitFactor: itemToEdit?.alternateUnitConversionFactor ? String(itemToEdit.alternateUnitConversionFactor) : '',
+    defaultGodownId: itemToEdit?.defaultGodownId || '',
+    barcode: itemToEdit?.barcode || '',
+    trackBatches: Boolean(itemToEdit?.trackBatches),
+    trackExpiry: Boolean(itemToEdit?.trackExpiry),
+    trackSerials: Boolean(itemToEdit?.trackSerials)
+  });
+
+  useEffect(() => {
+    if (!itemToEdit?.id) return;
+    const db = getLekhaDb();
+    if (!db?.query) return;
+    let active = true;
+    db.query('godown:getOpeningBalances', { itemId: itemToEdit.id })
+      .then((rows: any[]) => {
+        if (!active || !Array.isArray(rows) || rows.length === 0) return;
+        setGodownMap((prev) => {
+          const next = { ...prev };
+          for (const r of rows) {
+            if (!r.godown_id) continue;
+            next[r.godown_id] = {
+              qty: r.opening_qty_milli ? String(r.opening_qty_milli / 1000) : '',
+              rate: r.opening_rate_paise ? (r.opening_rate_paise / 100).toFixed(2) : ''
+            };
+          }
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [itemToEdit?.id]);
 
   const handleGodownFieldChange = (godownId: string, field: 'qty' | 'rate', val: string) => {
     const updated = {
@@ -81,7 +116,7 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!itemName.trim()) {
-      alert('Please enter a stock item name');
+      await appAlert('Please enter a stock item name', 'Validation Error');
       return;
     }
 
@@ -97,6 +132,7 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
       id: itemToEdit?.id || generateId('item'),
       companyId: activeCompany?.id || '',
       name: itemName.trim(),
+      localName: localName.trim() || undefined,
       alias: alias.trim() || undefined,
       stockGroupId: stockGroupId || null,
       stockGroupName: selectedGroup?.name || undefined,
@@ -113,7 +149,20 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
       currentQty: itemToEdit ? itemToEdit.currentQty : qty,
       currentQtyMilli: itemToEdit ? itemToEdit.currentQtyMilli : qtyMilli,
       standardPurchasePricePaise: purRatePaise,
-      standardSellingPricePaise: sellRatePaise
+      standardSellingPricePaise: sellRatePaise,
+      mrpPaise: rupeesToPaise(adv.mrpRupees || 0),
+      minStockLevelMilli: parseQty(adv.minStockQty || '0'),
+      reorderLevelMilli: parseQty(adv.reorderLevelQty || '0'),
+      reorderQtyMilli: parseQty(adv.reorderQty || '0'),
+      minOrderQtyMilli: parseQty(adv.minOrderQty || '0'),
+      valuationMethod: adv.valuationMethod || 'DEFAULT',
+      alternateUnitId: adv.alternateUnitId || null,
+      alternateUnitConversionFactor: adv.alternateUnitFactor ? Math.max(1, parseInt(adv.alternateUnitFactor, 10) || 1) : null,
+      defaultGodownId: adv.defaultGodownId || null,
+      barcode: adv.barcode.trim() || null,
+      trackBatches: adv.trackBatches,
+      trackExpiry: adv.trackExpiry,
+      trackSerials: adv.trackSerials
     };
 
     await saveStockItem(itemData);
@@ -143,90 +192,17 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-      <div>
-        <label className="block text-xs font-bold uppercase text-amber-300 font-mono mb-1">
-          Stock Item Name *
-        </label>
-        <input
-          type="text"
-          required
-          autoFocus
-          value={itemName}
-          onChange={(e) => setItemName(e.target.value)}
-          placeholder="e.g. Lenovo ThinkPad T14 Laptop"
-          className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-1.5 text-sm text-white focus:outline-none"
-        />
-      </div>
-
-      <div className="grid grid-cols-3 gap-2.5">
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">Alias / SKU</label>
-          <input
-            type="text"
-            value={alias}
-            onChange={(e) => setAlias(e.target.value)}
-            placeholder="SKU-101"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2.5 py-1.5 text-white focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">Stock Group</label>
-          <select
-            value={stockGroupId}
-            onChange={(e) => setStockGroupId(e.target.value)}
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2 py-1.5 text-white focus:outline-none"
-          >
-            <option value="">Primary</option>
-            {stockGroups.map((g) => (
-              <option key={g.id} value={g.id}>{g.name}</option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">Stock Category</label>
-          <select
-            value={stockCategoryId}
-            onChange={(e) => setStockCategoryId(e.target.value)}
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2 py-1.5 text-white focus:outline-none"
-          >
-            <option value="">(None / Default)</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2.5">
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">HSN / SAC Code</label>
-          <input
-            type="text"
-            value={hsnCode}
-            onChange={(e) => setHsnCode(e.target.value)}
-            placeholder="8471"
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2.5 py-1.5 font-mono text-white focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">Unit of Measure</label>
-          <select
-            value={unitId}
-            onChange={(e) => setUnitId(e.target.value)}
-            className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2 py-1.5 text-white focus:outline-none"
-          >
-            {units.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} ({u.symbol}) {u.isCompound ? '[Compound]' : ''}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+    <form onSubmit={handleSubmit} onKeyDown={handleMasterFormKeyDown} className="space-y-3.5 text-xs">
+      <StockItemBasicFields
+        itemName={itemName} setItemName={setItemName}
+        localName={localName} setLocalName={setLocalName}
+        alias={alias} setAlias={setAlias}
+        stockGroupId={stockGroupId} setStockGroupId={setStockGroupId}
+        stockCategoryId={stockCategoryId} setStockCategoryId={setStockCategoryId}
+        hsnCode={hsnCode} setHsnCode={setHsnCode}
+        unitId={unitId} setUnitId={setUnitId}
+        stockGroups={stockGroups} categories={categories} units={units}
+      />
 
       {/* Godown-wise opening stock */}
       <GodownAllocationSection
@@ -246,20 +222,29 @@ export const CreateStockItemForm: React.FC<CreateStockItemFormProps> = ({
         setSellingRateRupees={setSellingRateRupees}
       />
 
-      <div className="flex justify-end space-x-2 pt-2 border-t border-[#1C3E60]">
+      <StockItemAdvancedFields
+        value={adv}
+        onChange={(patch) => setAdv((prev) => ({ ...prev, ...patch }))}
+        units={units}
+        godowns={godowns}
+        primaryUnitId={unitId}
+        companyDefaultMethod={activeCompany?.defaultValuationMethod || 'FIFO'}
+      />
+
+      <div className="flex justify-end space-x-2 pt-2 border-t border-line">
         <button
           type="button"
           onClick={onCancel}
-          className="px-3.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold"
+          className="px-3.5 py-1.5 rounded bg-surface hover:bg-surface text-fg-muted font-semibold"
         >
-          Cancel (Esc)
+          {tr('Cancel (Esc)')}
         </button>
         <button
           type="submit"
-          className="px-4 py-1.5 rounded bg-[#107C41] hover:bg-[#149950] text-white font-bold flex items-center space-x-1.5 shadow"
+          className="px-4 py-1.5 rounded bg-accent hover:opacity-95 text-accent-fg font-bold flex items-center space-x-1.5 shadow"
         >
           <Check className="w-3.5 h-3.5" />
-          <span>{itemToEdit ? 'Update Stock Item' : 'Save Stock Item'}</span>
+          <span>{tr(itemToEdit ? 'Update Stock Item' : 'Save Stock Item')}</span>
         </button>
       </div>
     </form>

@@ -19,10 +19,21 @@ function db() {
 }
 
 export async function syncVoucherToDb(vch: Voucher): Promise<void> {
+  const isInwardStock =
+    vch.voucherType === 'Purchase' ||
+    vch.voucherType === 'Credit Note' ||
+    vch.voucherType === 'Receipt Note' ||
+    vch.voucherType === 'Rejections In' ||
+    vch.voucherType === 'Material In';
   const stockMovements = vch.stockEntries?.map((se) => ({
     itemId: se.itemId,
-    movementType: (vch.voucherType === 'Purchase' ? 'IN' : 'OUT') as 'IN' | 'OUT',
+    godownId: se.godownId || undefined,
+    batchNo: se.batchNo || undefined,
+    mfgDate: se.mfgDate || undefined,
+    expiryDate: se.expiryDate || undefined,
+    movementType: (se.movementType || (isInwardStock ? 'IN' : 'OUT')) as 'IN' | 'OUT',
     qtyMilli: Math.round(se.qty * 1000),
+    freeQtyMilli: se.freeQtyMilli ?? Math.round((se.freeQty || 0) * 1000),
     ratePaise: se.ratePaise,
     amountPaise: se.amountPaise,
     discountPercent: se.discountPercent || 0,
@@ -30,19 +41,39 @@ export async function syncVoucherToDb(vch: Voucher): Promise<void> {
     cgstPaise: se.cgstPaise,
     sgstPaise: se.sgstPaise,
     igstPaise: se.igstPaise,
-    totalPaise: se.totalPaise
+    totalPaise: se.totalPaise,
+    isTaxInclusive: Boolean(se.isTaxInclusive),
+    inclusiveRatePaise: se.inclusiveRatePaise || 0,
+    serialNos: se.serialNos
   }));
 
   const res = await db().postVoucher({
     id: vch.id,
-    voucherTypeId: `vtype_${vch.voucherType.toLowerCase()}`,
+    voucherTypeId: `vtype_${vch.voucherType.toLowerCase().replace(/\s+/g, '_')}`,
     voucherType: vch.voucherType,
     voucherNumber: vch.voucherNumber,
     date: vch.date,
     referenceNo: vch.referenceNo,
     referenceDate: vch.referenceDate,
     partyLedgerId: vch.partyLedgerId,
+    sourceVoucherId: vch.sourceVoucherId,
     isInterState: vch.isInterState,
+    isRcm: Boolean(vch.isReverseCharge),
+    isTaxInclusive: Boolean(vch.isTaxInclusive),
+    isOptional: Boolean(vch.isOptional),
+    isPostDated: Boolean(vch.isPostDated),
+    instrumentType: vch.instrumentType,
+    chequeNo: vch.chequeNo,
+    chequeDate: vch.chequeDate,
+    bankName: vch.bankName,
+    acPayee: vch.acPayee !== false,
+    transporterId: vch.transporterId,
+    vehicleNumber: vch.vehicleNumber,
+    distanceKm: vch.distanceKm,
+    ewayBillNo: vch.ewayBillNo,
+    currencyCode: vch.currencyCode || 'INR',
+    exchangeRatePaise: vch.exchangeRatePaise || 100,
+    foreignTotalCents: vch.foreignTotalCents || 0,
     narration: vch.narration,
     subtotalPaise: vch.subtotalPaise,
     cgstPaise: vch.cgstTotalPaise,
@@ -58,11 +89,43 @@ export async function syncVoucherToDb(vch: Voucher): Promise<void> {
       narration: e.narration
     })),
     stockMovements,
+    charges: vch.charges?.map((c) => ({
+      ledgerId: c.ledgerId,
+      amountPaise: c.amountPaise,
+      gstRateBp: c.gstRateBp || 0,
+      taxableFlag: c.taxableFlag !== false
+    })),
+    billReferences: vch.billReferences?.map((b) => ({
+      ledgerId: b.ledgerId, refType: b.refType, refName: b.refName, amountPaise: b.amountPaise, type: b.type, dueDate: b.dueDate
+    })),
+    costCentres: vch.costCentres?.map((cc) => ({
+      entryIndex: cc.entryIndex, costCentreId: cc.costCentreId, amountPaise: cc.amountPaise
+    })),
+    tdsDeduction: vch.tdsDeduction,
     performedBy: 'User'
   });
 
   if (res && res.success === false) {
     throw new Error(res.error || 'Failed to post voucher to database.');
+  }
+  if (res?.voucherNumber) vch.voucherNumber = res.voucherNumber;
+  if (res?.voucherId) vch.id = res.voucherId;
+
+  if (vch.sourceVoucherId && vch.stockEntries?.length) {
+    const qtyMilliMap: Record<string, number> = {};
+    for (const se of vch.stockEntries) {
+      qtyMilliMap[se.itemId] = (qtyMilliMap[se.itemId] || 0) + Math.round(se.qty * 1000);
+    }
+    try {
+      await db().query('voucher:link', {
+        fromVoucherId: vch.sourceVoucherId,
+        toVoucherId: res?.voucherId || vch.id,
+        qtyMilliMap,
+        status: 'completed'
+      });
+    } catch {
+      // Non-fatal if source voucher link already exists
+    }
   }
 }
 
@@ -80,6 +143,7 @@ export async function syncLedgerToDb(ledger: Ledger): Promise<void> {
   await db().query(queryName, {
     id: ledger.id,
     name: ledger.name,
+    local_name: ledger.localName || null,
     alias: ledger.alias,
     group_id: ledger.groupId,
     opening_balance_paise: ledger.openingBalancePaise,
@@ -126,6 +190,7 @@ export async function syncStockItemToDb(item: StockItem): Promise<void> {
   await db().query(queryName, {
     id: item.id,
     name: item.name,
+    local_name: item.localName || null,
     alias: item.alias,
     stock_group_id: item.stockGroupId || null,
     stock_category_id: item.stockCategoryId || null,
@@ -135,9 +200,21 @@ export async function syncStockItemToDb(item: StockItem): Promise<void> {
     opening_qty_milli: item.openingQtyMilli ?? Math.round(item.openingQty * 1000),
     opening_rate_paise: item.openingRatePaise,
     opening_value_paise: item.openingValuePaise,
-    min_stock_level_milli: item.minStockLevelMilli ?? Math.round((item.minStockLevel || 10) * 1000),
+    min_stock_level_milli: item.minStockLevelMilli ?? Math.round((item.minStockLevel || 0) * 1000),
     standard_selling_rate_paise: item.standardSellingPricePaise,
     standard_purchase_rate_paise: item.standardPurchasePricePaise,
+    mrp_paise: item.mrpPaise ?? 0,
+    reorder_level_milli: item.reorderLevelMilli ?? 0,
+    reorder_qty_milli: item.reorderQtyMilli ?? 0,
+    min_order_qty_milli: item.minOrderQtyMilli ?? 0,
+    valuation_method: item.valuationMethod || 'DEFAULT',
+    alternate_unit_id: item.alternateUnitId || null,
+    alternate_unit_conversion_factor: item.alternateUnitConversionFactor ?? null,
+    track_batches: item.trackBatches ? 1 : 0,
+    track_serials: item.trackSerials ? 1 : 0,
+    track_expiry: item.trackExpiry ? 1 : 0,
+    default_godown_id: item.defaultGodownId || null,
+    barcode: item.barcode ?? null,
     is_active: 1
   });
 }

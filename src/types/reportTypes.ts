@@ -80,3 +80,69 @@ export interface ReportResult {
     [key: string]: any;
   };
 }
+
+export interface TrialBalanceGroupMeta {
+  id: string;
+  name: string;
+  localName?: string | null;
+  parentGroupId: string | null;
+  nature?: string;
+}
+
+export interface TrialBalanceItem {
+  ledgerId: string;
+  ledgerName: string;
+  groupId?: string;
+  groupName: string;
+  openingPaise: number;
+  openingType: 'Dr' | 'Cr';
+  debitPaise: number;
+  creditPaise: number;
+  closingDrPaise: number;
+  closingCrPaise: number;
+}
+
+export interface TrialBalanceDiagCause {
+  title: string;
+  detail: string;
+  amountPaise?: number;
+  severity: 'error' | 'warning' | 'info';
+}
+
+export interface TrialBalanceDiagnostics {
+  openingDrPaise: number;
+  openingCrPaise: number;
+  openingDiffPaise: number;
+  stockItemsOpeningPaise: number;
+  stockLedgerOpeningPaise: number;
+  suspenseLedgerCount: number;
+  suspenseClosingPaise: number;
+  unbalancedVoucherCount: number;
+  unbalancedVouchers: Array<{
+    voucherType: string;
+    voucherNumber: string;
+    date: string;
+    drPaise: number;
+    crPaise: number;
+  }>;
+  voucherDateSummary: {
+    totalVouchers: number;
+    inPeriodVouchers: number;
+    minDate: string | null;
+    maxDate: string | null;
+  };
+  causes: TrialBalanceDiagCause[];
+}
+
+export interface TrialBalanceReport {
+  items: TrialBalanceItem[];
+  groups?: TrialBalanceGroupMeta[];
+  totalOpeningDrPaise: number;
+  totalOpeningCrPaise: number;
+  totalDebitPaise: number;
+  totalCreditPaise: number;
+  totalClosingDrPaise: number;
+  totalClosingCrPaise: number;
+  isBalanced: boolean;
+  diagnostics?: TrialBalanceDiagnostics;
+}

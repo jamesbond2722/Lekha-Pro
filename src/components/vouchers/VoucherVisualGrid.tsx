@@ -1,175 +1,294 @@
 import React from 'react';
+import { Sparkles, ArrowDown } from 'lucide-react';
 import { VoucherFormReturn } from './useVoucherForm';
-import { Sparkles, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { getPickerLedgers } from '../../shared/ledgerPickerRules';
-import { LedgerPicker } from '../common/LedgerPicker';
+import { formatPaise, generateId, paiseToRupees } from '../../utils/formatters';
+import { getGuidedDebitCreditCopy } from './voucherGuidedCopy';
+import { sortEntriesDebitFirst } from './voucherGridHelpers';
+import { GuidedSplitSection } from './GuidedSplitSection';
+import { computeDraftLedgerBalances } from './voucherCurBalance';
+import { useTranslation } from '../../i18n/LanguageContext';
+import type { VoucherEntry } from '../../types';
 
 interface VoucherVisualGridProps {
   form: VoucherFormReturn;
+  onOpenBillModal?: (entryIndex: number) => void;
+  onOpenCostCentreModal?: (entryIndex: number) => void;
 }
 
-export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({ form }) => {
+export const VoucherVisualGrid: React.FC<VoucherVisualGridProps> = ({
+  form,
+  onOpenBillModal,
+  onOpenCostCentreModal
+}) => {
   const {
-    ledgers,
+    ledgers = [],
     activeType,
+    openMasterModal,
     givingLedgerId,
     setGivingLedgerId,
     receivingLedgerId,
     setReceivingLedgerId,
     visualAmountRupees,
     setVisualAmountRupees,
-    syncVisualToEntries
+    entries = [],
+    setEntries
   } = form;
 
-  // The same rule table as Classic Mode (Design D6.1). Each side also hides the
-  // account already chosen on the other side.
-  const { groups } = useApp();
-  const givingOptions = getPickerLedgers({
-    voucherType: activeType,
-    field: 'line',
-    ledgers,
-    groups,
-    otherSideLedgerId: receivingLedgerId
-  });
-  const receivingOptions = getPickerLedgers({
-    voucherType: activeType,
-    field: 'line',
-    ledgers,
-    groups,
-    otherSideLedgerId: givingLedgerId
-  });
+  const { groups = [], pluginSettings, vouchers = [] } = useApp();
+  const { tr } = useTranslation();
+  const useByTo = pluginSettings?.drCrLabelMode === 'ByTo';
+  const curBalances = React.useMemo(
+    () => computeDraftLedgerBalances(ledgers, vouchers, entries, form.editingVoucherId, form.voucherDate),
+    [ledgers, vouchers, entries, form.editingVoucherId, form.voucherDate]
+  );
+
+  const copy = getGuidedDebitCreditCopy(activeType);
+  const recLed = ledgers.find((l) => l.id === receivingLedgerId);
+  const givLed = ledgers.find((l) => l.id === givingLedgerId);
+
+  const effectiveEntries: VoucherEntry[] =
+    entries.length >= 2
+      ? entries
+      : [
+          {
+            id: entries[0]?.id || 'guided_dr_0',
+            ledgerId: entries[0]?.ledgerId || receivingLedgerId || '',
+            ledgerName: entries[0]?.ledgerName || recLed?.name || '',
+            type: 'Dr',
+            amountPaise: entries[0]?.amountPaise || 0
+          },
+          {
+            id: entries[1]?.id || 'guided_cr_0',
+            ledgerId: entries[1]?.ledgerId || givingLedgerId || '',
+            ledgerName: entries[1]?.ledgerName || givLed?.name || '',
+            type: 'Cr',
+            amountPaise: entries[1]?.amountPaise || 0
+          }
+        ];
+
+  const indexedDr = effectiveEntries
+    .map((entry, index) => ({ entry, index }))
+    .filter((x) => x.entry.type === 'Dr');
+  const indexedCr = effectiveEntries
+    .map((entry, index) => ({ entry, index }))
+    .filter((x) => x.entry.type === 'Cr');
+
+  const safeDrRows =
+    indexedDr.length > 0
+      ? indexedDr
+      : [{ entry: { id: 'guided_dr_0', ledgerId: '', ledgerName: '', type: 'Dr' as const, amountPaise: 0 }, index: 0 }];
+  const safeCrRows =
+    indexedCr.length > 0
+      ? indexedCr
+      : [{ entry: { id: 'guided_cr_0', ledgerId: '', ledgerName: '', type: 'Cr' as const, amountPaise: 0 }, index: safeDrRows.length }];
+
+  const totalDr = safeDrRows.reduce((s, r) => s + (r.entry.amountPaise || 0), 0);
+  const totalCr = safeCrRows.reduce((s, r) => s + (r.entry.amountPaise || 0), 0);
+
+  const commitEntries = (next: VoucherEntry[]) => {
+    const sorted = sortEntriesDebitFirst(next);
+    setEntries?.(sorted);
+    const firstDr = sorted.find((e) => e.type === 'Dr');
+    const firstCr = sorted.find((e) => e.type === 'Cr');
+    if (firstDr) setReceivingLedgerId?.(firstDr.ledgerId);
+    if (firstCr) setGivingLedgerId?.(firstCr.ledgerId);
+    const drSum = sorted.filter((e) => e.type === 'Dr').reduce((s, e) => s + (e.amountPaise || 0), 0);
+    if (drSum > 0) setVisualAmountRupees?.(String(paiseToRupees(drSum)));
+  };
+
+  const handleChangeLedger = (side: 'Dr' | 'Cr', rowIdx: number, id: string, overrideName?: string) => {
+    const led = ledgers.find((l) => l.id === id);
+    const ledgerName = overrideName || led?.name || '';
+    if (!setEntries && form.syncVisualToEntries) {
+      if (side === 'Dr') {
+        setReceivingLedgerId?.(id);
+        form.syncVisualToEntries(visualAmountRupees || '0', givingLedgerId, id, undefined, overrideName);
+      } else {
+        setGivingLedgerId?.(id);
+        form.syncVisualToEntries(visualAmountRupees || '0', id, receivingLedgerId, overrideName);
+      }
+      return;
+    }
+    const updated = effectiveEntries.map((e, i) => (i === rowIdx ? { ...e, ledgerId: id, ledgerName } : e));
+
+    // When picking a blank Credit row in a balanced or single-Dr entry, automatically pre-fill remaining gap
+    const picked = updated[rowIdx];
+    if (picked && picked.amountPaise === 0) {
+      const otherSideTotal = updated
+        .filter((e) => e.type !== side)
+        .reduce((s, e) => s + (e.amountPaise || 0), 0);
+      const sameSideTotal = updated
+        .filter((e, i) => e.type === side && i !== rowIdx)
+        .reduce((s, e) => s + (e.amountPaise || 0), 0);
+      const remaining = Math.max(0, otherSideTotal - sameSideTotal);
+      if (remaining > 0) updated[rowIdx] = { ...picked, amountPaise: remaining };
+    }
+    commitEntries(updated);
+  };
+
+  const handleChangeAmount = (side: 'Dr' | 'Cr', rowIdx: number, paise: number) => {
+    const prevDr = effectiveEntries.filter((e) => e.type === 'Dr').reduce((s, e) => s + (e.amountPaise || 0), 0);
+    const next = effectiveEntries.map((e, i) => (i === rowIdx ? { ...e, amountPaise: paise } : e));
+
+    // In 1-to-1 Debit->Credit entry, keep the lone Credit row synced smoothly until user splits/customizes Cr
+    if (side === 'Dr' && indexedDr.length === 1 && indexedCr.length === 1) {
+      const crIdx = indexedCr[0].index;
+      const crAmt = effectiveEntries[crIdx]?.amountPaise || 0;
+      if (crAmt === 0 || crAmt === prevDr) {
+        next[crIdx] = { ...next[crIdx], amountPaise: paise };
+      }
+    }
+    commitEntries(next);
+  };
+
+  const handleFlipRowSide = (rowIdx: number) => {
+    const target = effectiveEntries[rowIdx];
+    if (!target) return;
+    const flipped = effectiveEntries.map((e, i) =>
+      i === rowIdx ? { ...e, type: e.type === 'Dr' ? ('Cr' as const) : ('Dr' as const) } : e
+    );
+    commitEntries(flipped);
+  };
+
+  const handleAddSplit = (side: 'Dr' | 'Cr') => {
+    const gap = side === 'Cr' ? Math.max(0, totalDr - totalCr) : Math.max(0, totalCr - totalDr);
+    const newRow: VoucherEntry = {
+      id: generateId('ve'),
+      ledgerId: '',
+      ledgerName: '',
+      type: side,
+      amountPaise: gap
+    };
+    commitEntries([...effectiveEntries, newRow]);
+    const targetPos = side === 'Dr' ? safeDrRows.length : safeCrRows.length;
+    const focusId = `${side === 'Dr' ? 'voucher-guided-debit' : 'voucher-guided-credit'}-${targetPos}`;
+    setTimeout(() => document.getElementById(focusId)?.focus(), 10);
+  };
+
+  const handleRemoveSplit = (rowIdx: number) => {
+    commitEntries(effectiveEntries.filter((_, i) => i !== rowIdx));
+  };
+
+  const handleEnterFromAmount = (side: 'Dr' | 'Cr', pos: number) => {
+    if (side === 'Dr') {
+      if (pos < safeDrRows.length - 1) {
+        document.getElementById(`voucher-guided-debit-${pos + 1}`)?.focus();
+      } else {
+        document.getElementById('voucher-guided-credit')?.focus();
+      }
+      return;
+    }
+
+    if (pos < safeCrRows.length - 1) {
+      document.getElementById(`voucher-guided-credit-${pos + 1}`)?.focus();
+      return;
+    }
+
+    // Smart auto-split on Enter: if balanced -> Narration; if unbalanced -> add missing row automatically
+    if (totalDr > 0 && totalCr === totalDr) {
+      document.getElementById('voucher-narration-input')?.focus();
+    } else if (totalDr > totalCr) {
+      handleAddSplit('Cr');
+    } else if (totalCr > totalDr) {
+      handleAddSplit('Dr');
+    } else {
+      document.getElementById('voucher-narration-input')?.focus();
+    }
+  };
+
+  const singleOtherCr = indexedCr.length === 1 ? indexedCr[0].entry.ledgerId : givingLedgerId;
+  const singleOtherDr = indexedDr.length === 1 ? indexedDr[0].entry.ledgerId : receivingLedgerId;
 
   return (
-    <div className="space-y-4">
-      <div className="bg-[#12273F] p-4 rounded-lg border border-[#23456C]">
-        <div className="text-xs font-bold text-amber-300 uppercase tracking-wider mb-2 font-mono flex items-center gap-1.5">
-          <Sparkles className="w-4 h-4 text-amber-400" />
-          <span>Beginner Visual Mode: Two-Box Money Movement</span>
+    <div className="bg-surface p-3 rounded-xl border border-line shadow-sm space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-line">
+        <div className="text-xs sm:text-sm font-semibold text-fg flex items-center gap-2">
+          <span className="p-1 rounded-lg bg-accent-soft text-accent">
+            <Sparkles className="w-3.5 h-3.5" />
+          </span>
+          <span>{tr(copy.header)}</span>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
-          {/* Giving / Credit / Out */}
-          <div className="bg-[#0D1D2E] p-4 rounded-lg border-2 border-rose-800/60 shadow-inner">
-            <div className="flex items-center justify-between pb-2 border-b border-rose-900/50">
-              <span className="text-xs font-bold uppercase text-rose-400 flex items-center gap-1.5">
-                <ArrowUpRight className="w-4 h-4" />
-                <span>Giving / Credit (From Account)</span>
-              </span>
-              <span className="text-xs bg-rose-950 text-rose-300 px-1.5 py-0.5 rounded font-mono">
-                Credit (Cr)
-              </span>
-            </div>
-
-            <div className="mt-3">
-              <label className="block text-xs text-slate-400 mb-1">Select Source Account</label>
-              <LedgerPicker
-                voucherType={activeType}
-                field="line"
-                ledgers={ledgers}
-                groups={groups}
-                value={givingLedgerId}
-                otherSideLedgerId={receivingLedgerId}
-                onChange={(id) => {
-                  setGivingLedgerId(id);
-                  syncVisualToEntries(visualAmountRupees, id, receivingLedgerId);
-                }}
-                placeholder="Search the source account..."
-                recentScope="guided-giving"
-              />
-            </div>
-
-            {/* Quick chips */}
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {givingOptions.filter(l => l.isBankOrCash).map(l => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => {
-                    setGivingLedgerId(l.id);
-                    syncVisualToEntries(visualAmountRupees, l.id, receivingLedgerId);
-                  }}
-                  className={`text-xs px-2 py-1 rounded border transition ${
-                    givingLedgerId === l.id
-                      ? 'bg-rose-900 text-white border-rose-500 font-bold'
-                      : 'bg-[#122A44] text-slate-300 border-[#22456C]'
-                  }`}
-                >
-                  {l.name}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Receiving / Debit / In */}
-          <div className="bg-[#0D1D2E] p-4 rounded-lg border-2 border-emerald-800/60 shadow-inner">
-            <div className="flex items-center justify-between pb-2 border-b border-emerald-900/50">
-              <span className="text-xs font-bold uppercase text-emerald-400 flex items-center gap-1.5">
-                <ArrowDownLeft className="w-4 h-4" />
-                <span>Receiving / Debit (To Account)</span>
-              </span>
-              <span className="text-xs bg-emerald-950 text-emerald-300 px-1.5 py-0.5 rounded font-mono">
-                Debit (Dr)
-              </span>
-            </div>
-
-            <div className="mt-3">
-              <label className="block text-xs text-slate-400 mb-1">Select Destination Account</label>
-              <LedgerPicker
-                voucherType={activeType}
-                field="line"
-                ledgers={ledgers}
-                groups={groups}
-                value={receivingLedgerId}
-                otherSideLedgerId={givingLedgerId}
-                onChange={(id) => {
-                  setReceivingLedgerId(id);
-                  syncVisualToEntries(visualAmountRupees, givingLedgerId, id);
-                }}
-                placeholder="Search the destination account..."
-                recentScope="guided-receiving"
-              />
-            </div>
-
-            {/* Quick chips */}
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {receivingOptions.filter(l => !l.isBankOrCash).slice(0, 4).map(l => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => {
-                    setReceivingLedgerId(l.id);
-                    syncVisualToEntries(visualAmountRupees, givingLedgerId, l.id);
-                  }}
-                  className={`text-xs px-2 py-1 rounded border transition ${
-                    receivingLedgerId === l.id
-                      ? 'bg-emerald-900 text-white border-emerald-500 font-bold'
-                      : 'bg-[#122A44] text-slate-300 border-[#22456C]'
-                  }`}
-                >
-                  {l.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Amount input for visual mode */}
-        <div className="mt-4 bg-[#0B1A2C] p-3 rounded-lg border border-[#23456C] flex items-center space-x-3">
-          <div className="text-xs font-bold uppercase text-amber-300 font-mono">Amount (₹):</div>
-          <input
-            type="number"
-            step="0.01"
-            placeholder="Enter transaction amount"
-            value={visualAmountRupees}
-            onChange={(e) => {
-              setVisualAmountRupees(e.target.value);
-              syncVisualToEntries(e.target.value, givingLedgerId, receivingLedgerId);
-            }}
-            className="flex-1 bg-[#10243C] border border-[#2C4F76] rounded px-3 py-2 text-base font-mono font-bold text-white focus:outline-none focus:border-[#F7B500]"
-          />
+        <div className="flex items-center gap-3 text-[11px] text-fg-muted tabular-nums">
+          <span className="hidden md:inline">{tr('Ctrl+D on any row switches Dr/Cr · Enter splits if unbalanced')}</span>
+          <span className="font-semibold text-fg">
+            {totalDr > 0 || totalCr > 0
+              ? `Dr ${formatPaise(totalDr)} • Cr ${formatPaise(totalCr)}`
+              : tr('Debit (Dr) on top · Credit (Cr) below')}
+          </span>
         </div>
       </div>
+
+      {/* Step 1 (ALWAYS ON TOP): Debit (Dr) Section */}
+      <GuidedSplitSection
+        side="Dr"
+        title={copy.debitTitle}
+        placeholder={copy.debitPlaceholder}
+        pickerId="voucher-guided-debit"
+        recentScope="guided-receiving"
+        voucherType={activeType}
+        rows={safeDrRows}
+        totalSidePaise={totalDr}
+        ledgers={ledgers}
+        groups={groups}
+        otherSideLedgerId={singleOtherCr}
+        preferCashBank={copy.debitRole === 'bankOrCash'}
+        useByTo={useByTo}
+        onChangeLedger={(idx, id) => handleChangeLedger('Dr', idx, id)}
+        onChangeAmountPaise={(idx, paise) => handleChangeAmount('Dr', idx, paise)}
+        onFlipRowSide={handleFlipRowSide}
+        onAddSplitRow={() => handleAddSplit('Dr')}
+        onRemoveSplitRow={handleRemoveSplit}
+        onAltC={(idx) =>
+          openMasterModal('ledger', (newId, newName) => handleChangeLedger('Dr', idx, newId, newName))
+        }
+        onEnterLedger={(pos) => document.getElementById(`voucher-guided-debit-amt-${pos}`)?.focus()}
+        onEnterAmount={(pos) => handleEnterFromAmount('Dr', pos)}
+        onBackspaceFromRow={(pos) => {
+          if (pos > 0) document.getElementById(`voucher-guided-debit-amt-${pos - 1}`)?.focus();
+          else document.getElementById('voucher-ref-input')?.focus();
+        }}
+        onOpenBillModal={onOpenBillModal} onOpenCostCentreModal={onOpenCostCentreModal}
+        curBalances={curBalances} isDisplayMode={Boolean(form.isDisplayMode)} />
+
+      <div className="flex items-center justify-center">
+        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-fg-muted bg-surface-subtle border border-line px-2.5 py-0.5 rounded-full">
+          <ArrowDown className="w-2.5 h-2.5 text-accent" />
+          <span>{tr('To Credit Account (Cr)')}</span>
+        </span>
+      </div>
+
+      {/* Step 2 (ALWAYS BELOW): Credit (Cr) Section */}
+      <GuidedSplitSection
+        side="Cr"
+        title={copy.creditTitle}
+        placeholder={copy.creditPlaceholder}
+        pickerId="voucher-guided-credit"
+        recentScope="guided-giving"
+        voucherType={activeType}
+        rows={safeCrRows}
+        totalSidePaise={totalCr}
+        ledgers={ledgers}
+        groups={groups}
+        otherSideLedgerId={singleOtherDr}
+        preferCashBank={copy.creditRole === 'bankOrCash'}
+        useByTo={useByTo}
+        onChangeLedger={(idx, id) => handleChangeLedger('Cr', idx, id)}
+        onChangeAmountPaise={(idx, paise) => handleChangeAmount('Cr', idx, paise)}
+        onFlipRowSide={handleFlipRowSide}
+        onAddSplitRow={() => handleAddSplit('Cr')}
+        onRemoveSplitRow={handleRemoveSplit}
+        onAltC={(idx) =>
+          openMasterModal('ledger', (newId, newName) => handleChangeLedger('Cr', idx, newId, newName))
+        }
+        onEnterLedger={(pos) => document.getElementById(`voucher-guided-credit-amt-${pos}`)?.focus()}
+        onEnterAmount={(pos) => handleEnterFromAmount('Cr', pos)}
+        onBackspaceFromRow={(pos) => {
+          if (pos > 0) document.getElementById(`voucher-guided-credit-amt-${pos - 1}`)?.focus();
+          else document.getElementById(`voucher-guided-debit-amt-${Math.max(0, safeDrRows.length - 1)}`)?.focus();
+        }}
+        onOpenBillModal={onOpenBillModal} onOpenCostCentreModal={onOpenCostCentreModal}
+        curBalances={curBalances} isDisplayMode={Boolean(form.isDisplayMode)} />
     </div>
   );
 };

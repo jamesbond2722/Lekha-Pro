@@ -17,6 +17,8 @@ export interface CompanySettingsRecord {
   financial_year_end: string;
   books_beginning_from: string;
   base_currency_symbol: string;
+  default_valuation_method?: string | null;
+  negative_stock_mode?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -24,6 +26,7 @@ export interface CompanySettingsRecord {
 export interface LedgerRecord {
   id: string;
   name: string;
+  local_name?: string | null;
   alias?: string | null;
   group_id: string;
   opening_balance_paise: number;

@@ -13,6 +13,8 @@ import {
   generateBankBookData,
   generateAgeingData
 } from './specializedGenerators';
+import { getBillsOutstandingReport } from '../vouchers/billTrackingEngine';
+import { getCostCentreSummary } from '../vouchers/costCentreEngine';
 
 export function executeReport(
   db: SqliteDatabase,
@@ -32,8 +34,7 @@ export function executeReport(
       const rep = generateDayBookReport(db, {
         fromDate: params.fromDate,
         toDate: params.toDate,
-        voucherType: params.voucherType,
-        searchQuery: params.filterQuery || params.narration
+        voucherType: params.voucherType
       });
       raw = rep;
       rows = rep.items.map(item => ({
@@ -53,8 +54,8 @@ export function executeReport(
 
     case 'trial_balance': {
       const rep = generateTrialBalanceReport(db, {
-        upToDate: params.toDate || params.upToDate,
-        isDetailed: params.isDetailed
+        fromDate: params.fromDate,
+        toDate: params.toDate || params.upToDate
       });
       raw = rep;
       rows = rep.items.map(item => ({
@@ -90,7 +91,8 @@ export function executeReport(
 
     case 'balance_sheet': {
       const rep = generateBalanceSheetReport(db, {
-        asOnDate: params.toDate || params.asOnDate
+        fromDate: params.fromDate,
+        toDate: params.toDate || params.asOnDate
       });
       raw = rep;
       rows = [
@@ -109,12 +111,12 @@ export function executeReport(
 
     case 'stock_summary': {
       const rep = generateStockSummaryReport(db, {
-        upToDate: params.toDate || params.upToDate,
-        godownId: params.godownId,
-        categoryId: params.categoryId
+        fromDate: params.fromDate,
+        toDate: params.toDate || params.upToDate,
+        godownId: params.godownId
       });
       raw = rep;
-      rows = rep.items.map(item => ({
+      rows = rep.map((item) => ({
         id: item.id,
         name: item.name,
         hsnCode: item.hsnCode,
@@ -191,6 +193,27 @@ export function executeReport(
 
     case 'payables_ageing': {
       const data = generateAgeingData(db, 'payables', params.asOnDate || params.toDate);
+      raw = data;
+      rows = data;
+      break;
+    }
+
+    case 'bills_outstanding': {
+      const data = getBillsOutstandingReport(db, {
+        type: (params.type as any) || 'all',
+        asOnDate: params.asOnDate || params.toDate
+      });
+      raw = data;
+      rows = data;
+      break;
+    }
+
+    case 'cost_centre_summary': {
+      const data = getCostCentreSummary(db, {
+        categoryId: params.categoryId,
+        fromDate: params.fromDate,
+        toDate: params.toDate
+      });
       raw = data;
       rows = data;
       break;

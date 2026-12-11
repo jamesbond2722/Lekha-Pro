@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useKeyboardListNav } from '../../shortcuts/useKeyboardListNav';
+import { cloneWindowedListItem, useWindowedListRange } from '../../hooks/useWindowedListRange';
+import { useScrollSelectorSync } from '../../hooks/useScrollSelectorSync';
+import { isListFocusedOverlay, processKeyboardListEvent } from './keyboardListHandlers';
 
 export interface KeyboardListProps<T> {
   items: T[];
@@ -7,7 +10,12 @@ export interface KeyboardListProps<T> {
   defaultIndex?: number;
   onSelectIndex?: (index: number) => void;
   onEnter?: (item: T, index: number) => void;
-  onEsc?: () => void;
+  onSpace?: (item: T, index: number) => void;
+  onShiftSpace?: (item: T, index: number) => void;
+  onCtrlSpace?: () => void;
+  onArrowRight?: (item: T, index: number) => void;
+  onArrowLeft?: (item: T, index: number) => void;
+  onEsc?: () => boolean | void;
   getKey: (item: T, index: number) => string;
   getText?: (item: T) => string;
   pageSize?: number;
@@ -16,6 +24,7 @@ export interface KeyboardListProps<T> {
   as?: 'div' | 'tbody' | 'ul';
   active?: boolean;
   emptyMessage?: string;
+  disableWindowing?: boolean;
 }
 
 export function KeyboardList<T>({
@@ -24,6 +33,11 @@ export function KeyboardList<T>({
   defaultIndex = 0,
   onSelectIndex,
   onEnter,
+  onSpace,
+  onShiftSpace,
+  onCtrlSpace,
+  onArrowRight,
+  onArrowLeft,
   onEsc,
   getKey,
   getText,
@@ -32,153 +46,137 @@ export function KeyboardList<T>({
   className = '',
   as = 'div',
   active = true,
-  emptyMessage = 'No items found'
+  emptyMessage = 'No items found',
+  disableWindowing = false,
 }: KeyboardListProps<T>) {
   const [internalIndex, setInternalIndex] = useState(defaultIndex);
   const currentIndex = selectedIndex !== undefined ? selectedIndex : internalIndex;
 
   const containerRef = useRef<HTMLElement | null>(null);
+  const prevIndexRef = useRef<number>(currentIndex);
+  const isProgrammaticScrollRef = useRef<boolean>(false);
   const typeaheadBuffer = useRef('');
   const typeaheadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const updateIndex = useCallback((newIdx: number) => {
-    if (items.length === 0) return;
-    const clamped = Math.max(0, Math.min(newIdx, items.length - 1));
-    if (selectedIndex === undefined) {
-      setInternalIndex(clamped);
-    }
-    onSelectIndex?.(clamped);
-  }, [items.length, selectedIndex, onSelectIndex]);
+  const range = useWindowedListRange({
+    totalCount: items.length,
+    currentIndex,
+    containerRef,
+    disableWindowing,
+  });
 
-  // Keep selection valid when item count changes
+  const updateIndex = useCallback(
+    (newIdx: number) => {
+      if (items.length === 0) return;
+      const clamped = Math.max(0, Math.min(newIdx, items.length - 1));
+      if (selectedIndex === undefined) {
+        setInternalIndex(clamped);
+      }
+      onSelectIndex?.(clamped);
+    },
+    [items.length, selectedIndex, onSelectIndex],
+  );
+
+  useEffect(() => {
+    if (!active) return;
+    const raf = requestAnimationFrame(() => {
+      const ae = document.activeElement as HTMLElement | null;
+      const typing = !!ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+      const otherModal =
+        !!document.querySelector('[role="dialog"]') && !containerRef.current?.closest('[role="dialog"]');
+      if (typing || otherModal) return;
+      containerRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [active]);
+
   useEffect(() => {
     if (items.length > 0 && currentIndex >= items.length) {
       updateIndex(items.length - 1);
     }
   }, [items.length, currentIndex, updateIndex]);
 
-  // Scroll active item into view
   useEffect(() => {
+    if (prevIndexRef.current === currentIndex) return;
     if (!containerRef.current || items.length === 0) return;
-    const targetEl = containerRef.current.querySelector(`[data-list-index="${currentIndex}"]`) as HTMLElement;
-    if (targetEl && typeof targetEl.scrollIntoView === 'function') {
-      targetEl.scrollIntoView({ block: 'nearest' });
+    const container = containerRef.current;
+    const targetEl = container.querySelector(`[data-list-index="${currentIndex}"]`) as HTMLElement | null;
+    if (!targetEl) return;
+    prevIndexRef.current = currentIndex;
+    let scrollBox: HTMLElement = container;
+    while (scrollBox.scrollHeight <= scrollBox.clientHeight + 2 && scrollBox.parentElement) {
+      scrollBox = scrollBox.parentElement;
     }
-  }, [currentIndex, items.length]);
-
-  // Keyboard navigation handler (registered through the shared list-nav hook so
-  // no component registers its own window listener)
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    // Escape -> Go Back
-    if (e.key === 'Escape') {
-      if (onEsc) {
-        e.preventDefault();
-        e.stopPropagation();
-        onEsc();
-      }
-      return;
+    const cRect = scrollBox.getBoundingClientRect();
+    const tRect = targetEl.getBoundingClientRect();
+    const padTop = scrollBox === container ? 34 : 12;
+    const padBottom = scrollBox === container ? 36 : 16;
+    if (tRect.top < cRect.top + padTop) {
+      isProgrammaticScrollRef.current = true;
+      scrollBox.scrollTop -= (cRect.top + padTop - tRect.top);
+    } else if (tRect.bottom > cRect.bottom - padBottom) {
+      isProgrammaticScrollRef.current = true;
+      scrollBox.scrollTop += (tRect.bottom - (cRect.bottom - padBottom));
     }
+  }, [currentIndex, items.length, range.start, range.end]);
 
-    // Enter -> Drill-down / Open
-    if (e.key === 'Enter') {
-      if (items[currentIndex]) {
-        e.preventDefault();
-        e.stopPropagation();
-        onEnter?.(items[currentIndex], currentIndex);
-      }
-      return;
-    }
+  const handleScrollSyncIndex = useCallback(
+    (nextIdx: number) => {
+      const clamped = Math.max(0, Math.min(nextIdx, items.length - 1));
+      prevIndexRef.current = clamped;
+      updateIndex(clamped);
+    },
+    [items.length, updateIndex],
+  );
 
-    // Up / Down
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      updateIndex(currentIndex + 1);
-      return;
-    }
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      updateIndex(currentIndex - 1);
-      return;
-    }
-
-    // PageUp / PageDown
-    if (e.key === 'PageDown') {
-      e.preventDefault();
-      updateIndex(currentIndex + pageSize);
-      return;
-    }
-    if (e.key === 'PageUp') {
-      e.preventDefault();
-      updateIndex(currentIndex - pageSize);
-      return;
-    }
-
-    // Home / End
-    if (e.key === 'Home') {
-      e.preventDefault();
-      updateIndex(0);
-      return;
-    }
-    if (e.key === 'End') {
-      e.preventDefault();
-      updateIndex(items.length - 1);
-      return;
-    }
-
-    // Typeahead letter matching (single key or rapid typing)
-    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-      if (typeaheadTimer.current) {
-        clearTimeout(typeaheadTimer.current);
-      }
-      typeaheadBuffer.current += e.key.toLowerCase();
-      const searchStr = typeaheadBuffer.current;
-
-      typeaheadTimer.current = setTimeout(() => {
-        typeaheadBuffer.current = '';
-      }, 600);
-
-      if (getText) {
-        // Look for item starting with searchStr first, then containing it
-        let matchIdx = items.findIndex((item, idx) => {
-          if (idx <= currentIndex && searchStr.length === 1) return false;
-          const text = getText(item).toLowerCase();
-          return text.startsWith(searchStr);
-        });
-
-        if (matchIdx === -1) {
-          matchIdx = items.findIndex(item => {
-            const text = getText(item).toLowerCase();
-            return text.startsWith(searchStr);
-          });
-        }
-
-        if (matchIdx === -1) {
-          matchIdx = items.findIndex(item => {
-            const text = getText(item).toLowerCase();
-            return text.includes(searchStr);
-          });
-        }
-
-        if (matchIdx !== -1) {
-          e.preventDefault();
-          updateIndex(matchIdx);
-        }
-      }
-    }
-  }, [
-    items,
+  useScrollSelectorSync({
+    containerRef,
+    itemCount: items.length,
     currentIndex,
-    pageSize,
-    onEnter,
-    onEsc,
-    updateIndex,
-    getText
-  ]);
+    isProgrammaticScrollRef,
+    onSyncIndex: handleScrollSyncIndex,
+    enabled: active,
+  });
 
-  const listActive = active && items.length > 0;
-  useKeyboardListNav(handleKeyDown, { enabled: listActive });
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (!isListFocusedOverlay(containerRef.current)) return;
+      processKeyboardListEvent({
+        e,
+        items,
+        currentIndex,
+        pageSize,
+        getText,
+        updateIndex,
+        onEnter,
+        onSpace,
+        onShiftSpace,
+        onCtrlSpace,
+        onArrowRight,
+        onArrowLeft,
+        onEsc,
+        typeaheadBuffer,
+        typeaheadTimer,
+      });
+    },
+    [
+      items,
+      currentIndex,
+      pageSize,
+      onEnter,
+      onSpace,
+      onShiftSpace,
+      onCtrlSpace,
+      onArrowRight,
+      onArrowLeft,
+      onEsc,
+      updateIndex,
+      getText,
+    ],
+  );
 
-  // Clear any pending type-ahead timer when the list unmounts
+  useKeyboardListNav(handleKeyDown, { enabled: active, ownerRef: containerRef });
+
   useEffect(() => {
     return () => {
       if (typeaheadTimer.current) clearTimeout(typeaheadTimer.current);
@@ -190,7 +188,7 @@ export function KeyboardList<T>({
       return (
         <tbody ref={containerRef as React.RefObject<HTMLTableSectionElement>} className={className}>
           <tr>
-            <td colSpan={10} className="py-6 text-center text-slate-400 italic">
+            <td colSpan={10} className="py-6 text-center text-fg-muted italic">
               {emptyMessage}
             </td>
           </tr>
@@ -198,67 +196,81 @@ export function KeyboardList<T>({
       );
     }
     return (
-      <div ref={containerRef as React.RefObject<HTMLDivElement>} className={`p-4 text-center text-slate-400 italic ${className}`}>
+      <div ref={containerRef as React.RefObject<HTMLDivElement>} className={`p-4 text-center text-fg-muted italic ${className}`}>
         {emptyMessage}
       </div>
     );
   }
 
-  const renderedItems = items.map((item, idx) => {
-    const isSelected = idx === currentIndex;
-    const content = renderItem(item, idx, isSelected);
-
-    if (React.isValidElement(content)) {
-      return React.cloneElement(content as React.ReactElement<any>, {
-        'data-list-index': idx,
-        key: getKey(item, idx),
-        onClick: (e: React.MouseEvent) => {
-          updateIndex(idx);
-          if (content.props.onClick) {
-            content.props.onClick(e);
-          }
-        },
-        onDoubleClick: (e: React.MouseEvent) => {
-          updateIndex(idx);
-          onEnter?.(item, idx);
-          if (content.props.onDoubleClick) {
-            content.props.onDoubleClick(e);
-          }
-        }
-      });
-    }
-
-    return (
-      <div
-        key={getKey(item, idx)}
-        data-list-index={idx}
-        onClick={() => updateIndex(idx)}
-        onDoubleClick={() => onEnter?.(item, idx)}
-      >
-        {content}
-      </div>
+  const renderedItems = items.slice(range.start, range.end).map((item, localIdx) => {
+    const idx = range.start + localIdx;
+    return cloneWindowedListItem(
+      renderItem(item, idx, idx === currentIndex),
+      item,
+      idx,
+      updateIndex,
+      onEnter,
+      getKey,
     );
   });
 
+  const claimListFocus = (e: React.MouseEvent) => {
+    const t = e.target as HTMLElement | null;
+    if (t?.closest('input, textarea, select, button, a')) return;
+    containerRef.current?.focus({ preventScroll: true });
+  };
+
   if (as === 'tbody') {
     return (
-      <tbody ref={containerRef as React.RefObject<HTMLTableSectionElement>} className={className}>
+      <tbody
+        ref={containerRef as React.RefObject<HTMLTableSectionElement>}
+        data-keyboard-list={active ? 'true' : undefined}
+        tabIndex={-1}
+        onMouseDownCapture={claimListFocus}
+        className={`focus:outline-none ${className}`}
+      >
+        {range.topSpacerPx > 0 && (
+          <tr aria-hidden="true">
+            <td colSpan={20} style={{ height: range.topSpacerPx, padding: 0, border: 0 }} />
+          </tr>
+        )}
         {renderedItems}
+        {range.bottomSpacerPx > 0 && (
+          <tr aria-hidden="true">
+            <td colSpan={20} style={{ height: range.bottomSpacerPx, padding: 0, border: 0 }} />
+          </tr>
+        )}
       </tbody>
     );
   }
 
   if (as === 'ul') {
     return (
-      <ul ref={containerRef as React.RefObject<HTMLUListElement>} className={className}>
+      <ul
+        ref={containerRef as React.RefObject<HTMLUListElement>}
+        data-keyboard-list={active ? 'true' : undefined}
+        tabIndex={-1}
+        onMouseDownCapture={claimListFocus}
+        className={`focus:outline-none ${className}`}
+      >
+        {range.topSpacerPx > 0 && <li aria-hidden="true" style={{ height: range.topSpacerPx, listStyle: 'none' }} />}
         {renderedItems}
+        {range.bottomSpacerPx > 0 && <li aria-hidden="true" style={{ height: range.bottomSpacerPx, listStyle: 'none' }} />}
       </ul>
     );
   }
 
   return (
-    <div ref={containerRef as React.RefObject<HTMLDivElement>} className={className}>
+    <div
+      ref={containerRef as React.RefObject<HTMLDivElement>}
+      data-keyboard-list={active ? 'true' : undefined}
+      tabIndex={-1}
+      onMouseDownCapture={claimListFocus}
+      className={`focus:outline-none ${className}`}
+    >
+      {range.topSpacerPx > 0 && <div aria-hidden="true" style={{ height: range.topSpacerPx }} />}
       {renderedItems}
+      {range.bottomSpacerPx > 0 && <div aria-hidden="true" style={{ height: range.bottomSpacerPx }} />}
     </div>
   );
 }

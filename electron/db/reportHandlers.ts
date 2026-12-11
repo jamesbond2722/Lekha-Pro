@@ -9,7 +9,10 @@ import {
   generateGstSummaryReport,
   generateIcaiBalanceSheetReport,
   generateIcaiProfitAndLossReport,
-  generateCapitalAccountsNoteReport
+  generateCapitalAccountsNoteReport,
+  generateFullLedgerStatement,
+  generateRatioAndCashFlowReport,
+  generateExceptionReports
 } from '../engine/reports';
 import { requirePermission } from '../engine/auth/session';
 import type { Permission } from '../engine/auth/authEngine';
@@ -44,4 +47,7 @@ export function registerReportIpcHandlers(): void {
   handleReport('reports:capitalAccountsNote', 'report.capitalNote', generateCapitalAccountsNoteReport);
   handleReport('reports:stockSummary', 'report.stockSummary', generateStockSummaryReport);
   handleReport('reports:gstSummary', 'report.gst', generateGstSummaryReport);
+  handleReport('reports:ledgerStatement', 'report.dayBook', generateFullLedgerStatement);
+  handleReport('reports:ratioAndCashFlow', 'report.balanceSheet', generateRatioAndCashFlowReport);
+  handleReport('reports:exceptionReports', 'report.dayBook', generateExceptionReports);
 }

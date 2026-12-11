@@ -1,26 +1,37 @@
 import type { SqliteDatabase } from '../types';
-import { getCompanySettingsQuery, saveCompanySettingsQuery } from './companyQueries';
-import { 
-  getAllLedgersQuery, 
-  getLedgerByIdQuery, 
-  insertLedgerQuery, 
-  updateLedgerQuery 
+import { getCompanySettingsQuery, saveCompanySettingsQuery, saveInventoryPolicyQuery } from './companyQueries';
+import { repairStockInHandOpeningBalance } from '../../engine/tallyOpeningSyncHelper';
+import {
+  getAllLedgersQuery,
+  getLedgerByIdQuery,
+  getLedgerVoucherCountQuery,
+  insertLedgerQuery,
+  updateLedgerQuery,
+  deleteLedgerQuery
 } from './ledgerQueries';
+import {
+  getAllPartnersQuery,
+  getPartnerByIdQuery,
+  insertPartnerQuery,
+  updatePartnerQuery
+} from './partnerQueries';
 import {
   planLedgerRenames,
   applyLedgerRenames,
   planUnusedLedgers,
   removeUnusedLedgers
 } from './ledgerCleanupQueries';
-import { 
-  getAllVouchersQuery, 
-  getVoucherByIdQuery, 
-  insertVoucherQuery, 
-  cancelVoucherQuery 
+import {
+  getAllVouchersQuery,
+  getVoucherByIdQuery,
+  getVouchersPaginatedQuery,
+  insertVoucherQuery,
+  cancelVoucherQuery
 } from './voucherQueries';
-import { 
-  getAllStockItemsQuery, 
-  getStockItemByIdQuery, 
+import {
+  getAllStockItemsQuery,
+  getStockItemByIdQuery,
+  findStockItemByBarcodeQuery,
   insertStockItemQuery,
   updateStockItemQuery,
   deleteStockItemQuery
@@ -41,6 +52,10 @@ import {
   deleteGroupQuery,
   getGroupSummaryTreeQuery
 } from './groupQueries';
+import {
+  getGroupImpactQuery,
+  getStatementLinesForMappingQuery
+} from './groupHierarchyHelper';
 
 import {
   getAllStockCategoriesQuery,
@@ -84,7 +99,12 @@ export * from './categoryQueries';
 export * from './unitQueries';
 export * from './godownQueries';
 export * from './groupQueries';
-export * from './partnerQueries';
+export {
+  getAllPartnersQuery,
+  getPartnerByIdQuery,
+  insertPartnerQuery,
+  updatePartnerQuery
+} from './partnerQueries';
 export * from './companySeeder';
 export * from './companySelfCheck';
 export * from './domainQueryRouter';
@@ -101,6 +121,8 @@ export function executeNamedQuery(
       return getCompanySettingsQuery(db);
     case 'company:saveSettings':
       return saveCompanySettingsQuery(db, params);
+    case 'company:saveInventoryPolicy':
+      return saveInventoryPolicyQuery(db, params || {});
 
     // Entity & Partners
     case 'entity:getProfile':
@@ -154,6 +176,8 @@ export function executeNamedQuery(
       return getAllStockItemsQuery(db);
     case 'stock:getById':
       return getStockItemByIdQuery(db, params?.id);
+    case 'stock:findByBarcode':
+      return findStockItemByBarcodeQuery(db, params?.code);
     case 'stock:insert':
       return insertStockItemQuery(db, params);
     case 'stock:update':
@@ -182,6 +206,10 @@ export function executeNamedQuery(
       return getGroupByIdQuery(db, params?.id);
     case 'group:getSummaryTree':
       return getGroupSummaryTreeQuery(db);
+    case 'group:getImpact':
+      return getGroupImpactQuery(db, params?.id);
+    case 'group:getStatementLines':
+      return getStatementLinesForMappingQuery(db);
     case 'group:insert':
       return insertGroupQuery(db, params);
     case 'group:update':
@@ -244,6 +272,10 @@ export function executeNamedQuery(
       return getNextVoucherNumberQuery(db, params);
     case 'series:getGaps':
       return getVoucherNumberGapsQuery(db, params?.seriesId);
+
+    // Series + Repair Helpers
+    case 'reports:repairStockOpening':
+      return repairStockInHandOpeningBalance(db);
 
     default: {
       const domainResult = executeDomainQuery(db, queryName, params);

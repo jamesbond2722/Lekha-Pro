@@ -1,16 +1,13 @@
 import { 
   FullBackupData, 
   Company, 
-  Ledger, 
-  StockItem, 
-  StockGroup,
-  StockCategory,
-  Godown,
-  Unit,
   Voucher 
 } from '../types';
 import { DEFAULT_PLUGIN_SETTINGS } from '../config/defaults';
+import { COMPANY_PREF_KEYS } from '../types/settingsAndBackupTypes';
 import { getDbBridge, requireDbBridge } from './dbBridge';
+import { mapRawVouchers } from './storageVoucherMapper';
+import { mapCompanyFromSettings, mapMasterRows } from './storageMasterMapper';
 
 /**
  * Data access for the application shell.
@@ -55,6 +52,12 @@ export function loadDataSync(): FullBackupData {
   return inMemoryData || getEmptyBackupData();
 }
 
+export function resetApplicationData(): FullBackupData {
+  const empty = getEmptyBackupData();
+  inMemoryData = empty;
+  return empty;
+}
+
 /**
  * Reads the whole open company through the narrow IPC queries.
  * Throws with the technical message if any read fails.
@@ -62,30 +65,60 @@ export function loadDataSync(): FullBackupData {
 export async function loadApplicationData(): Promise<FullBackupData> {
   const db = requireDbBridge();
 
-  const defaultPathRes = await db.getDefaultCompanyPath();
-  if (!defaultPathRes?.success) {
-    throw new Error(defaultPathRes?.error || 'Could not determine which company file to open.');
+  let targetPath: string | null = null;
+  if (db.consumePendingOpenFile) {
+    const pendingRes = await db.consumePendingOpenFile();
+    if (pendingRes?.success && pendingRes.filePath) {
+      targetPath = pendingRes.filePath;
+    }
   }
 
-  // No company on disk yet: the Welcome screen is the correct state.
-  if (!defaultPathRes.filePath) {
-    const empty = getEmptyBackupData();
-    inMemoryData = empty;
-    return empty;
+  if (!targetPath) {
+    const defaultPathRes = await db.getDefaultCompanyPath();
+    if (!defaultPathRes?.success) {
+      throw new Error(defaultPathRes?.error || 'Could not determine which company file to open.');
+    }
+    targetPath = defaultPathRes.filePath;
   }
 
-  const openRes = await db.openCompany(defaultPathRes.filePath);
+  // No company on disk yet (or explicitly closed): the Welcome screen is the correct state.
+  if (!targetPath) {
+    return resetApplicationData();
+  }
+
+  const openRes = await db.openCompany(targetPath);
   if (!openRes?.success) {
+    if (openRes?.requiresAuth) {
+      return resetApplicationData();
+    }
     throw new Error(
-      `Could not open the company file "${defaultPathRes.filePath}". ${openRes?.error || ''}`.trim()
+      `Could not open the company file "${targetPath}". ${openRes?.error || ''}`.trim()
     );
   }
 
   const settings = await db.query('company:getSettings');
   if (!settings) {
     throw new Error(
-      `The company file "${defaultPathRes.filePath}" has no settings row. It may be damaged or not a LekhaPro file.`
+      `The company file "${targetPath}" has no settings row. It may be damaged or not a LekhaPro file.`
     );
+  }
+  const profile = await db.query('company:getProfile').catch(() => null);
+  const secInfo = db.getCompanySecurity ? await db.getCompanySecurity().catch(() => null) : null;
+  const appSettingsRes = db.getAppSettings ? await db.getAppSettings().catch(() => null) : null;
+  const companyPrefsRes = db.getCompanyPrefs ? await db.getCompanyPrefs().catch(() => null) : null;
+  let storedPluginSettings = { ...DEFAULT_PLUGIN_SETTINGS };
+  try {
+    const rawF12 = appSettingsRes?.success && appSettingsRes.data?.f12_config;
+    if (rawF12) {
+      const parsed = JSON.parse(rawF12) as Record<string, unknown>;
+      for (const k of COMPANY_PREF_KEYS) delete parsed[k];
+      storedPluginSettings = { ...storedPluginSettings, ...parsed };
+    }
+  } catch {
+    storedPluginSettings = { ...DEFAULT_PLUGIN_SETTINGS };
+  }
+  if (companyPrefsRes?.success && companyPrefsRes.prefs) {
+    storedPluginSettings = { ...storedPluginSettings, ...companyPrefsRes.prefs };
   }
 
   const groupsRaw = await db.query('group:getAll');
@@ -98,124 +131,19 @@ export async function loadApplicationData(): Promise<FullBackupData> {
   const vouchersRaw = await db.query('voucher:getAll');
   const auditLogsRaw = await db.query('audit:getAll');
 
-  const company: Company = {
-    id: settings.id || 'comp_current',
-    name: settings.company_name || 'Untitled Company',
-    tradeName: settings.trade_name || undefined,
-    gstin: settings.gstin || '',
-    state: settings.state || '',
-    stateCode: settings.state_code || '',
-    address: settings.address || '',
-    phone: settings.phone || '',
-    email: settings.email || '',
-    financialYearStart: settings.financial_year_start || '',
-    financialYearEnd: settings.financial_year_end || '',
-    booksBeginningFrom: settings.books_beginning_from || '',
-    baseCurrencySymbol: settings.base_currency_symbol || '₹',
-    panNumber: settings.pan_number || '',
-    filePath: defaultPathRes.filePath
-  };
-
-  const ledgers: Ledger[] = (ledgersRaw || []).map((l: any) => ({
-    id: l.id,
+  const company = mapCompanyFromSettings(settings, profile, secInfo, targetPath);
+  const { groups, ledgers, stockGroups, categories, godowns, units, stockItems } = mapMasterRows({
     companyId: company.id,
-    name: l.name,
-    alias: l.alias || undefined,
-    groupId: l.group_id,
-    groupName: l.group_name || l.group_id,
-    openingBalancePaise: l.opening_balance_paise || 0,
-    openingBalanceType: l.opening_balance_type || 'Dr',
-    isBankOrCash: Boolean(l.is_bank_or_cash),
-    isTaxLedger: Boolean(l.is_tax_ledger),
-    taxRatePercent: l.tax_rate_percent || 0,
-    gstin: l.gstin || undefined,
-    state: l.state || undefined,
-    stateCode: l.state_code || undefined,
-    address: l.address || undefined,
-    phone: l.phone || undefined,
-    email: l.email || undefined
-  }));
+    groupsRaw,
+    ledgersRaw,
+    stockGroupsRaw,
+    categoriesRaw,
+    godownsRaw,
+    unitsRaw,
+    stockItemsRaw
+  });
 
-  const stockGroups: StockGroup[] = (stockGroupsRaw || []).map((sg: any) => ({
-    id: sg.id,
-    name: sg.name,
-    parentGroupId: sg.parent_group_id || null,
-    parentGroupName: sg.parent_group_name || undefined,
-    createdAt: sg.created_at
-  }));
-
-  const categories: StockCategory[] = (categoriesRaw || []).map((c: any) => ({
-    id: c.id,
-    name: c.name,
-    createdAt: c.created_at
-  }));
-
-  const godowns: Godown[] = (godownsRaw || []).map((g: any) => ({
-    id: g.id,
-    name: g.name,
-    location: g.location || null,
-    isDefault: Boolean(g.is_default),
-    createdAt: g.created_at
-  }));
-
-  const units: Unit[] = (unitsRaw || []).map((u: any) => ({
-    id: u.id,
-    name: u.name,
-    symbol: u.symbol,
-    formalName: u.formal_name || u.formalName,
-    decimalPlaces: u.decimal_places ?? u.decimalPlaces ?? 0,
-    isCompound: Boolean(u.is_compound),
-    firstUnitId: u.first_unit_id || null,
-    firstUnitSymbol: u.first_unit_symbol || null,
-    conversionFactor: u.conversion_factor || 1,
-    secondUnitId: u.second_unit_id || null,
-    secondUnitSymbol: u.second_unit_symbol || null
-  }));
-
-  const stockItems: StockItem[] = (stockItemsRaw || []).map((si: any) => ({
-    id: si.id,
-    companyId: company.id,
-    name: si.name,
-    alias: si.alias || undefined,
-    stockGroupId: si.stock_group_id || null,
-    stockGroupName: si.stock_group_name || undefined,
-    stockCategoryId: si.stock_category_id || null,
-    stockCategoryName: si.stock_category_name || undefined,
-    unitId: si.unit_id,
-    unitSymbol: si.unit_symbol || 'Pcs',
-    hsnCode: si.hsn_code,
-    gstRatePercent: si.gst_rate_percent || 0,
-    openingQty: Math.round((si.opening_qty_milli || 0) / 1000),
-    openingQtyMilli: si.opening_qty_milli || 0,
-    openingRatePaise: si.opening_rate_paise || 0,
-    openingValuePaise: si.opening_value_paise || 0,
-    currentQty: Math.round((si.opening_qty_milli || 0) / 1000),
-    currentQtyMilli: si.opening_qty_milli || 0,
-    standardSellingPricePaise: si.standard_selling_rate_paise || 0,
-    standardPurchasePricePaise: si.standard_purchase_rate_paise || 0,
-    minStockLevel: Math.round((si.min_stock_level_milli || 0) / 1000),
-    minStockLevelMilli: si.min_stock_level_milli || 0
-  }));
-
-  const vouchers: Voucher[] = (vouchersRaw || []).map((v: any) => ({
-    id: v.id,
-    companyId: company.id,
-    voucherNumber: v.voucher_number,
-    voucherType: v.voucher_type,
-    date: v.date,
-    referenceNo: v.reference_no || undefined,
-    referenceDate: v.reference_date || undefined,
-    partyLedgerId: v.party_ledger_id || undefined,
-    isInterState: Boolean(v.is_interstate),
-    narration: v.narration || undefined,
-    subtotalPaise: v.subtotal_paise || 0,
-    cgstTotalPaise: v.cgst_paise || 0,
-    sgstTotalPaise: v.sgst_paise || 0,
-    igstTotalPaise: v.igst_paise || 0,
-    roundOffPaise: v.round_off_paise || 0,
-    totalAmountPaise: v.total_paise || 0,
-    entries: []
-  }));
+  const vouchers: Voucher[] = mapRawVouchers(vouchersRaw, company.id);
 
   let allCompanies: Company[] = [company];
   const listRes = await db.listCompanies();
@@ -223,13 +151,20 @@ export async function loadApplicationData(): Promise<FullBackupData> {
     throw new Error(listRes?.error || 'Could not list company files.');
   }
   const others = (listRes.companies || [])
-    .filter((c: any) => c.filePath !== defaultPathRes.filePath)
+    .filter((c: any) => c.filePath !== targetPath)
     .map((c: any) => ({
       ...company,
       id: c.id,
       name: c.name,
+      gstin: c.gstin || '',
+      state: c.state || '',
+      financialYearStart: c.financialYearStart || '',
+      financialYearEnd: c.financialYearEnd || '',
       filePath: c.filePath,
-      fileName: c.fileName
+      fileName: c.fileName,
+      readable: c.readable,
+      hasPassword: Boolean(c.hasPassword),
+      passwordHint: c.passwordHint || null
     }));
   allCompanies = [company, ...others];
 
@@ -238,14 +173,14 @@ export async function loadApplicationData(): Promise<FullBackupData> {
     exportedAt: new Date().toISOString(),
     companies: allCompanies,
     ledgers,
-    groups: groupsRaw || [],
+    groups,
     stockGroups,
     categories,
     godowns,
     units,
     stockItems,
     vouchers,
-    pluginSettings: { ...DEFAULT_PLUGIN_SETTINGS },
+    pluginSettings: storedPluginSettings,
     auditLogs: (auditLogsRaw || []).map((a: any) => ({
       id: a.id,
       companyId: company.id,

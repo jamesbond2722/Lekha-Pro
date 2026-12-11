@@ -1,24 +1,28 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useSyncExternalStore } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { useShortcut } from '../../shortcuts/useShortcut';
+import { hasOpenModal, subscribeModalStack } from '../../shortcuts/modalStack';
+import {
+  loadAppearanceSettings,
+  saveTextSizeSetting,
+  stepTextSize
+} from '../../services/appSettingsService';
+import { triggerReportPrint } from '../../utils/printHelper';
+import { isReportView } from '../../shortcuts/reportViewScopes';
+import { buildGatewayShortcutHandlers } from '../layout/gatewayHotkeySpecs';
 
 export const KeyboardManager: React.FC = () => {
-  const { 
-    openVoucherModal, 
-    setIsGoToModalOpen, 
-    setIsDateModalOpen, 
+  const {
+    openVoucherModal,
+    setIsGoToModalOpen,
+    setIsDateModalOpen,
     setIsPeriodModalOpen,
     setIsCompanyModalOpen,
-    isCompanyModalOpen,
-    setActiveView, 
-    closeVoucherModal, 
-    closeMasterModal,
-    isVoucherModalOpen,
+    activeView,
+    setActiveView,
+    openTab,
     isMasterModalOpen,
-    isGoToModalOpen,
-    isDateModalOpen,
-    isPeriodModalOpen,
     isShortcutsModalOpen,
     setIsShortcutsModalOpen,
     openMasterModal,
@@ -28,19 +32,19 @@ export const KeyboardManager: React.FC = () => {
     jumpToTabIndex,
     jumpToHome,
     isVisualMode,
-    setIsVisualMode
+    setIsVisualMode,
+    pluginSettings,
+    updatePluginSettings,
+    setIsExitConfirmOpen,
+    isCalculatorOpen,
+    setIsCalculatorOpen,
+    setLastCalcTargetInput,
+    handleEscapeBack,
+    voucherDraft
   } = useApp();
 
   const { lock } = useAuth();
-
-  const anyModalOpen = 
-    isVoucherModalOpen || 
-    isMasterModalOpen || 
-    isGoToModalOpen || 
-    isDateModalOpen || 
-    isPeriodModalOpen ||
-    isShortcutsModalOpen || 
-    isCompanyModalOpen;
+  const anyModalOpen = useSyncExternalStore(subscribeModalStack, hasOpenModal, () => false);
 
   const handlers = useMemo(() => ({
     // Tab shortcuts
@@ -53,79 +57,114 @@ export const KeyboardManager: React.FC = () => {
       jumpToTabIndex(tabIdx);
     },
 
-    // Function ribbon / Help
+    // Function ribbon / Help (F1 = Context Help Center, Ctrl+/ = Shortcuts overlay)
+    open_help_center: () => window.dispatchEvent(new CustomEvent('lekhapro_open_help_center', { detail: { screenId: activeView } })),
+    show_shortcuts: () => setIsShortcutsModalOpen(!isShortcutsModalOpen),
     show_help: () => setIsShortcutsModalOpen(!isShortcutsModalOpen),
     change_date: () => setIsDateModalOpen(true),
     change_period: () => setIsPeriodModalOpen(true),
     select_company: () => setIsCompanyModalOpen(true),
-    open_contra: () => openVoucherModal('Contra'),
-    open_payment: () => openVoucherModal('Payment'),
-    open_receipt: () => openVoucherModal('Receipt'),
-    open_journal: () => openVoucherModal('Journal'),
-    open_sales: () => openVoucherModal('Sales'),
+    open_contra: () =>
+      isReportView(activeView)
+        ? window.dispatchEvent(new CustomEvent('lekhapro_report_group_mode'))
+        : openVoucherModal('Contra'),
+    open_payment: () =>
+      isReportView(activeView)
+        ? window.dispatchEvent(new CustomEvent('lekhapro_report_ledger_mode'))
+        : openVoucherModal('Payment'),
+    open_receipt: () =>
+      isReportView(activeView)
+        ? window.dispatchEvent(new CustomEvent('lekhapro_report_monthly_mode'))
+        : openVoucherModal('Receipt'),
+    open_journal: () =>
+      activeView === 'stockSummary'
+        ? window.dispatchEvent(new CustomEvent('lekhapro_report_show_profit'))
+        : openVoucherModal('Journal'),
+    open_sales: () =>
+      activeView === 'stockSummary'
+        ? window.dispatchEvent(new CustomEvent('lekhapro_report_valuation_mode'))
+        : openVoucherModal('Sales'),
     open_purchase: () => openVoucherModal('Purchase'),
-    open_debit_note: () => openVoucherModal('Debit Note'),
+    open_debit_note: () =>
+      isReportView(activeView)
+        ? window.dispatchEvent(new CustomEvent('lekhapro_report_detailed'))
+        : openVoucherModal('Debit Note'),
     open_credit_note: () => openVoucherModal('Credit Note'),
     open_features: () => setActiveView('features'),
-    open_plugins: () => setActiveView('plugins'),
-    configure: () => setActiveView('features'),
+    configure: () => {
+      const f12ReportViews = ['trialBalance', 'balanceSheet', 'pnl', 'ledgerStatement', 'daybook', 'stockSummary', 'billsOutstanding'] as const;
+      if ((f12ReportViews as readonly string[]).includes(activeView)) {
+        window.dispatchEvent(new CustomEvent('lekhapro_open_report_f12', { detail: { section: activeView } }));
+        return;
+      }
+      setActiveView('configure');
+    },
 
-    // Voucher mode toggle
-    toggle_voucher_mode: () => setIsVisualMode(!isVisualMode),
-    duplicate_voucher: () => window.dispatchEvent(new CustomEvent('lekhapro_duplicate_voucher')),
-    cancel_voucher: () => window.dispatchEvent(new CustomEvent('lekhapro_cancel_voucher')),
+    // Voucher mode toggle vs Report Change View vs Home Layout (Ctrl+H)
+    toggle_voucher_mode: () => {
+      if (isReportView(activeView)) {
+        window.dispatchEvent(new CustomEvent('lekhapro_report_change_view'));
+        return;
+      }
+      if (activeView === 'dashboard') {
+        const nextHome = (pluginSettings?.homeLayoutMode || 'gateway') === 'dashboard' ? 'gateway' : 'dashboard';
+        void updatePluginSettings?.({ homeLayoutMode: nextHome });
+        return;
+      }
+      if (activeView === 'vouchers') {
+        const activeVoucherType = voucherDraft?.draft?.activeType || 'Sales';
+        const isAccountingToggleType = ['Contra', 'Payment', 'Receipt', 'Journal'].includes(activeVoucherType);
+        if (!isAccountingToggleType || voucherDraft?.draft?.isDisplayMode) return;
+      }
+      setIsVisualMode(!isVisualMode);
+    },
 
     // Global actions
     open_goto: () => setIsGoToModalOpen(true),
-    create_master: () => openMasterModal('ledger'),
-    print_doc: () => window.print(),
+    toggle_calculator: () => {
+      if (!isCalculatorOpen && document.activeElement instanceof HTMLInputElement) {
+        if (document.activeElement.getAttribute('aria-label') !== 'Calculator expression') {
+          setLastCalcTargetInput?.(document.activeElement);
+        }
+      }
+      setIsCalculatorOpen?.(!isCalculatorOpen);
+    },
+    create_master: () => { if (!isMasterModalOpen) openMasterModal('chooser'); },
+    print_doc: () => {
+      if (activeView === 'vouchers') {
+        const evt = new CustomEvent('lekhapro_print_current_voucher', { cancelable: true });
+        window.dispatchEvent(evt);
+        if (evt.defaultPrevented) return;
+      }
+      triggerReportPrint();
+    },
     export_doc: () => window.dispatchEvent(new CustomEvent('lekhapro_export')),
     lock_screen: () => lock(),
-    quit_app: () => {
-      if (window.confirm('Are you sure you want to quit LekhaPro?')) {
-        window.close();
-      }
-    },
+    quit_app: () => setIsExitConfirmOpen(true),
     cancel_or_back: () => {
-      if (isVoucherModalOpen) {
-        closeVoucherModal();
-        return;
-      }
-      if (isMasterModalOpen) {
-        closeMasterModal();
-        return;
-      }
-      if (isGoToModalOpen) {
-        setIsGoToModalOpen(false);
-        return;
-      }
-      if (isDateModalOpen) {
-        setIsDateModalOpen(false);
-        return;
-      }
-      if (isPeriodModalOpen) {
-        setIsPeriodModalOpen(false);
-        return;
-      }
-      // The company dialog and the new-company wizard own their own Esc
-      // (scope 'dialog') so that Esc inside the wizard means "step back".
-      if (isShortcutsModalOpen) {
-        setIsShortcutsModalOpen(false);
-        return;
-      }
+      if (hasOpenModal()) return;
+      if (typeof document !== 'undefined' && document.querySelector('[role="menu"], [role="listbox"]')) return;
+      handleEscapeBack();
     },
 
-    // Gateway letter hotkeys (only trigger if no modal is open)
-    gw_create: () => { if (!anyModalOpen) openMasterModal('ledger'); },
-    gw_alter: () => { if (!anyModalOpen) setActiveView('masters'); },
-    gw_vouchers: () => { if (!anyModalOpen) openVoucherModal('Sales'); },
-    gw_daybook: () => { if (!anyModalOpen) setActiveView('daybook'); },
-    gw_balance_sheet: () => { if (!anyModalOpen) setActiveView('balanceSheet'); },
-    gw_pnl: () => { if (!anyModalOpen) setActiveView('pnl'); },
-    gw_trial_balance: () => { if (!anyModalOpen) setActiveView('trialBalance'); },
-    gw_stock_summary: () => { if (!anyModalOpen) setActiveView('stockSummary'); },
-    gw_gst_summary: () => { if (!anyModalOpen) setActiveView('gstHub'); },
-    gw_utilities: () => { if (!anyModalOpen) setActiveView('xmlMigration'); },
+    // Gateway letter hotkeys (derived 1:1 from Gateway menu items; only trigger if no modal is open)
+    ...buildGatewayShortcutHandlers({
+      anyModalOpen,
+      openMasterModal,
+      openVoucherModal,
+      setActiveView,
+      openTab
+    }),
+    text_size_up: () => {
+      loadAppearanceSettings()
+        .then((s) => saveTextSizeSetting(stepTextSize(s.textSize, 1)))
+        .catch(() => {});
+    },
+    text_size_down: () => {
+      loadAppearanceSettings()
+        .then((s) => saveTextSizeSetting(stepTextSize(s.textSize, -1)))
+        .catch(() => {});
+    },
   }), [
     nextTab,
     previousTab,
@@ -137,26 +176,35 @@ export const KeyboardManager: React.FC = () => {
     setIsPeriodModalOpen,
     setIsCompanyModalOpen,
     openVoucherModal,
+    activeView,
     setActiveView,
+    openTab,
     setIsGoToModalOpen,
     openMasterModal,
-    isVoucherModalOpen,
-    closeVoucherModal,
     isMasterModalOpen,
-    closeMasterModal,
-    isGoToModalOpen,
-    isDateModalOpen,
-    isPeriodModalOpen,
     isShortcutsModalOpen,
-    isCompanyModalOpen,
     anyModalOpen,
     isVisualMode,
     setIsVisualMode,
+    pluginSettings,
+    updatePluginSettings,
+    setIsExitConfirmOpen,
+    isCalculatorOpen,
+    setIsCalculatorOpen,
+    setLastCalcTargetInput,
+    handleEscapeBack,
     lock
   ]);
 
   useShortcut({
     scope: 'global',
+    handlers
+  });
+
+  useShortcut({
+    scope: 'gateway',
+    includeGlobal: false,
+    enabled: activeView === 'dashboard' && !anyModalOpen,
     handlers
   });
 

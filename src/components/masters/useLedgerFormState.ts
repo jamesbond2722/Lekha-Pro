@@ -12,6 +12,7 @@ export function useLedgerFormState(
   const { activeCompany, groups, saveLedger } = useApp();
 
   const [ledgerName, setLedgerName] = useState(ledgerToEdit?.name || '');
+  const [localName, setLocalName] = useState(ledgerToEdit?.localName || '');
   const [alias, setAlias] = useState(ledgerToEdit?.alias || '');
   const [groupId, setGroupId] = useState(ledgerToEdit?.groupId || groups[0]?.id || 'grp_sundry_debtors');
   const [opBalRupees, setOpBalRupees] = useState(ledgerToEdit?.openingBalancePaise ? (ledgerToEdit.openingBalancePaise / 100).toString() : '');
@@ -98,7 +99,9 @@ export function useLedgerFormState(
     }
 
     const newOpeningPaise = rupeesToPaise(opBalRupees || 0);
-    const isOpeningChanged = ledgerToEdit && newOpeningPaise !== ledgerToEdit.openingBalancePaise;
+    const isOpeningChanged =
+      ledgerToEdit &&
+      (newOpeningPaise !== ledgerToEdit.openingBalancePaise || opBalType !== ledgerToEdit.openingBalanceType);
     if (hasVouchers && isOpeningChanged && !confirmWithVouchers) {
       setError('This ledger has posted vouchers. Check the confirmation checkbox below to alter opening balance.');
       return;
@@ -108,6 +111,7 @@ export function useLedgerFormState(
       id: ledgerToEdit?.id || generateId('led'),
       companyId: activeCompany?.id || '',
       name: ledgerName.trim(),
+      localName: localName.trim() || undefined,
       alias: alias.trim() || undefined,
       groupId,
       groupName: selectedGroup?.name || 'General',
@@ -144,6 +148,8 @@ export function useLedgerFormState(
     groups,
     ledgerName,
     setLedgerName,
+    localName,
+    setLocalName,
     alias,
     setAlias,
     groupId,

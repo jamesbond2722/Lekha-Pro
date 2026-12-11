@@ -11,6 +11,7 @@ import {
   type CloseYearParams,
   type YearEndCheckResult
 } from '../../engine/yearEndClosing';
+import { syncFinancialYearsFromBooks } from '../../engine/fyHelper';
 
 export interface FinancialYearRow {
   id: string;
@@ -27,6 +28,11 @@ export function getAllFinancialYearsQuery(db: SqliteDatabase): FinancialYearRow[
   return db
     .prepare('SELECT * FROM financial_years ORDER BY start_date DESC')
     .all() as FinancialYearRow[];
+}
+
+export function syncAndListFinancialYearsQuery(db: SqliteDatabase): FinancialYearRow[] {
+  syncFinancialYearsFromBooks(db);
+  return getAllFinancialYearsQuery(db);
 }
 
 export function getActiveFinancialYearQuery(db: SqliteDatabase): FinancialYearRow | null {

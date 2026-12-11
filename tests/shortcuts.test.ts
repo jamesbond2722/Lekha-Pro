@@ -19,7 +19,7 @@ describe('Central Shortcut Registry', () => {
       expect(s.keyCombo).toBeTruthy();
       expect(s.label).toBeTruthy();
       expect(s.key).toBeTruthy();
-      expect(['global', 'list', 'voucher', 'report', 'welcome', 'dialog']).toContain(s.scope);
+      expect(['global', 'gateway', 'list', 'voucher', 'report', 'welcome', 'dialog']).toContain(s.scope);
 
       expect(ids.has(s.id)).toBe(false);
       ids.add(s.id);
@@ -146,5 +146,11 @@ describe('Central Shortcut Registry', () => {
     const ribbonShortcuts = getShortcutsByCategory('FunctionRibbon');
     expect(ribbonShortcuts.some(s => s.id === 'f3_company')).toBe(true);
     expect(ribbonShortcuts.some(s => s.id === 'f12_configure')).toBe(true);
+
+    const reportScope = getShortcutsByScope('report');
+    expect(reportScope.some(s => s.action === 'gw_trial_balance')).toBe(false);
+    expect(reportScope.some(s => s.action === 'gw_create')).toBe(false);
+    const gatewayScope = getShortcutsByScope('gateway');
+    expect(gatewayScope.some(s => s.action === 'gw_trial_balance')).toBe(true);
   });
 });

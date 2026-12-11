@@ -104,12 +104,27 @@ export function setVoucherTypeLock(
   lockedTill: string | null,
   userId: string = 'admin'
 ): boolean {
+  const existingType = db
+    .prepare('SELECT id FROM voucher_types WHERE id = ? OR LOWER(name) = LOWER(?) LIMIT 1')
+    .get(voucherTypeId, voucherTypeId) as { id: string } | undefined;
+  let resolvedId = existingType?.id;
+  if (!resolvedId && lockedTill) {
+    resolvedId = voucherTypeId.startsWith('vt_') || voucherTypeId.startsWith('vtype_')
+      ? voucherTypeId
+      : `vtype_${voucherTypeId.toLowerCase().replace(/\s+/g, '_')}`;
+    db.prepare(`
+      INSERT OR IGNORE INTO voucher_types (id, name, category, numbering_method, next_number, is_default, affects_stock, affects_accounts, is_order)
+      VALUES (?, ?, 'Journal', 'Auto', 1, 1, 0, 1, 0)
+    `).run(resolvedId, voucherTypeId);
+  }
+  const targetId = resolvedId || voucherTypeId;
+
   return withAudit({
     db,
     entityType: 'setting',
-    entityId: `vt_lock_${voucherTypeId}`,
+    entityId: `vt_lock_${targetId}`,
     action: 'SETTING',
-    loadBefore: () => db.prepare('SELECT * FROM voucher_type_locks WHERE voucher_type_id = ?').get(voucherTypeId),
+    loadBefore: () => db.prepare('SELECT * FROM voucher_type_locks WHERE voucher_type_id = ?').get(targetId),
     operation: () => {
       if (lockedTill) {
         db.prepare(`
@@ -118,16 +133,16 @@ export function setVoucherTypeLock(
           ON CONFLICT(voucher_type_id) DO UPDATE SET
             locked_till = excluded.locked_till,
             updated_at = CURRENT_TIMESTAMP
-        `).run(voucherTypeId, lockedTill);
+        `).run(targetId, lockedTill);
       } else {
-        db.prepare('DELETE FROM voucher_type_locks WHERE voucher_type_id = ?').run(voucherTypeId);
+        db.prepare('DELETE FROM voucher_type_locks WHERE voucher_type_id = ? OR LOWER(voucher_type_id) = LOWER(?)').run(targetId, voucherTypeId);
       }
       return true;
     },
-    loadAfter: () => db.prepare('SELECT * FROM voucher_type_locks WHERE voucher_type_id = ?').get(voucherTypeId),
+    loadAfter: () => db.prepare('SELECT * FROM voucher_type_locks WHERE voucher_type_id = ?').get(targetId),
     context: {
       userId,
-      reason: lockedTill ? `Voucher type ${voucherTypeId} locked till ${lockedTill}` : `Voucher type ${voucherTypeId} lock removed`
+      reason: lockedTill ? `Voucher type ${targetId} locked till ${lockedTill}` : `Voucher type ${targetId} lock removed`
     }
   });
 }
@@ -135,6 +150,7 @@ export function setVoucherTypeLock(
 export interface CheckLockParams {
   voucherDate: string;
   voucherTypeId?: string;
+  voucherType?: string;
   voucherId?: string;
   overridePassword?: string;
   overrideReason?: string;
@@ -142,7 +158,7 @@ export interface CheckLockParams {
 }
 
 export function assertVoucherNotLocked(db: SqliteDatabase, params: CheckLockParams): void {
-  const { voucherDate, voucherTypeId, voucherId, overridePassword, overrideReason, userId } = params;
+  const { voucherDate, voucherTypeId, voucherType, voucherId, overridePassword, overrideReason, userId } = params;
 
   // 1. Check Global Books Lock Date
   const globalRow = db.prepare('SELECT books_locked_till, override_password_hash FROM lock_dates WHERE id = ?').get('current') as {
@@ -163,15 +179,22 @@ export function assertVoucherNotLocked(db: SqliteDatabase, params: CheckLockPara
     });
   }
 
-  // 2. Check Per-Voucher-Type Lock
-  if (voucherTypeId) {
-    const vtLock = db.prepare('SELECT locked_till FROM voucher_type_locks WHERE voucher_type_id = ?').get(voucherTypeId) as {
+  // 2. Check Per-Voucher-Type Lock across id, name, and normalized vtype_ key
+  const typeCandidates = new Set<string>();
+  if (voucherTypeId) typeCandidates.add(voucherTypeId);
+  if (voucherType) {
+    typeCandidates.add(voucherType);
+    typeCandidates.add(`vtype_${voucherType.toLowerCase().replace(/\s+/g, '_')}`);
+  }
+
+  for (const key of typeCandidates) {
+    const vtLock = db.prepare('SELECT locked_till FROM voucher_type_locks WHERE LOWER(voucher_type_id) = LOWER(?)').get(key) as {
       locked_till: string;
     } | undefined;
 
     if (vtLock && voucherDate <= vtLock.locked_till) {
       handleLockedDate(db, {
-        lockName: `Voucher Type (${voucherTypeId})`,
+        lockName: `Voucher Type (${key})`,
         lockedTill: vtLock.locked_till,
         passwordHash: globalRow?.override_password_hash || null,
         voucherDate,
@@ -180,6 +203,7 @@ export function assertVoucherNotLocked(db: SqliteDatabase, params: CheckLockPara
         overrideReason,
         userId
       });
+      break;
     }
   }
 }

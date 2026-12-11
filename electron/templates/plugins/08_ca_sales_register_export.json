@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.1",
+  "name": "CA Sales Register CSV Template",
+  "version": "1.0.0",
+  "author": "LekhaPro Library",
+  "description": "Standardized CSV layout for sharing outward Sales with your Chartered Accountant.",
+  "whatItDoes": "Defines column headers and safe filename pattern for CA Sales Register exports.",
+  "dataItReads": "Export layout metadata only",
+  "capability": "export_template",
+  "payload": {
+    "capability": "export_template",
+    "name": "CA_Sales_Register",
+    "filenamePattern": "CA_Sales_Register.csv",
+    "columns": [
+      {
+        "key": "date",
+        "label": "Invoice Date",
+        "format": "date"
+      },
+      {
+        "key": "voucher_number",
+        "label": "Invoice No",
+        "format": "text"
+      },
+      {
+        "key": "party_name",
+        "label": "Customer Name",
+        "format": "text"
+      },
+      {
+        "key": "gstin",
+        "label": "Customer GSTIN",
+        "format": "text"
+      },
+      {
+        "key": "subtotal_paise",
+        "label": "Taxable Value",
+        "format": "paise"
+      },
+      {
+        "key": "total_paise",
+        "label": "Grand Total",
+        "format": "paise"
+      }
+    ]
+  }
+}

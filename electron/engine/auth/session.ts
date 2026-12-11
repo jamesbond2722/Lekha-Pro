@@ -6,6 +6,7 @@
  * data, so hiding a button in the interface is cosmetic only.
  */
 
+import * as path from 'path';
 import { checkPermission, type UserRole } from './authEngine';
 
 export interface SessionUser {
@@ -18,6 +19,16 @@ export interface SessionUser {
 }
 
 let currentSession: SessionUser | null = null;
+const authorizedCompanies = new Set<string>();
+
+function normalizeCompanyKey(companyPath: string): string {
+  if (!companyPath) return '';
+  try {
+    return path.resolve(companyPath).replace(/[\\/]+/g, '/').toLowerCase();
+  } catch {
+    return companyPath.trim().replace(/[\\/]+/g, '/').toLowerCase();
+  }
+}
 
 export const PLACEHOLDER_OWNER: SessionUser = {
   userId: 'local-owner',
@@ -28,12 +39,36 @@ export const PLACEHOLDER_OWNER: SessionUser = {
 };
 
 export function startSession(user: SessionUser): SessionUser {
+  authorizedCompanies.clear();
   currentSession = { ...user };
   return currentSession;
 }
 
 export function endSession(): void {
+  authorizedCompanies.clear();
   currentSession = null;
+}
+
+export function authorizeSessionCompany(companyPath: string): void {
+  const key = normalizeCompanyKey(companyPath);
+  if (key) authorizedCompanies.add(key);
+}
+
+export function deauthorizeSessionCompany(companyPath?: string | null): void {
+  if (!companyPath) {
+    authorizedCompanies.clear();
+    return;
+  }
+  const key = normalizeCompanyKey(companyPath);
+  if (key) authorizedCompanies.delete(key);
+}
+
+export function isSessionCompanyAuthorized(companyPath: string): boolean {
+  if (!currentSession) return false;
+  if (currentSession.isPlaceholder) return true;
+  const key = normalizeCompanyKey(companyPath);
+  if (!key) return false;
+  return authorizedCompanies.has(key);
 }
 
 export function getSession(): SessionUser | null {

@@ -43,14 +43,14 @@ export const CreateCategoryForm: React.FC<CreateCategoryFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div className="p-2.5 bg-rose-950/80 border border-rose-500 rounded text-rose-200 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+        <div className="p-2.5 bg-app border border-danger rounded text-danger text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-danger shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       <div>
-        <label className="block text-xs font-bold uppercase text-amber-300 font-mono mb-1">
+        <label className="block text-xs font-bold uppercase text-accent font-mono mb-1">
           Stock Category Name *
         </label>
         <input
@@ -60,24 +60,24 @@ export const CreateCategoryForm: React.FC<CreateCategoryFormProps> = ({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Hardware, Consumables, Accessories"
-          className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-2 text-sm text-white focus:outline-none"
+          className="w-full bg-app border border-line focus:border-accent rounded px-3 py-2 text-sm text-fg focus:outline-none"
         />
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-fg-muted mt-1">
           Categories allow grouping stock items across different groups (parallel classification).
         </p>
       </div>
 
-      <div className="flex justify-end space-x-2 pt-3 border-t border-[#1C3E60]">
+      <div className="flex justify-end space-x-2 pt-3 border-t border-line">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+          className="px-4 py-2 rounded bg-surface hover:bg-surface text-fg-muted text-xs font-semibold"
         >
           Cancel (Esc)
         </button>
         <button
           type="submit"
-          className="px-5 py-2 rounded bg-[#107C41] hover:bg-[#149950] text-white text-xs font-bold flex items-center space-x-1.5 shadow-md"
+          className="px-5 py-2 rounded bg-surface hover:bg-surface text-fg text-xs font-bold flex items-center space-x-1.5 shadow-md"
         >
           <Check className="w-3.5 h-3.5" />
           <span>{initialCategory ? 'Update Category' : 'Save Category'}</span>

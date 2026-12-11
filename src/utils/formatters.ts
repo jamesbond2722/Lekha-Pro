@@ -59,6 +59,7 @@ export function formatPaise(paise: number | undefined | null, includeSymbol: boo
 export function numberToIndianWords(paise: number): string {
   if (!paise || paise === 0) return 'Rupees Zero Only';
 
+  const isNegative = paise < 0;
   const absPaise = Math.abs(paise);
   const rupees = Math.floor(absPaise / 100);
   const paiseFrac = absPaise % 100;
@@ -100,9 +101,10 @@ export function numberToIndianWords(paise: number): string {
     return str;
   }
 
-  let words = 'Rupees ' + convertNumber(rupees).trim();
+  const rupeeWords = rupees === 0 ? 'Zero' : convertNumber(rupees).replace(/\s+/g, ' ').trim();
+  let words = `${isNegative ? 'Minus ' : ''}Rupees ${rupeeWords}`;
   if (paiseFrac > 0) {
-    words += ' and ' + convertNumber(paiseFrac).trim() + ' Paise';
+    words += ` and ${convertNumber(paiseFrac).replace(/\s+/g, ' ').trim()} Paise`;
   }
   words += ' Only';
   return words;
@@ -118,6 +120,17 @@ export function getTodayIsoString(): string {
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+export function clampDateToCompanyFy(
+  dateIso: string,
+  fyStart?: string | null,
+  fyEnd?: string | null
+): string {
+  const d = dateIso || getTodayIsoString();
+  if (fyStart && d < fyStart) return fyStart;
+  if (fyEnd && d > fyEnd) return fyEnd;
+  return d;
 }
 
 export function formatDateToDisplay(isoDateStr: string): string {
@@ -185,4 +198,38 @@ export function parseQty(input: string | number): number {
   }
 
   return Math.round(num * 1000);
+}
+
+export type ReportScaleFactor = 'actual' | 'hundreds' | 'thousands' | 'lakhs' | 'crores';
+
+const SCALE_DIVISORS: Record<ReportScaleFactor, number> = {
+  actual: 1,
+  hundreds: 100,
+  thousands: 1000,
+  lakhs: 100000,
+  crores: 10000000
+};
+
+export const SCALE_UNIT_LABELS: Record<ReportScaleFactor, string> = {
+  actual: 'Actuals (₹)',
+  hundreds: '₹ in Hundreds',
+  thousands: '₹ in Thousands',
+  lakhs: '₹ in Lakhs',
+  crores: '₹ in Crores'
+};
+
+/**
+ * Formats paise scaled by an accounting unit factor (e.g. Lakhs / Crores)
+ * using integer arithmetic and the central Indian Rupee formatter.
+ */
+export function formatScaledPaise(
+  paise: number | undefined | null,
+  scale: ReportScaleFactor = 'actual',
+  includeSymbol: boolean = true
+): string {
+  const raw = paise || 0;
+  const divisor = SCALE_DIVISORS[scale] || 1;
+  if (divisor === 1) return formatPaise(raw, includeSymbol);
+  const scaledPaise = Math.round(raw / divisor);
+  return formatPaise(scaledPaise, includeSymbol);
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import { Unit, StockCategory, Godown } from '../../types';
 import { KeyboardList } from '../common/KeyboardList';
 import { Edit3, Trash2 } from 'lucide-react';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 interface UnitsTableProps {
   units: Unit[];
@@ -15,22 +16,24 @@ export const MastersUnitsTable: React.FC<UnitsTableProps> = ({
   onEsc,
   onAlter,
   onDelete
-}) => (
+}) => {
+  const { tr, tm } = useTranslation();
+  return (
   <div className="overflow-x-auto">
     <table className="w-full text-left border-collapse text-xs">
       <thead>
-        <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
-          <th className="py-2.5 px-3">Symbol</th>
-          <th className="py-2.5 px-3">Formal Name</th>
-          <th className="py-2.5 px-3">Type</th>
-          <th className="py-2.5 px-3">Conversion / Relationship</th>
-          <th className="py-2.5 px-3 text-center">Decimals</th>
-          <th className="py-2.5 px-2 text-right">Actions</th>
+        <tr className="bg-surface border-b border-line text-xs font-mono text-fg-muted uppercase">
+          <th className="py-2.5 px-3">{tr('Symbol')}</th>
+          <th className="py-2.5 px-3">{tr('Formal Name')}</th>
+          <th className="py-2.5 px-3">{tr('Type')}</th>
+          <th className="py-2.5 px-3">{tr('Conversion / Relationship')}</th>
+          <th className="py-2.5 px-3 text-center">{tr('Decimals')}</th>
+          <th className="py-2.5 px-2 text-right">{tr('Actions')}</th>
         </tr>
       </thead>
       <KeyboardList
         as="tbody"
-        className="divide-y divide-[#17304D]"
+        className="divide-y divide-line"
         items={units}
         getKey={(u) => u.id}
         getText={(u) => u.symbol}
@@ -40,34 +43,35 @@ export const MastersUnitsTable: React.FC<UnitsTableProps> = ({
         renderItem={(u, idx, isSelected) => (
           <tr
             key={u.id}
+            onClick={() => onAlter?.(u)}
             className={`cursor-pointer transition ${
-              isSelected ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white' : 'hover:bg-[#142C48]'
+              isSelected ? 'bg-surface ring-1 ring-accent font-semibold text-fg' : 'hover:bg-surface'
             }`}
           >
-            <td className="py-2 px-3 font-bold font-mono text-amber-300 flex items-center gap-1.5">
-              {isSelected && <span className="text-[#F7B500]">▶</span>}
-              <span>{u.symbol}</span>
+            <td className="py-2 px-3 font-bold font-mono text-accent flex items-center gap-1.5">
+              {isSelected && <span className="text-accent">▶</span>}
+              <span>{tm(u.symbol)}</span>
             </td>
-            <td className="py-2 px-3 font-semibold text-white">{u.formalName || u.name}</td>
+            <td className="py-2 px-3 font-semibold text-fg">{tm(u.formalName || u.name)}</td>
             <td className="py-2 px-3">
               <span
                 className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold uppercase ${
-                  u.isCompound ? 'bg-purple-950 text-purple-300 border border-purple-800' : 'bg-slate-800 text-slate-300'
+                  u.isCompound ? 'bg-app text-accent border border-accent' : 'bg-surface text-fg-muted'
                 }`}
               >
                 {u.isCompound ? 'Compound' : 'Simple'}
               </span>
             </td>
-            <td className="py-2 px-3 font-mono text-slate-300">
+            <td className="py-2 px-3 font-mono text-fg-muted">
               {u.isCompound ? (
-                <span className="text-emerald-400 font-semibold">
+                <span className="text-success font-semibold">
                   1 {u.firstUnitSymbol || u.symbol} = {u.conversionFactor} {u.secondUnitSymbol}
                 </span>
               ) : (
-                <span className="text-slate-500">-</span>
+                <span className="text-fg-muted">-</span>
               )}
             </td>
-            <td className="py-2 px-3 text-center font-mono text-slate-300">{u.decimalPlaces}</td>
+            <td className="py-2 px-3 text-center font-mono text-fg-muted">{u.decimalPlaces}</td>
             <td className="py-2 px-2 text-right">
               <div className="flex items-center justify-end space-x-1">
                 {onAlter && (
@@ -78,7 +82,7 @@ export const MastersUnitsTable: React.FC<UnitsTableProps> = ({
                       e.stopPropagation();
                       onAlter(u);
                     }}
-                    className="p-1 hover:text-amber-300 text-slate-400 hover:bg-slate-700 rounded"
+                    className="p-1 hover:text-accent text-fg-muted hover:bg-surface rounded"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
@@ -91,7 +95,7 @@ export const MastersUnitsTable: React.FC<UnitsTableProps> = ({
                       e.stopPropagation();
                       onDelete(u);
                     }}
-                    className="p-1 hover:text-rose-400 text-slate-400 hover:bg-slate-700 rounded"
+                    className="p-1 hover:text-danger text-fg-muted hover:bg-surface rounded"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -103,7 +107,8 @@ export const MastersUnitsTable: React.FC<UnitsTableProps> = ({
       />
     </table>
   </div>
-);
+  );
+};
 
 interface CategoriesTableProps {
   categories: StockCategory[];
@@ -117,19 +122,21 @@ export const MastersCategoriesTable: React.FC<CategoriesTableProps> = ({
   onEsc,
   onAlter,
   onDelete
-}) => (
+}) => {
+  const { tr, tm } = useTranslation();
+  return (
   <div className="overflow-x-auto">
     <table className="w-full text-left border-collapse text-xs">
       <thead>
-        <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
-          <th className="py-2.5 px-3">Category Name</th>
-          <th className="py-2.5 px-3">Created Date</th>
-          <th className="py-2.5 px-2 text-right">Actions</th>
+        <tr className="bg-surface border-b border-line text-xs font-mono text-fg-muted uppercase">
+          <th className="py-2.5 px-3">{tr('Category Name')}</th>
+          <th className="py-2.5 px-3">{tr('Created Date')}</th>
+          <th className="py-2.5 px-2 text-right">{tr('Actions')}</th>
         </tr>
       </thead>
       <KeyboardList
         as="tbody"
-        className="divide-y divide-[#17304D]"
+        className="divide-y divide-line"
         items={categories}
         getKey={(c) => c.id}
         getText={(c) => c.name}
@@ -139,15 +146,16 @@ export const MastersCategoriesTable: React.FC<CategoriesTableProps> = ({
         renderItem={(c, idx, isSelected) => (
           <tr
             key={c.id}
+            onClick={() => onAlter?.(c)}
             className={`cursor-pointer transition ${
-              isSelected ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white' : 'hover:bg-[#142C48]'
+              isSelected ? 'bg-surface ring-1 ring-accent font-semibold text-fg' : 'hover:bg-surface'
             }`}
           >
-            <td className="py-2 px-3 text-white font-semibold flex items-center gap-1.5">
-              {isSelected && <span className="text-[#F7B500]">▶</span>}
-              <span>{c.name}</span>
+            <td className="py-2 px-3 text-fg font-semibold flex items-center gap-1.5">
+              {isSelected && <span className="text-accent">▶</span>}
+              <span>{tm(c.name)}</span>
             </td>
-            <td className="py-2 px-3 font-mono text-slate-400 text-xs">
+            <td className="py-2 px-3 font-mono text-fg-muted text-xs">
               {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '-'}
             </td>
             <td className="py-2 px-2 text-right">
@@ -160,7 +168,7 @@ export const MastersCategoriesTable: React.FC<CategoriesTableProps> = ({
                       e.stopPropagation();
                       onAlter(c);
                     }}
-                    className="p-1 hover:text-amber-300 text-slate-400 hover:bg-slate-700 rounded"
+                    className="p-1 hover:text-accent text-fg-muted hover:bg-surface rounded"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
@@ -173,7 +181,7 @@ export const MastersCategoriesTable: React.FC<CategoriesTableProps> = ({
                       e.stopPropagation();
                       onDelete(c);
                     }}
-                    className="p-1 hover:text-rose-400 text-slate-400 hover:bg-slate-700 rounded"
+                    className="p-1 hover:text-danger text-fg-muted hover:bg-surface rounded"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -185,7 +193,8 @@ export const MastersCategoriesTable: React.FC<CategoriesTableProps> = ({
       />
     </table>
   </div>
-);
+  );
+};
 
 interface GodownsTableProps {
   godowns: Godown[];
@@ -199,20 +208,22 @@ export const MastersGodownsTable: React.FC<GodownsTableProps> = ({
   onEsc,
   onAlter,
   onDelete
-}) => (
+}) => {
+  const { tr, tm } = useTranslation();
+  return (
   <div className="overflow-x-auto">
     <table className="w-full text-left border-collapse text-xs">
       <thead>
-        <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
-          <th className="py-2.5 px-3">Godown / Warehouse Name</th>
-          <th className="py-2.5 px-3">Physical Location / Address</th>
-          <th className="py-2.5 px-3 text-center">Status</th>
-          <th className="py-2.5 px-2 text-right">Actions</th>
+        <tr className="bg-surface border-b border-line text-xs font-mono text-fg-muted uppercase">
+          <th className="py-2.5 px-3">{tr('Godown / Warehouse Name')}</th>
+          <th className="py-2.5 px-3">{tr('Physical Location / Address')}</th>
+          <th className="py-2.5 px-3 text-center">{tr('Status')}</th>
+          <th className="py-2.5 px-2 text-right">{tr('Actions')}</th>
         </tr>
       </thead>
       <KeyboardList
         as="tbody"
-        className="divide-y divide-[#17304D]"
+        className="divide-y divide-line"
         items={godowns}
         getKey={(g) => g.id}
         getText={(g) => g.name}
@@ -222,22 +233,23 @@ export const MastersGodownsTable: React.FC<GodownsTableProps> = ({
         renderItem={(g, idx, isSelected) => (
           <tr
             key={g.id}
+            onClick={() => onAlter?.(g)}
             className={`cursor-pointer transition ${
-              isSelected ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white' : 'hover:bg-[#142C48]'
+              isSelected ? 'bg-surface ring-1 ring-accent font-semibold text-fg' : 'hover:bg-surface'
             }`}
           >
-            <td className="py-2 px-3 text-white font-semibold flex items-center gap-1.5">
-              {isSelected && <span className="text-[#F7B500]">▶</span>}
-              <span>{g.name}</span>
+            <td className="py-2 px-3 text-fg font-semibold flex items-center gap-1.5">
+              {isSelected && <span className="text-accent">▶</span>}
+              <span>{tm(g.name, g.localName)}</span>
             </td>
-            <td className="py-2 px-3 text-slate-300 font-mono text-xs">{g.location || '-'}</td>
+            <td className="py-2 px-3 text-fg-muted font-mono text-xs">{g.location || '-'}</td>
             <td className="py-2 px-3 text-center">
               {g.isDefault ? (
-                <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-amber-950 text-amber-300 border border-amber-700">
+                <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-app text-accent border border-accent">
                   Default (Primary)
                 </span>
               ) : (
-                <span className="px-2 py-0.5 rounded text-xs font-mono text-slate-400 bg-slate-800">
+                <span className="px-2 py-0.5 rounded text-xs font-mono text-fg-muted bg-surface">
                   Secondary
                 </span>
               )}
@@ -252,7 +264,7 @@ export const MastersGodownsTable: React.FC<GodownsTableProps> = ({
                       e.stopPropagation();
                       onAlter(g);
                     }}
-                    className="p-1 hover:text-amber-300 text-slate-400 hover:bg-slate-700 rounded"
+                    className="p-1 hover:text-accent text-fg-muted hover:bg-surface rounded"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
@@ -265,7 +277,7 @@ export const MastersGodownsTable: React.FC<GodownsTableProps> = ({
                       e.stopPropagation();
                       onDelete(g);
                     }}
-                    className="p-1 hover:text-rose-400 text-slate-400 hover:bg-slate-700 rounded"
+                    className="p-1 hover:text-danger text-fg-muted hover:bg-surface rounded"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -277,4 +289,5 @@ export const MastersGodownsTable: React.FC<GodownsTableProps> = ({
       />
     </table>
   </div>
-);
+  );
+};

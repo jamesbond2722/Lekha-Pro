@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "1.0",
+  "sources": [
+    "CGST Rate Notification 01/2017-Central Tax (Rate) effective 2017-07-01",
+    "56th GST Council Meeting / CBIC Central Tax (Rate) Notifications 09/2025 to 17/2025 dated 2025-09-17, effective 2025-09-22",
+    "CBIC Central Tax (Rate) Notification 19/2025 dated 2025-12-31, effective 2026-02-01 (tobacco & pan masala transition)"
+  ],
+  "regimes": [
+    {
+      "id": "gst_2017_legacy",
+      "effectiveFrom": "2017-07-01",
+      "effectiveTo": "2025-09-21",
+      "slabsBp": [
+        0,
+        25,
+        300,
+        500,
+        1200,
+        1800,
+        2800
+      ],
+      "note": "Original 4-tier GST slab structure (5%, 12%, 18%, 28% + special 0.25%, 3%)"
+    },
+    {
+      "id": "gst_2025_transition",
+      "effectiveFrom": "2025-09-22",
+      "effectiveTo": "2026-01-31",
+      "slabsBp": [
+        0,
+        25,
+        150,
+        300,
+        500,
+        1800,
+        2800,
+        4000
+      ],
+      "note": "GST 2.0 rate rationalisation: 5% merit, 18% standard, 40% demerit (28% retained temporarily for tobacco/pan masala)"
+    },
+    {
+      "id": "gst_2026_current",
+      "effectiveFrom": "2026-02-01",
+      "effectiveTo": null,
+      "slabsBp": [
+        0,
+        25,
+        150,
+        300,
+        500,
+        1800,
+        4000
+      ],
+      "note": "Post-transition GST 2.0 slabs: 5%, 18%, 40% + special 0.25%, 1.5%, 3% (no 12% or 28% schedule)"
+    }
+  ]
+}

@@ -1,5 +1,46 @@
+import { openLedger } from '../../utils/openLedger';
 import { Ledger, StockItem, VoucherType, AppView } from '../../types';
+import { isViewEnabled } from '../../config/releaseScope';
 import { SearchOption } from './goToOptions';
+import { comboFor } from '../../shortcuts/shortcutHints';
+
+const OPTION_VIEW: Record<string, AppView> = {
+  rep_daybook: 'daybook',
+  rep_ledger_vouchers: 'ledgerStatement',
+  rep_trial_balance: 'trialBalance',
+  rep_pnl: 'pnl',
+  rep_balance_sheet: 'balanceSheet',
+  rep_ratio_cashflow: 'ratioAndCashFlow',
+  rep_stock_summary: 'stockSummary',
+  rep_gst_summary: 'gstHub',
+  rep_edit_log: 'editLog',
+  rep_cash_book: 'universalReport',
+  rep_bank_book: 'universalReport',
+  rep_receivables: 'universalReport',
+  rep_payables: 'universalReport',
+  rep_bills_outstanding: 'billsOutstanding',
+  rep_cost_centres: 'universalReport',
+  rep_partners_capital: 'capitalNote',
+  util_xml: 'xmlMigration',
+  util_plugins: 'plugins',
+  util_configure: 'configure',
+  util_yearend: 'yearEndClosing',
+  util_syscheck: 'systemCheck',
+  hub_banking: 'banking',
+  hub_gst: 'gstHub',
+  hub_tax: 'taxCenter',
+  hub_compliance: 'compliance',
+  hub_inventory: 'inventoryHub',
+  hub_institution: 'institution',
+  hub_backup: 'backupRestore'
+};
+
+export function filterByReleaseScope(options: SearchOption[]): SearchOption[] {
+  return options.filter((opt) => {
+    const view = OPTION_VIEW[opt.id];
+    return !view || isViewEnabled(view);
+  });
+}
 import { 
   Book, 
   Box, 
@@ -28,7 +69,7 @@ export function buildVoucherOptions(
       category: 'Voucher',
       title: 'Sales Voucher (Tax Invoice)',
       subtitle: 'Record B2B/B2C goods sales & GST invoice',
-      shortcut: 'F8',
+      shortcut: comboFor('f8_sales') || 'F8',
       icon: Receipt,
       action: () => { openVoucherModal('Sales'); closeModal(); },
     },
@@ -37,7 +78,7 @@ export function buildVoucherOptions(
       category: 'Voucher',
       title: 'Purchase Voucher (Vendor Bill)',
       subtitle: 'Record inward supply from suppliers',
-      shortcut: 'F9',
+      shortcut: comboFor('f9_purchase') || 'F9',
       icon: ShoppingCart,
       action: () => { openVoucherModal('Purchase'); closeModal(); },
     },
@@ -46,7 +87,7 @@ export function buildVoucherOptions(
       category: 'Voucher',
       title: 'Credit Note (Sales Return)',
       subtitle: 'Reduce customer invoice amount or return goods',
-      shortcut: 'Alt+F6',
+      shortcut: comboFor('alt_f6_credit_note') || 'Alt+F6',
       icon: ArrowDownLeft,
       action: () => { openVoucherModal('Credit Note'); closeModal(); },
     },
@@ -55,7 +96,7 @@ export function buildVoucherOptions(
       category: 'Voucher',
       title: 'Debit Note (Purchase Return)',
       subtitle: 'Reduce supplier bill amount or return goods',
-      shortcut: 'Alt+F5',
+      shortcut: comboFor('alt_f5_debit_note') || 'Alt+F5',
       icon: ArrowUpRight,
       action: () => { openVoucherModal('Debit Note'); closeModal(); },
     },
@@ -64,7 +105,7 @@ export function buildVoucherOptions(
       category: 'Voucher',
       title: 'Receipt Voucher',
       subtitle: 'Record money received from customers or income',
-      shortcut: 'F6',
+      shortcut: comboFor('f6_receipt') || 'F6',
       icon: ArrowDownLeft,
       action: () => { openVoucherModal('Receipt'); closeModal(); },
     },
@@ -73,7 +114,7 @@ export function buildVoucherOptions(
       category: 'Voucher',
       title: 'Payment Voucher',
       subtitle: 'Record vendor payments or business expenses',
-      shortcut: 'F5',
+      shortcut: comboFor('f5_payment') || 'F5',
       icon: ArrowUpRight,
       action: () => { openVoucherModal('Payment'); closeModal(); },
     },
@@ -82,7 +123,7 @@ export function buildVoucherOptions(
       category: 'Voucher',
       title: 'Contra Voucher',
       subtitle: 'Cash deposit, withdrawal or inter-bank transfer',
-      shortcut: 'F4',
+      shortcut: comboFor('f4_contra') || 'F4',
       icon: ArrowLeftRight,
       action: () => { openVoucherModal('Contra'); closeModal(); },
     },
@@ -91,7 +132,7 @@ export function buildVoucherOptions(
       category: 'Voucher',
       title: 'Journal Voucher',
       subtitle: 'Adjustment and year-end entries',
-      shortcut: 'F7',
+      shortcut: comboFor('f7_journal') || 'F7',
       icon: FileText,
       action: () => { openVoucherModal('Journal'); closeModal(); },
     },
@@ -180,7 +221,8 @@ export function buildEntityOptions(
   ledgers: Ledger[],
   stockItems: StockItem[],
   setActiveView: (view: any) => void,
-  closeModal: () => void
+  closeModal: () => void,
+  openTab?: (view: AppView, customTitle?: string, metadata?: any) => void
 ): SearchOption[] {
   const ledgerOptions: SearchOption[] = ledgers.map((l) => ({
     id: `led_${l.id}`,
@@ -189,7 +231,11 @@ export function buildEntityOptions(
     subtitle: `Under: ${l.groupName || l.groupId} • GST: ${l.gstin || 'None'}`,
     icon: Book,
     action: () => {
-      setActiveView('masters');
+      if (openTab) {
+        openLedger(l.id, { openTab, ledgerName: l.name, trail: ['Go To'] });
+      } else {
+        setActiveView('ledgerStatement');
+      }
       closeModal();
     },
   }));

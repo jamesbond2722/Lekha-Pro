@@ -47,6 +47,13 @@ export interface WizardData {
   financialYearEnd: string;
   booksBeginningFrom: string;
   icaiLevel: 'LEVEL_I' | 'LEVEL_II' | 'LEVEL_III' | 'LEVEL_IV';
+  saveFolder: string;
+  enablePassword: boolean;
+  companyUsername: string;
+  companyPassword: string;
+  confirmPassword: string;
+  passwordHint: string;
+  openImporterAfterCreate?: boolean;
 }
 
 export interface StepProps {
@@ -66,7 +73,7 @@ export const StepBusiness: React.FC<StepProps> = ({ data, updateData }) => {
 
   return (
     <div className="space-y-3">
-      <div className="text-xs font-mono text-amber-300 font-bold uppercase mb-2">Business Type</div>
+      <div className="text-xs font-mono text-accent font-bold uppercase mb-2">Business Type</div>
       <div className="grid grid-cols-2 gap-2.5">
         {bTypes.map((b) => (
           <button
@@ -75,12 +82,12 @@ export const StepBusiness: React.FC<StepProps> = ({ data, updateData }) => {
             onClick={() => updateData({ businessType: b.type as any })}
             className={`p-3 text-left rounded-lg border transition ${
               data.businessType === b.type
-                ? 'bg-[#183C66] border-[#F7B500] text-white shadow-md'
-                : 'bg-[#0B1A2C] border-[#1C3E60] hover:border-[#2C4F76] text-slate-200'
+                ? 'bg-surface border-accent text-fg shadow-md'
+                : 'bg-app border-line hover:border-line text-fg'
             }`}
           >
             <div className="font-bold text-sm mb-1">{b.label}</div>
-            <p className="text-xs leading-tight text-slate-400">{b.desc}</p>
+            <p className="text-xs leading-tight text-fg-muted">{b.desc}</p>
           </button>
         ))}
       </div>

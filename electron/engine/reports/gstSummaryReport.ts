@@ -1,5 +1,6 @@
 import type { SqliteDatabase } from '../../db/types';
 import type { GstSummaryReport } from './types';
+import { resolveVoucherGstLines } from '../gst/gstr1ExportHelper';
 
 export interface GstFilter {
   fromDate?: string;
@@ -11,21 +12,29 @@ export function generateGstSummaryReport(
   filter?: GstFilter
 ): GstSummaryReport {
   let voucherSql = `
-    SELECT * FROM vouchers
-    WHERE is_cancelled = 0
+    SELECT v.*, pl.gstin AS party_gstin,
+           pg.nature AS party_group_nature, pg.name AS party_group_name
+    FROM vouchers v
+    LEFT JOIN ledgers pl ON v.party_ledger_id = pl.id
+    LEFT JOIN account_groups pg ON pl.group_id = pg.id
+    WHERE v.is_cancelled = 0 AND v.is_optional = 0
   `;
   const params: any[] = [];
 
   if (filter?.fromDate) {
-    voucherSql += ' AND date >= ?';
+    voucherSql += ' AND v.date >= ?';
     params.push(filter.fromDate);
   }
   if (filter?.toDate) {
-    voucherSql += ' AND date <= ?';
+    voucherSql += ' AND v.date <= ?';
     params.push(filter.toDate);
   }
 
   const vouchers = db.prepare(voucherSql).all(...params) as any[];
+  const isSupplierDebitNote = (v: any) =>
+    v.voucher_type === 'Purchase Return' ||
+    (v.voucher_type === 'Debit Note' &&
+      (v.party_group_nature === 'Liability' || String(v.party_group_name || '').toLowerCase().includes('creditor')));
 
   let outwardTaxablePaise = 0;
   let outwardCgstPaise = 0;
@@ -39,19 +48,52 @@ export function generateGstSummaryReport(
   let inwardIgstPaise = 0;
   let inwardInvoiceCount = 0;
 
+  const hsnGroups = new Map<string, any>();
+
   for (const v of vouchers) {
-    if (v.voucher_type === 'Sales') {
-      outwardInvoiceCount++;
-      outwardTaxablePaise += v.subtotal_paise || 0;
-      outwardCgstPaise += v.cgst_paise || 0;
-      outwardSgstPaise += v.sgst_paise || 0;
-      outwardIgstPaise += v.igst_paise || 0;
-    } else if (v.voucher_type === 'Purchase') {
-      inwardInvoiceCount++;
-      inwardTaxablePaise += v.subtotal_paise || 0;
-      inwardCgstPaise += v.cgst_paise || 0;
-      inwardSgstPaise += v.sgst_paise || 0;
-      inwardIgstPaise += v.igst_paise || 0;
+    const isOutwardNote = v.voucher_type === 'Credit Note' || v.voucher_type === 'Sales Return';
+    const isCustomerDbn = v.voucher_type === 'Debit Note' && !isSupplierDebitNote(v);
+    if (v.voucher_type === 'Sales' || isOutwardNote || isCustomerDbn) {
+      const sign = isOutwardNote ? -1 : 1;
+      if (v.voucher_type === 'Sales') outwardInvoiceCount++;
+      outwardTaxablePaise += sign * (v.subtotal_paise || 0);
+      outwardCgstPaise += sign * (v.cgst_paise || 0);
+      outwardSgstPaise += sign * (v.sgst_paise || 0);
+      outwardIgstPaise += sign * (v.igst_paise || 0);
+
+      for (const gl of resolveVoucherGstLines(db, v)) {
+        const ratePct = Number(((gl.rate_bp || 0) / 100).toFixed(2));
+        const key = `${gl.hsn || '9999'}__${ratePct}`;
+        if (!hsnGroups.has(key)) {
+          hsnGroups.set(key, {
+            hsnCode: gl.hsn || '9999',
+            description: gl.desc || 'Goods / Services',
+            qtyMilli: 0,
+            unitSymbol: gl.uqc || 'Pcs',
+            taxablePaise: 0,
+            gstRatePercent: ratePct,
+            cgstPaise: 0,
+            sgstPaise: 0,
+            igstPaise: 0,
+            totalPaise: 0
+          });
+        }
+        const entry = hsnGroups.get(key)!;
+        const taxLine = (gl.cgst_paise || 0) + (gl.sgst_paise || 0) + (gl.igst_paise || 0);
+        entry.qtyMilli += sign * (gl.qty_milli || 0);
+        entry.taxablePaise += sign * (gl.taxable_paise || 0);
+        entry.cgstPaise += sign * (gl.cgst_paise || 0);
+        entry.sgstPaise += sign * (gl.sgst_paise || 0);
+        entry.igstPaise += sign * (gl.igst_paise || 0);
+        entry.totalPaise += sign * ((gl.taxable_paise || 0) + taxLine);
+      }
+    } else if (v.voucher_type === 'Purchase' || isSupplierDebitNote(v)) {
+      const sign = isSupplierDebitNote(v) ? -1 : 1;
+      if (v.voucher_type === 'Purchase') inwardInvoiceCount++;
+      inwardTaxablePaise += sign * (v.subtotal_paise || 0);
+      inwardCgstPaise += sign * (v.cgst_paise || 0);
+      inwardSgstPaise += sign * (v.sgst_paise || 0);
+      inwardIgstPaise += sign * (v.igst_paise || 0);
     }
   }
 
@@ -62,53 +104,7 @@ export function generateGstSummaryReport(
   const netSgstLiabilityPaise = outwardSgstPaise - inwardSgstPaise;
   const netIgstLiabilityPaise = outwardIgstPaise - inwardIgstPaise;
   const netTotalLiabilityPaise = outwardTotalTaxPaise - inwardTotalTaxPaise;
-
-  // HSN summary from sales stock movements
-  let hsnSql = `
-    SELECT 
-      si.hsn_code,
-      si.name as item_name,
-      u.symbol as unit_symbol,
-      sm.gst_rate_percent,
-      SUM(sm.qty_milli) as total_qty_milli,
-      SUM(sm.amount_paise) as total_taxable_paise,
-      SUM(sm.cgst_paise) as total_cgst_paise,
-      SUM(sm.sgst_paise) as total_sgst_paise,
-      SUM(sm.igst_paise) as total_igst_paise,
-      SUM(sm.total_paise) as total_gross_paise
-    FROM stock_movements sm
-    INNER JOIN vouchers v ON sm.voucher_id = v.id
-    INNER JOIN stock_items si ON sm.item_id = si.id
-    LEFT JOIN units u ON si.unit_id = u.id
-    WHERE v.is_cancelled = 0 AND sm.movement_type = 'OUT'
-  `;
-  const hsnParams: any[] = [];
-
-  if (filter?.fromDate) {
-    hsnSql += ' AND v.date >= ?';
-    hsnParams.push(filter.fromDate);
-  }
-  if (filter?.toDate) {
-    hsnSql += ' AND v.date <= ?';
-    hsnParams.push(filter.toDate);
-  }
-
-  hsnSql += ' GROUP BY si.hsn_code, sm.gst_rate_percent';
-
-  const hsnRows = db.prepare(hsnSql).all(...hsnParams) as any[];
-
-  const hsnSummary = hsnRows.map((r) => ({
-    hsnCode: r.hsn_code,
-    description: r.item_name,
-    qtyMilli: r.total_qty_milli,
-    unitSymbol: r.unit_symbol || 'Pcs',
-    taxablePaise: r.total_taxable_paise,
-    gstRatePercent: r.gst_rate_percent,
-    cgstPaise: r.total_cgst_paise,
-    sgstPaise: r.total_sgst_paise,
-    igstPaise: r.total_igst_paise,
-    totalPaise: r.total_gross_paise
-  }));
+  const hsnSummary = Array.from(hsnGroups.values());
 
   return {
     outwardTaxablePaise,

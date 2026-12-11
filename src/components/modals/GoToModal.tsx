@@ -2,97 +2,182 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { buildGoToOptions, SearchOption } from './goToOptions';
 import { Search, X } from 'lucide-react';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { filterAndRankByQuery } from '../../utils/universalSearch';
+import { ModalShell } from '../common/ModalShell';
+import { useGlobalFtsSearch } from './useGlobalFtsSearch';
 
 export const GoToModal: React.FC = () => {
   const { 
+    activeCompany,
     isGoToModalOpen, 
     setIsGoToModalOpen, 
     setActiveView, 
     openTab,
-    openVoucherModal, 
+    openVoucherModal,
+    openMasterModal,
     ledgers, 
     stockItems,
+    vouchers = [],
     setIsLockDateModalOpen 
   } = useApp();
+  const { tr, tm } = useTranslation();
 
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     if (isGoToModalOpen) {
       setQuery('');
       setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
+      const id = requestAnimationFrame(() => inputRef.current?.focus());
+      return () => cancelAnimationFrame(id);
     }
   }, [isGoToModalOpen]);
 
-  if (!isGoToModalOpen) return null;
+  useEffect(() => {
+    if (!isGoToModalOpen || !listRef.current) return;
+    const rowEl = listRef.current.querySelector(`[data-goto-index="${selectedIndex}"]`) as HTMLElement | null;
+    if (rowEl && typeof rowEl.scrollIntoView === 'function') {
+      rowEl.scrollIntoView({ block: 'nearest' });
+    }
+  }, [selectedIndex, isGoToModalOpen, query]);
 
   const closeModal = () => setIsGoToModalOpen(false);
+
+  const ftsVoucherOptions = useGlobalFtsSearch({
+    isOpen: isGoToModalOpen,
+    query,
+    vouchers,
+    openVoucherModal,
+    openTab,
+    setActiveView,
+    closeModal
+  });
+
+  if (!isGoToModalOpen) return null;
 
   const { baseOptions, allOptions } = buildGoToOptions({
     setActiveView,
     openTab,
     openVoucherModal,
+    openMasterModal,
     openLockDateModal: () => setIsLockDateModalOpen(true),
     closeModal,
     ledgers,
-    stockItems
+    stockItems,
+    entityType: activeCompany?.entityType
   });
+
+  const getDisplayTitle = (opt: SearchOption) =>
+    opt.category === 'Ledger' || opt.category === 'Stock Item' ? tm(opt.title) : tr(opt.title);
 
   const filtered = query.trim() === ''
     ? baseOptions
-    : allOptions.filter(opt => 
-        opt.title.toLowerCase().includes(query.toLowerCase()) ||
-        opt.subtitle.toLowerCase().includes(query.toLowerCase()) ||
-        opt.category.toLowerCase().includes(query.toLowerCase())
-      );
+    : [
+        ...filterAndRankByQuery(
+          allOptions,
+          query,
+          (opt) => getDisplayTitle(opt),
+          (opt) => [opt.title, opt.subtitle, tr(opt.subtitle), opt.category, opt.searchText]
+        ),
+        ...ftsVoucherOptions
+      ];
+
+  const safeSelectedIndex = filtered.length === 0 ? 0 : Math.min(selectedIndex, filtered.length - 1);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedIndex(prev => (prev + 1) % (filtered.length || 1));
+      e.stopPropagation();
+      setSelectedIndex((prev) => Math.min(Math.max(0, filtered.length - 1), prev + 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedIndex(prev => (prev - 1 + (filtered.length || 1)) % (filtered.length || 1));
+      e.stopPropagation();
+      setSelectedIndex((prev) => Math.max(0, prev - 1));
+    } else if (e.key === 'Home' && filtered.length > 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      setSelectedIndex(0);
+    } else if (e.key === 'End' && filtered.length > 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      setSelectedIndex(filtered.length - 1);
+    } else if (e.key === 'PageDown' && filtered.length > 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      setSelectedIndex((prev) => Math.min(filtered.length - 1, prev + 8));
+    } else if (e.key === 'PageUp' && filtered.length > 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      setSelectedIndex((prev) => Math.max(0, prev - 8));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (filtered[selectedIndex]) {
-        filtered[selectedIndex].action();
+      e.stopPropagation();
+      if (filtered[safeSelectedIndex]) {
+        filtered[safeSelectedIndex].action();
       }
     } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
       closeModal();
+    } else if (
+      !e.ctrlKey && !e.altKey && !e.metaKey && e.key.length === 1 &&
+      document.activeElement !== inputRef.current
+    ) {
+      inputRef.current?.focus();
     }
   };
 
   return (
-    <div data-modal-root="true" className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-black/75 backdrop-blur-sm p-4">
-      <div 
+    <ModalShell
+      isOpen={isGoToModalOpen}
+      onDismiss={closeModal}
+      closeOnBackdrop={true}
+      ariaLabel="Go To"
+      maxWidthClass="max-w-2xl"
+      overlayClassName="items-start pt-20"
+      panelClassName="border-2 border-accent"
+      bodyClassName="flex-1 min-h-0 flex flex-col overflow-hidden"
+    >
+      <div
         onKeyDown={handleKeyDown}
-        className="bg-[#10243C] border-2 border-[#F7B500] rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
+        onMouseDown={(e) => {
+          const target = e.target as HTMLElement;
+          if (!target.closest('button') && !target.closest('[data-goto-index]') && target !== inputRef.current) {
+            requestAnimationFrame(() => inputRef.current?.focus());
+          }
+        }}
+        className="flex flex-col overflow-hidden"
       >
         {/* Search Input Bar */}
-        <div className="relative flex items-center px-4 py-3 bg-[#1B3A5B] border-b border-[#2C4F76]">
-          <Search className="w-5 h-5 text-amber-400 mr-3 shrink-0" />
+        <div className="relative flex items-center px-4 py-3 bg-surface border-b border-line">
+          <Search className="w-5 h-5 text-accent mr-3 shrink-0" />
           <input
             ref={inputRef}
+            autoFocus
             type="text"
+            aria-label="Go To search"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="Go To: Type a report, voucher, customer, or product name..."
-            className="w-full bg-transparent text-white placeholder-slate-400 text-sm focus:outline-none font-mono"
+            placeholder={tr('Go To: Type a report, voucher, customer, or product name...')}
+            className="w-full bg-transparent text-fg placeholder-fg-muted text-sm focus:outline-none font-mono"
           />
           <div className="flex items-center space-x-2 shrink-0 ml-2">
-            <span className="text-xs bg-[#0F2236] text-amber-300 px-2 py-0.5 rounded font-mono border border-[#2C4F76]">
-              Alt + G
+            <span className="text-xs bg-app text-accent px-2 py-0.5 rounded font-mono border border-line">
+              Alt+G / Ctrl+K
             </span>
             <button
+              type="button"
+              aria-label="Close Go To"
               onClick={closeModal}
-              className="text-slate-400 hover:text-white p-1"
+              className="text-fg-muted hover:text-fg p-1"
             >
               <X className="w-4 h-4" />
             </button>
@@ -100,49 +185,55 @@ export const GoToModal: React.FC = () => {
         </div>
 
         {/* Options Results List */}
-        <div className="max-h-[60vh] overflow-y-auto p-2 divide-y divide-[#18314F]">
+        <div ref={listRef} className="max-h-[60vh] overflow-y-auto p-2 divide-y divide-line">
           {filtered.length === 0 ? (
-            <div className="py-8 text-center text-slate-400 text-xs">
+            <div className="py-8 text-center text-fg-muted text-xs">
               No matching screen, ledger or stock item found for "{query}".
             </div>
           ) : (
             filtered.map((opt, idx) => {
               const Icon = opt.icon;
-              const isSelected = idx === selectedIndex;
+              const isSelected = idx === safeSelectedIndex;
 
               return (
                 <div
                   key={opt.id}
+                  data-goto-index={idx}
                   onClick={() => opt.action()}
-                  onMouseEnter={() => setSelectedIndex(idx)}
+                  onMouseMove={(e) => {
+                    const prev = lastPointerRef.current;
+                    if (prev && Math.abs(e.clientX - prev.x) <= 1 && Math.abs(e.clientY - prev.y) <= 1) return;
+                    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+                    if (selectedIndex !== idx) setSelectedIndex(idx);
+                  }}
                   className={`px-3 py-2.5 rounded-lg flex items-center justify-between cursor-pointer transition ${
-                    isSelected ? 'bg-[#1C3E60] border-l-4 border-[#F7B500]' : 'hover:bg-[#152D48]'
+                    isSelected ? 'bg-surface border-l-4 border-accent' : 'hover:bg-surface'
                   }`}
                 >
                   <div className="flex items-center space-x-3">
                     <div className={`p-2 rounded-lg ${
-                      opt.category === 'Report' ? 'bg-sky-950 text-sky-400' :
-                      opt.category === 'Voucher' ? 'bg-emerald-950 text-emerald-400' :
-                      opt.category === 'Ledger' ? 'bg-amber-950 text-amber-400' :
-                      opt.category === 'Stock Item' ? 'bg-purple-950 text-purple-400' :
-                      'bg-slate-800 text-slate-300'
+                      opt.category === 'Report' ? 'bg-app text-accent' :
+                      opt.category === 'Voucher' ? 'bg-app text-success' :
+                      opt.category === 'Ledger' ? 'bg-app text-accent' :
+                      opt.category === 'Stock Item' ? 'bg-app text-accent' :
+                      'bg-surface text-fg-muted'
                     }`}>
                       <Icon className="w-4 h-4" />
                     </div>
 
                     <div>
                       <div className="flex items-center space-x-2">
-                        <span className="text-xs font-bold text-white">{opt.title}</span>
-                        <span className="text-xs font-mono text-slate-400 px-1.5 py-0.2 rounded bg-[#0A1828]">
-                          {opt.category}
+                        <span className="text-xs font-bold text-fg">{getDisplayTitle(opt)}</span>
+                        <span className="text-xs font-mono text-fg-muted px-1.5 py-0.2 rounded bg-app">
+                          {tr(opt.category)}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-300 mt-0.5 line-clamp-1">{opt.subtitle}</div>
+                      <div className="text-xs text-fg-muted mt-0.5 line-clamp-1">{tr(opt.subtitle)}</div>
                     </div>
                   </div>
 
                   {opt.shortcut && (
-                    <kbd className="font-mono text-xs font-bold bg-[#0A1828] text-amber-300 px-2 py-0.5 rounded border border-[#2C4F76]">
+                    <kbd className="font-mono text-xs font-bold bg-app text-accent px-2 py-0.5 rounded border border-line">
                       {opt.shortcut}
                     </kbd>
                   )}
@@ -153,11 +244,11 @@ export const GoToModal: React.FC = () => {
         </div>
 
         {/* Footer shortcuts hint */}
-        <div className="bg-[#0B1A2C] px-4 py-2 border-t border-[#1F3D5E] flex items-center justify-between text-xs font-mono text-slate-400">
-          <span>Navigate: ↑ ↓ • Select: Enter • Exit: Esc</span>
-          <span className="text-amber-400">{filtered.length} Results</span>
+        <div className="bg-app px-4 py-2 border-t border-line flex items-center justify-between text-xs font-mono text-fg-muted">
+          <span>{tr('Navigate: ↑ ↓ • Select: Enter • Exit: Esc')}</span>
+          <span className="text-accent">{filtered.length} {tr('Results')}</span>
         </div>
       </div>
-    </div>
+    </ModalShell>
   );
 };

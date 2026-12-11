@@ -78,13 +78,17 @@ export function reconcileGstr2bWithBooks(
   const lines2b = db.prepare('SELECT * FROM gstr2b_reconciliations WHERE filing_period = ?')
     .all(filingPeriod) as Gstr2bRecord[];
 
-  // 2. Fetch all Purchase vouchers in company books
+  // 2. Fetch all Purchase vouchers in company books (including tax heads for mismatch detection)
   const bookVouchers = db.prepare(`
     SELECT
       v.id, v.voucher_number, v.reference_no, v.date, v.total_paise,
       pl.gstin AS supplier_gstin,
-      COALESCE(SUM(vgl.taxable_paise), 0) AS book_taxable_paise,
-      COALESCE(SUM(vgl.igst_paise + vgl.cgst_paise + vgl.sgst_paise + vgl.cess_paise), 0) AS book_tax_paise
+      COALESCE(NULLIF(SUM(vgl.taxable_paise), 0), v.subtotal_paise, 0) AS book_taxable_paise,
+      COALESCE(NULLIF(SUM(vgl.igst_paise), 0), v.igst_paise, 0) AS book_igst_paise,
+      COALESCE(NULLIF(SUM(vgl.cgst_paise), 0), v.cgst_paise, 0) AS book_cgst_paise,
+      COALESCE(NULLIF(SUM(vgl.sgst_paise), 0), v.sgst_paise, 0) AS book_sgst_paise,
+      COALESCE(NULLIF(SUM(vgl.igst_paise + vgl.cgst_paise + vgl.sgst_paise + vgl.cess_paise), 0),
+               (COALESCE(v.igst_paise, 0) + COALESCE(v.cgst_paise, 0) + COALESCE(v.sgst_paise, 0))) AS book_tax_paise
     FROM vouchers v
     LEFT JOIN ledgers pl ON v.party_ledger_id = pl.id
     LEFT JOIN voucher_gst_lines vgl ON v.id = vgl.voucher_id
@@ -117,11 +121,15 @@ export function reconcileGstr2bWithBooks(
 
       if (candidate) {
         matchedVoucherIds.add(candidate.id);
-        const taxDiff = Math.abs(candidate.book_taxable_paise - line.taxable_value_paise);
-        const withinTolerance = taxDiff <= tolerancePaise;
+        const taxableDiff = Math.abs(candidate.book_taxable_paise - line.taxable_value_paise);
+        const igstDiff = Math.abs((candidate.book_igst_paise || 0) - (line.igst_paise || 0));
+        const cgstDiff = Math.abs((candidate.book_cgst_paise || 0) - (line.cgst_paise || 0));
+        const sgstDiff = Math.abs((candidate.book_sgst_paise || 0) - (line.sgst_paise || 0));
+        const maxDiff = Math.max(taxableDiff, igstDiff, cgstDiff, sgstDiff);
+        const withinTolerance = maxDiff <= tolerancePaise;
 
         if (withinTolerance) {
-          updateStmt.run('matched', candidate.id, taxDiff > 0 ? 1 : 0, line.id);
+          updateStmt.run('matched', candidate.id, maxDiff > 0 ? 1 : 0, line.id);
           matchedCount++;
         } else {
           updateStmt.run('mismatch', candidate.id, 0, line.id);

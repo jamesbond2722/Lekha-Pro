@@ -1,0 +1,18 @@
+{
+  "id": "cost_centre_summary",
+  "title": "Cost Centre Summary",
+  "category": "accounting",
+  "source": "cost_centre_summary",
+  "params": ["fromDate", "toDate", "categoryId"],
+  "columns": [
+    { "key": "category_name", "label": "Category", "type": "text", "align": "left", "width": 180 },
+    { "key": "name", "label": "Cost Centre", "type": "text", "align": "left", "width": 220 },
+    { "key": "kind", "label": "Type", "type": "badge", "align": "center", "width": 110 },
+    { "key": "total_amount_paise", "label": "Allocated Total", "type": "money", "align": "right", "width": 160, "total": true }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "total_amount_paise", "direction": "desc" },
+  "filters": ["fromDate", "toDate"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_ageing"
+}

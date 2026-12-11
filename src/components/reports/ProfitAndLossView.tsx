@@ -1,33 +1,86 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BarChart3, TrendingDown, TrendingUp } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { formatPaise, formatDateToDisplay } from '../../utils/formatters';
+import { useReportConfig } from '../../context/ReportConfigContext';
+import { useShortcut } from '../../shortcuts/useShortcut';
+import { formatScaledPaise } from '../../utils/formatters';
 import { exportToCsv } from '../../services/tallyXml';
-import { BarChart3, Download, ArrowLeft, TrendingUp, TrendingDown, ToggleLeft, ToggleRight } from 'lucide-react';
+import { buildPnlExportData } from '../../shared/reportExportBuilders';
+import { buildReportFilterSummary } from '../../shared/exportFilterSummary';
+import { buildLedgerVersionKey, buildVoucherVersionKey } from '../../shared/voucherVersionKey';
+import { useReportExpansion } from '../../hooks/useReportExpansion';
+import { useReportEvents, useTabState } from '../../hooks/useTabState';
+import { useTabScrollMemory } from '../../hooks/useTabScrollMemory';
+import { collectIcaiExpandableKeys } from '../../shared/icaiHierarchyFlatten';
 import { IcaiVerticalProfitAndLoss } from './IcaiVerticalProfitAndLoss';
+import { TFormatProfitAndLoss } from './TFormatProfitAndLoss';
+import { ReportHeadingBar } from './ReportHeadingBar';
+import { ReportRangeFilterBar } from './ReportRangeFilterBar';
+import { MultiFilterModal } from './MultiFilterModal';
+import { EMPTY_REPORT_CRITERIA, filterIcaiReportLines, type ReportRangeCriteria } from '../../shared/reportFilterUtils';
+import {
+  countActiveMultiFilters,
+  EMPTY_MULTI_FILTER,
+  matchesMultiFilter,
+  type MultiFilterSpec
+} from '../../shared/reportMultiFilter';
 import { getLekhaDb } from '../../services/storage';
 import { IcaiProfitAndLossResult } from '../../../electron/engine/reports/icaiReports';
 import { PnlView, EMPTY_PNL } from './reportViewModels';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { openLedger } from '../../utils/openLedger';
+import { computeDayBookVsPnlSalesTieOut } from '../../shared/salesTieOutHelper';
+import { SalesTieOutReconciliationCard } from './SalesTieOutReconciliationCard';
+import { triggerReportPrint } from '../../utils/printHelper';
 
 export const ProfitAndLossView: React.FC = () => {
   const {
     ledgers,
     vouchers,
     activeCompany,
-    setActiveView,
+    activeTab,
+    closeActiveTab,
     currentDate,
     periodFrom,
     periodTo,
-    setIsPeriodModalOpen
+    setIsPeriodModalOpen,
+    openTab
   } = useApp();
-  const [mode, setMode] = useState<'icai' | 'tformat'>('icai');
+  const { config, openF12, updateSection } = useReportConfig();
+  const { t, tr } = useTranslation();
+  const cfg = config.pnl;
+
   const [icaiData, setIcaiData] = useState<IcaiProfitAndLossResult | null>(null);
   const [pnl, setPnl] = useState<PnlView>(EMPTY_PNL);
   const [engineError, setEngineError] = useState<string | null>(null);
+  const {
+    expandedKeys: expandedLines,
+    toggleKey: toggleExpandKey,
+    collapseOneFromDetailed
+  } = useReportExpansion(activeTab?.id, 'expandedLines', cfg.isDetailed);
+  const [filterCriteria, setFilterCriteria] = useTabState<ReportRangeCriteria>(activeTab?.id, 'filterCriteria', EMPTY_REPORT_CRITERIA);
+  const [multiFilter, setMultiFilter] = useTabState<MultiFilterSpec>(activeTab?.id, 'multiFilter', EMPTY_MULTI_FILTER);
+  const [isMultiOpen, setIsMultiOpen] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useTabScrollMemory(scrollRef, activeTab?.id, Boolean(icaiData || !engineError));
 
   const fromDate = periodFrom || activeCompany?.financialYearStart || '';
   const toDate = periodTo || currentDate;
 
-  // Both formats come from the database engine, never from the screen.
+  useShortcut({
+    scope: 'report',
+    handlers: {
+      toggle_report_detailed: () => updateSection('pnl', { isDetailed: !cfg.isDetailed }),
+      report_change_view: () => updateSection('pnl', { format: cfg.format === 'icai' ? 'tformat' : 'icai' }),
+      open_report_multi_filter: () => setIsMultiOpen(true)
+    }
+  });
+  useReportEvents({
+    onToggleDetailed: () => updateSection('pnl', { isDetailed: !cfg.isDetailed }),
+    onChangeView: () => updateSection('pnl', { format: cfg.format === 'icai' ? 'tformat' : 'icai' }),
+    onOpenMultiFilter: () => setIsMultiOpen(true)
+  });
+
   useEffect(() => {
     let isMounted = true;
     const db = getLekhaDb();
@@ -61,80 +114,100 @@ export const ProfitAndLossView: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [fromDate, toDate, vouchers.length, ledgers.length]);
+  }, [fromDate, toDate, buildVoucherVersionKey(vouchers), buildLedgerVersionKey(ledgers)]);
+
+  const hasActiveSearchFilter = Boolean(
+    filterCriteria.query.trim() ||
+    filterCriteria.amountOp !== 'any' ||
+    countActiveMultiFilters(multiFilter) > 0
+  );
+
+  const toggleExpand = (lineCode: string) => {
+    if (cfg.isDetailed && icaiData) {
+      const allKeys = collectIcaiExpandableKeys(icaiData.lines, icaiData.groups).filter((k) => k !== lineCode);
+      collapseOneFromDetailed(allKeys, () => updateSection('pnl', { isDetailed: false }));
+      return;
+    }
+    toggleExpandKey(lineCode);
+  };
+
+  const handleDrillPnl = (_line: any, ledgerName?: string) => {
+    if (ledgerName === 'Opening Stock' || ledgerName === 'Less: Closing Stock') {
+      openTab('stockSummary', 'Stock Summary');
+      return;
+    }
+    if (ledgerName) {
+      openLedger('', { openTab, ledgerName, fromDate, toDate, trail: ['Profit & Loss'] });
+      return;
+    }
+    openTab('trialBalance', 'Trial Balance');
+  };
+
+  const filteredIcaiLines = useMemo(() => {
+    if (!icaiData) return [];
+    const basic = filterIcaiReportLines(icaiData.lines, filterCriteria);
+    return basic.filter((l) => {
+      if (l.isHeader || l.isTotal) return true;
+      return matchesMultiFilter(l, multiFilter, (line) => ({
+        particulars: [line.label, ...(line.ledgers || []).map((x) => x.name)].join(' '),
+        amountPaise: Math.abs(line.currentAmountPaise),
+        isZero: line.currentAmountPaise === 0
+      }));
+    });
+  }, [icaiData, filterCriteria, multiFilter]);
 
   const handleExportCsv = () => {
-    const headers = ['Category', 'Particulars', 'Amount (Rs)'];
-    const rows = (icaiData?.lines || []).map((l) => [
-      mode.toUpperCase(),
-      l.label,
-      (l.currentAmountPaise / 100).toFixed(2)
-    ]);
+    const { headers, rows } = buildPnlExportData({
+      icaiLines: filteredIcaiLines,
+      cfg,
+      pnl,
+      expandedLines
+    });
     exportToCsv(`ProfitAndLoss_${activeCompany?.name}_${fromDate}_to_${toDate}.csv`, headers, rows);
   };
+
+  const salesTieOut = useMemo(() => {
+    const pnlSales = pnl?.salesTotalPaise || 0;
+    return computeDayBookVsPnlSalesTieOut(vouchers || [], pnlSales, fromDate, toDate);
+  }, [vouchers, pnl?.salesTotalPaise, fromDate, toDate]);
 
   const netProfit = icaiData?.netProfitPaise ?? pnl.netProfitPaise;
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 bg-[#0A192F] text-slate-100">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#1E3A5F] gap-2">
-        <div className="flex items-center space-x-3">
-          <button
-            onClick={() => setActiveView('dashboard')}
-            className="p-1.5 rounded bg-[#132A44] hover:bg-[#1C3E60] text-slate-300"
-            title="Back to Dashboard (Esc)"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div>
-            <h1 className="text-xl font-bold text-white flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-[#F7B500]" />
-              <span>Profit & Loss ({mode === 'icai' ? 'ICAI Vertical' : 'T-Format Horizontal'})</span>
-            </h1>
-            <p className="text-xs text-slate-400 font-mono">
-              {activeCompany?.name} • {fromDate
-                ? `From ${formatDateToDisplay(fromDate)} to ${formatDateToDisplay(toDate)}`
-                : `For the period ending ${formatDateToDisplay(toDate)}`}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-2">
-          {/* Mode Switcher */}
-          <button
-            onClick={() => setMode((m) => (m === 'icai' ? 'tformat' : 'icai'))}
-            className="flex items-center space-x-1.5 bg-[#1B3A5B] hover:bg-[#254F7C] text-[#F7B500] border border-[#2C4F76] px-3 py-1.5 rounded text-xs font-mono font-bold"
-            title="Toggle View Mode"
-          >
-            {mode === 'icai' ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
-            <span>View: {mode === 'icai' ? 'ICAI Format' : 'T-Format'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsPeriodModalOpen(true)}
-            className="flex items-center space-x-1.5 bg-surface hover:bg-app px-2.5 py-1 rounded border border-line text-xs font-mono text-fg"
-            title="Change the reporting period (Ctrl+F2)"
-          >
-            <span className="text-fg-muted">Period:</span>
-            <span>
-              {fromDate
-                ? `${formatDateToDisplay(fromDate)} to ${formatDateToDisplay(toDate)}`
-                : `For the period ending ${formatDateToDisplay(toDate)}`}
-            </span>
-            <span className="text-xs bg-app text-fg-muted px-1 rounded">Ctrl+F2</span>
-          </button>
-
-          <button
-            onClick={handleExportCsv}
-            className="flex items-center space-x-1.5 bg-[#122A46] hover:bg-[#16385F] text-slate-200 px-3 py-1.5 rounded text-xs font-medium border border-[#2C4F76]"
-          >
-            <Download className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Export CSV</span>
-          </button>
-        </div>
-      </div>
+    <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 md:p-4 space-y-2.5 bg-app text-fg">
+      <ReportHeadingBar
+        title={`${t('navProfitAndLoss')} • ${tr(cfg.format === 'icai' ? 'ICAI Vertical' : 'Classic View')}`}
+        companyName={activeCompany?.name}
+        gstin={activeCompany?.gstin}
+        icon={<BarChart3 className="w-5 h-5 text-accent" />}
+        fromDate={fromDate}
+        toDate={toDate}
+        onBack={() => closeActiveTab()}
+        onChangePeriod={() => setIsPeriodModalOpen(true)}
+        isDetailed={cfg.isDetailed}
+        onToggleDetailed={() => updateSection('pnl', { isDetailed: !cfg.isDetailed })}
+        scale={cfg.scale}
+        activeFilterCount={countActiveMultiFilters(multiFilter)}
+        onOpenMultiFilter={() => setIsMultiOpen(true)}
+        onOpenF12={() => openF12('pnl')}
+        onExportCsv={handleExportCsv}
+        onPrint={triggerReportPrint}
+        filterSummary={buildReportFilterSummary({
+          format: cfg.format,
+          isDetailed: cfg.isDetailed,
+          scale: cfg.scale,
+          criteria: filterCriteria,
+          multiFilter
+        })}
+        extraControls={[
+          {
+            label: cfg.format === 'icai' ? 'Classic View' : 'ICAI Format',
+            active: cfg.format === 'tformat',
+            onClick: () => updateSection('pnl', { format: cfg.format === 'icai' ? 'tformat' : 'icai' }),
+            title: 'Toggle between ICAI Vertical and Classic View'
+          }
+        ]}
+      />
 
       {engineError && (
         <div role="alert" className="p-3 rounded-lg border border-danger bg-surface text-danger text-xs font-semibold">
@@ -142,115 +215,90 @@ export const ProfitAndLossView: React.FC = () => {
         </div>
       )}
 
-      {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-[#10243C] p-3 rounded-lg border border-[#23456C]">
-          <div className="text-xs text-slate-400 font-mono uppercase">Revenue from Operations</div>
-          <div className="text-xl font-bold font-mono text-white mt-1">
-            {formatPaise(pnl.salesTotalPaise)}
+        <div className="bg-surface p-3 rounded-lg border border-line">
+          <div className="text-xs text-fg-muted font-mono uppercase">{tr('Revenue from Operations')}</div>
+          <div className="text-xl font-bold font-mono text-fg mt-1">
+            {formatScaledPaise(pnl.salesTotalPaise, cfg.scale)}
           </div>
         </div>
-        <div className="bg-[#10243C] p-3 rounded-lg border border-[#23456C]">
-          <div className="text-xs text-slate-400 font-mono uppercase">Gross Profit</div>
-          <div className="text-xl font-bold font-mono text-sky-400 mt-1">
-            {formatPaise(pnl.grossProfitPaise)}
+        <div className="bg-surface p-3 rounded-lg border border-line">
+          <div className="text-xs text-fg-muted font-mono uppercase flex items-center justify-between">
+            <span>{t('repGrossProfit')}</span>
+            {pnl.salesTotalPaise > 0 && (
+              <span className="font-bold text-accent">
+                {((pnl.grossProfitPaise / pnl.salesTotalPaise) * 100).toFixed(1)}%
+              </span>
+            )}
+          </div>
+          <div className="text-xl font-bold font-mono text-accent mt-1">
+            {formatScaledPaise(pnl.grossProfitPaise, cfg.scale)}
           </div>
         </div>
-        <div className="bg-[#10243C] p-3 rounded-lg border border-[#23456C]">
-          <div className="text-xs text-slate-400 font-mono uppercase flex items-center justify-between">
-            <span>Net Profit / (Loss)</span>
-            {netProfit >= 0 ? <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> : <TrendingDown className="w-3.5 h-3.5 text-rose-400" />}
+        <div className="bg-surface p-3 rounded-lg border border-line">
+          <div className="text-xs text-fg-muted font-mono uppercase flex items-center justify-between">
+            <span>{t('repNetProfit')}</span>
+            <span className="inline-flex items-center gap-1">
+              {pnl.salesTotalPaise > 0 && (
+                <span className={`font-bold ${netProfit >= 0 ? 'text-success' : 'text-danger'}`}>
+                  {((netProfit / pnl.salesTotalPaise) * 100).toFixed(1)}%
+                </span>
+              )}
+              {netProfit >= 0 ? <TrendingUp className="w-3.5 h-3.5 text-success" /> : <TrendingDown className="w-3.5 h-3.5 text-danger" />}
+            </span>
           </div>
-          <div className={`text-xl font-bold font-mono mt-1 ${netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-            {formatPaise(netProfit)}
+          <div className={`text-xl font-bold font-mono mt-1 ${netProfit >= 0 ? 'text-success' : 'text-danger'}`}>
+            {formatScaledPaise(netProfit, cfg.scale)}
           </div>
         </div>
       </div>
 
-      {/* Presentation Views */}
-      {mode === 'icai' && icaiData ? (
-        <IcaiVerticalProfitAndLoss lines={icaiData.lines} />
-      ) : (
-        /* Horizontal Tally Classic T-Format */
-        <div className="bg-[#10243C] border border-[#23456C] rounded-lg overflow-hidden shadow-sm">
-          <div className="bg-[#183556] px-4 py-2 border-b border-[#23456C] flex items-center justify-between">
-            <span className="text-xs font-bold uppercase font-mono text-white">Trading & Profit / Loss Statement</span>
-            <span className="text-xs font-mono text-amber-300">Horizontal T-Format (₹)</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#23456C] text-xs">
-            {/* Dr: Expenses */}
-            <div className="p-4 space-y-3">
-              <div className="text-xs font-bold font-mono uppercase text-amber-300 border-b border-[#1E3A5F] pb-1 flex justify-between">
-                <span>Expenses & Debits</span>
-                <span>Amount (₹)</span>
-              </div>
-              <div className="flex justify-between py-1 text-slate-300">
-                <span>Opening Stock</span>
-                <span className="font-mono text-white">{formatPaise(pnl.openingStockPaise)}</span>
-              </div>
-              <div className="flex justify-between py-1 text-slate-300">
-                <span>Purchases</span>
-                <span className="font-mono text-white">{formatPaise(pnl.purchasesTotalPaise)}</span>
-              </div>
-              {pnl.directExpensesPaise > 0 && (
-                <div className="flex justify-between py-1 text-slate-300">
-                  <span>Direct Expenses</span>
-                  <span className="font-mono text-white">{formatPaise(pnl.directExpensesPaise)}</span>
-                </div>
-              )}
-              {pnl.grossProfitPaise > 0 && (
-                <div className="flex justify-between py-1 font-bold text-sky-300 border-t border-[#1E3A5F]">
-                  <span>Gross Profit c/d</span>
-                  <span className="font-mono">{formatPaise(pnl.grossProfitPaise)}</span>
-                </div>
-              )}
-              <div className="border-t border-[#1E3A5F] pt-2 space-y-1">
-                <div className="text-xs font-bold font-mono uppercase text-slate-400">Indirect Expenses</div>
-                <div className="flex justify-between py-1 text-slate-300 pl-3">
-                  <span>Administrative & Other Expenses</span>
-                  <span className="font-mono text-white">{formatPaise(pnl.indirectExpensesPaise)}</span>
-                </div>
-              </div>
-              {netProfit >= 0 && (
-                <div className="mt-4 pt-2 border-t-2 border-[#F7B500] flex justify-between font-mono font-bold text-sm text-emerald-300 bg-[#0E1F33] p-2 rounded">
-                  <span>Nett Profit</span>
-                  <span>{formatPaise(netProfit)}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Cr: Income */}
-            <div className="p-4 space-y-3">
-              <div className="text-xs font-bold font-mono uppercase text-sky-300 border-b border-[#1E3A5F] pb-1 flex justify-between">
-                <span>Incomes & Credits</span>
-                <span>Amount (₹)</span>
-              </div>
-              <div className="flex justify-between py-1 text-slate-300">
-                <span>Sales Accounts</span>
-                <span className="font-mono text-white">{formatPaise(pnl.salesTotalPaise)}</span>
-              </div>
-              <div className="flex justify-between py-1 text-slate-300">
-                <span>Closing Stock</span>
-                <span className="font-mono text-white">{formatPaise(pnl.closingStockPaise)}</span>
-              </div>
-              {pnl.grossProfitPaise > 0 && (
-                <div className="flex justify-between py-1 font-bold text-sky-300 border-t border-[#1E3A5F]">
-                  <span>Gross Profit b/d</span>
-                  <span className="font-mono">{formatPaise(pnl.grossProfitPaise)}</span>
-                </div>
-              )}
-              <div className="border-t border-[#1E3A5F] pt-2 space-y-1">
-                <div className="text-xs font-bold font-mono uppercase text-slate-400">Indirect Incomes</div>
-                <div className="flex justify-between py-1 text-slate-300 pl-3">
-                  <span>Other Indirect Incomes</span>
-                  <span className="font-mono text-white">{formatPaise(pnl.indirectIncomesPaise)}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      {cfg.format === 'icai' && icaiData && (
+        <ReportRangeFilterBar
+          criteria={filterCriteria}
+          onChange={setFilterCriteria}
+          placeholder={tr('Filter P&L heads or ledgers... (Ctrl+F)')}
+          zeroLabel={tr('Hide ₹0 Lines')}
+          showAmountFilter={true}
+        />
       )}
+
+      {cfg.format === 'icai' && icaiData ? (
+        <IcaiVerticalProfitAndLoss
+          lines={filteredIcaiLines}
+          groups={icaiData.groups}
+          expandedLines={expandedLines}
+          forceExpandAll={cfg.isDetailed || hasActiveSearchFilter}
+          toggleExpand={toggleExpand}
+          cfg={cfg}
+          revenueBasisPaise={pnl.salesTotalPaise}
+          onBack={() => closeActiveTab()}
+          onDrillDown={handleDrillPnl}
+        />
+      ) : (
+        <>
+          <TFormatProfitAndLoss
+            pnl={pnl}
+            netProfit={netProfit}
+            cfg={cfg}
+            onBack={() => closeActiveTab()}
+            onDrillLedger={(name) => openLedger('', { openTab, ledgerName: name, fromDate, toDate, trail: ['Profit & Loss'] })}
+            onDrillStock={() => openTab('stockSummary', 'Stock Summary')}
+          />
+          <SalesTieOutReconciliationCard tieOut={salesTieOut} />
+        </>
+      )}
+
+      <MultiFilterModal
+        isOpen={isMultiOpen}
+        spec={multiFilter}
+        onApply={setMultiFilter}
+        onClose={() => setIsMultiOpen(false)}
+        fields={[
+          { key: 'particulars', label: 'Head / Ledger Name' },
+          { key: 'amount', label: 'Amount (₹)' }
+        ]}
+      />
     </div>
   );
 };

@@ -5,9 +5,12 @@ import {
   mapLedgersToStatementLines, 
   GroupMappingInput, 
   LedgerMappingInput,
-  UnmappedAccount,
-  ResolvedLedgerMapping
+  UnmappedAccount
 } from '../statementMapping';
+import { getFormatKeys } from './statementFormatKeys';
+import { evaluateIcaiFormula, resolvePreviousRange } from './icaiComparativeHelper';
+import type { ReportGroupMeta, ReportLedgerBreakdownItem } from './types';
+export { generateIcaiProfitAndLossReport } from './icaiPnlReport';
 
 export interface IcaiReportLine {
   lineCode: string;
@@ -21,13 +24,14 @@ export interface IcaiReportLine {
   previousAmountPaise: number;
   isHeader?: boolean;
   isTotal?: boolean;
-  ledgers?: Array<{ name: string; amountPaise: number; isOppositeBalance?: boolean }>;
+  ledgers?: ReportLedgerBreakdownItem[];
 }
 
 export interface IcaiBalanceSheetResult {
   formatCode: string;
   asAtDate: string;
   lines: IcaiReportLine[];
+  groups?: ReportGroupMeta[];
   totalEquityAndLiabilitiesPaise: number;
   totalAssetsPaise: number;
   differencePaise: number;
@@ -40,28 +44,20 @@ export interface IcaiProfitAndLossResult {
   fromDate?: string;
   toDate?: string;
   lines: IcaiReportLine[];
+  groups?: ReportGroupMeta[];
   netProfitPaise: number;
   unmappedAccounts: UnmappedAccount[];
 }
 
 function evaluateFormula(formula: string, lineValues: Record<string, number>): number {
-  try {
-    const expr = formula.replace(/([A-Z0-9_.]+)/g, (match) => {
-      return String(lineValues[match] || 0);
-    });
-    // expr now contains only digits, +, -, *, /, and spaces
-    if (/^[0-9+\-*/().\s]+$/.test(expr)) {
-      return Math.round(Function(`'use strict'; return (${expr})`)() || 0);
-    }
-  } catch {}
-  return 0;
+  return evaluateIcaiFormula(formula, lineValues);
 }
 
 export function generateIcaiBalanceSheetReport(
   db: SqliteDatabase,
-  filter?: { fromDate?: string; toDate?: string }
+  filter?: { fromDate?: string; toDate?: string; _skipPrevious?: boolean }
 ): IcaiBalanceSheetResult {
-  const pnl = generateProfitAndLossReport(db, filter);
+  const pnl = generateProfitAndLossReport(db, { toDate: filter?.toDate });
   const tb = generateTrialBalanceReport(db, filter);
   const tbMap = new Map(tb.items.map((i) => [i.ledgerId, i]));
 
@@ -79,8 +75,28 @@ export function generateIcaiBalanceSheetReport(
 
   const rawGroups = db.prepare('SELECT id, name, parent_group_id, nature, fs_line_code FROM account_groups').all() as GroupMappingInput[];
   const rawLedgers = db.prepare('SELECT id, name, group_id, fs_line_override, msme_status, maturity FROM ledgers WHERE is_active = 1').all() as any[];
+  const hasInventoryStock = (pnl.openingStockPaise || 0) !== 0 || (pnl.closingStockPaise || 0) !== 0;
+  const groupById = new Map(rawGroups.map((g) => [g.id, g]));
+  const stockGroupIds = new Set(
+    rawGroups
+      .filter((g) => {
+        let cur: string | null | undefined = g.id;
+        const seen = new Set<string>();
+        while (cur && !seen.has(cur)) {
+          seen.add(cur);
+          const node = groupById.get(cur);
+          if (!node) break;
+          if (node.id === 'grp_stock_in_hand' || (node.name || '').toLowerCase() === 'stock-in-hand') return true;
+          cur = node.parent_group_id;
+        }
+        return false;
+      })
+      .map((g) => g.id)
+  );
 
-  const ledgerInputs: LedgerMappingInput[] = rawLedgers.map((l) => {
+  const ledgerInputs: LedgerMappingInput[] = rawLedgers
+    .filter((l) => !(hasInventoryStock && stockGroupIds.has(l.group_id)))
+    .map((l) => {
     const item = tbMap.get(l.id);
     let balPaise = 0;
     let balType: 'Dr' | 'Cr' = 'Dr';
@@ -101,20 +117,24 @@ export function generateIcaiBalanceSheetReport(
   const mappingRes = mapLedgersToStatementLines(ledgerInputs, rawGroups, validCodes);
 
   // Group mapped ledgers by effectiveLineCode
-  const lineLedgersMap = new Map<string, Array<{ name: string; amountPaise: number; isOppositeBalance?: boolean }>>();
+  const lineLedgersMap = new Map<string, ReportLedgerBreakdownItem[]>();
   for (const m of mappingRes.mappings) {
     if (!m.effectiveLineCode) continue;
     if (!lineLedgersMap.has(m.effectiveLineCode)) {
       lineLedgersMap.set(m.effectiveLineCode, []);
     }
     lineLedgersMap.get(m.effectiveLineCode)!.push({
+      ledgerId: m.ledgerId,
       name: m.ledgerName,
       amountPaise: m.balancePaise,
-      isOppositeBalance: m.isOppositeBalance
+      isOppositeBalance: m.isOppositeBalance,
+      groupId: m.groupId,
+      groupName: m.groupName
     });
   }
 
   const lineValues: Record<string, number> = {};
+  const keys = getFormatKeys(formatCode);
 
   // Seed leaf lines from mapping
   for (const line of fsLines) {
@@ -130,10 +150,10 @@ export function generateIcaiBalanceSheetReport(
     }
   }
 
-  // Inject Reserves & Surplus (Reserves + Undistributed Surplus/Net Profit)
-  lineValues['BS.L.OF.RES'] = (lineValues['BS.L.OF.RES'] || 0) + pnl.netProfitPaise;
-  // Inject Inventories (Closing Stock)
-  lineValues['BS.A.C.STK'] = (lineValues['BS.A.C.STK'] || 0) + pnl.closingStockPaise;
+  // Inject Reserves & Surplus / General Fund (Undistributed Surplus/Net Profit)
+  lineValues[keys.bsReservesLine] = (lineValues[keys.bsReservesLine] || 0) + pnl.netProfitPaise;
+  // Inject Inventories / Current Assets (Closing Stock)
+  lineValues[keys.bsStockLine] = (lineValues[keys.bsStockLine] || 0) + pnl.closingStockPaise;
 
   // Evaluate formula lines in multi-pass to resolve hierarchical dependencies
   for (let pass = 0; pass < 4; pass++) {
@@ -144,8 +164,21 @@ export function generateIcaiBalanceSheetReport(
     }
   }
 
+  let prevMap: Record<string, number> = {};
+  if (!filter?._skipPrevious) {
+    const prevRange = resolvePreviousRange(db, filter);
+    if (prevRange) {
+      try {
+        const prevBs = generateIcaiBalanceSheetReport(db, { ...prevRange, _skipPrevious: true });
+        prevMap = Object.fromEntries(prevBs.lines.map((l) => [l.lineCode, l.currentAmountPaise]));
+      } catch {
+        prevMap = {};
+      }
+    }
+  }
+
   const resultLines: IcaiReportLine[] = fsLines.map((l) => {
-    const isTot = l.line_code === 'BS.L.TOT' || l.line_code === 'BS.A.TOT';
+    const isTot = l.line_code === keys.bsLiabTotalLine || l.line_code === keys.bsAssetTotalLine;
     const isHdr = !l.parent_line_code && !isTot;
     return {
       lineCode: l.line_code,
@@ -156,99 +189,31 @@ export function generateIcaiBalanceSheetReport(
       noteNo: l.note_no,
       formula: l.formula,
       currentAmountPaise: lineValues[l.line_code] || 0,
-      previousAmountPaise: 0,
+      previousAmountPaise: prevMap[l.line_code] || 0,
       isHeader: isHdr,
       isTotal: isTot,
       ledgers: lineLedgersMap.get(l.line_code) || []
     };
   });
 
-  const totalEquityAndLiabilitiesPaise = lineValues['BS.L.TOT'] || 0;
-  const totalAssetsPaise = lineValues['BS.A.TOT'] || 0;
+  const totalEquityAndLiabilitiesPaise = lineValues[keys.bsLiabTotalLine] || 0;
+  const totalAssetsPaise = lineValues[keys.bsAssetTotalLine] || 0;
   const differencePaise = Math.abs(totalEquityAndLiabilitiesPaise - totalAssetsPaise);
 
   return {
     formatCode,
     asAtDate: filter?.toDate || new Date().toISOString().slice(0, 10),
     lines: resultLines,
+    groups: rawGroups.map((g) => ({
+      id: g.id,
+      name: g.name,
+      parentGroupId: g.parent_group_id ?? null,
+      fsLineCode: g.fs_line_code ?? null
+    })),
     totalEquityAndLiabilitiesPaise,
     totalAssetsPaise,
     differencePaise,
     isBalanced: differencePaise === 0,
     unmappedAccounts: mappingRes.unmappedAccounts
-  };
-}
-
-export function generateIcaiProfitAndLossReport(
-  db: SqliteDatabase,
-  filter?: { fromDate?: string; toDate?: string }
-): IcaiProfitAndLossResult {
-  const pnl = generateProfitAndLossReport(db, filter);
-  const formatRows = db.prepare('SELECT statement_format FROM entity_profile LIMIT 1').get() as { statement_format: string } | undefined;
-  const formatCode = formatRows?.statement_format || 'ICAI_NCE';
-
-  const fsLines = db.prepare(`
-    SELECT line_code, label, parent_line_code, section, sort_order, note_no, formula
-    FROM fs_lines
-    WHERE format_code = ? AND section IN ('PL_INCOME', 'PL_EXPENSE', 'PL_APPROPRIATION')
-    ORDER BY sort_order ASC
-  `).all(formatCode) as any[];
-
-  const lineValues: Record<string, number> = {};
-
-  // Standard line values from P&L calculation
-  lineValues['PL.I.REV'] = pnl.salesTotalPaise + pnl.directIncomesPaise;
-  lineValues['PL.II.OI'] = pnl.indirectIncomesPaise;
-  lineValues['PL.III.TOT'] = lineValues['PL.I.REV'] + lineValues['PL.II.OI'];
-
-  lineValues['PL.IV.COGS'] = pnl.openingStockPaise + pnl.purchasesTotalPaise + pnl.directExpensesPaise - pnl.closingStockPaise;
-  lineValues['PL.IV.EMP'] = 0;
-  lineValues['PL.IV.DEP'] = 0;
-  lineValues['PL.IV.FIN'] = 0;
-  lineValues['PL.IV.OTH'] = pnl.indirectExpensesPaise;
-  lineValues['PL.IV.TOT'] = lineValues['PL.IV.COGS'] + lineValues['PL.IV.OTH'];
-
-  lineValues['PL.V'] = lineValues['PL.III.TOT'] - lineValues['PL.IV.TOT'];
-  lineValues['PL.VI'] = 0;
-  lineValues['PL.VII'] = lineValues['PL.V'];
-  lineValues['PL.VIII'] = 0;
-  lineValues['PL.IX'] = lineValues['PL.VII'];
-  lineValues['PL.X.PREM'] = 0;
-  lineValues['PL.XI'] = lineValues['PL.IX'];
-  lineValues['PL.XII'] = 0;
-  lineValues['PL.XII.CUR'] = 0;
-  lineValues['PL.XII.DEF'] = 0;
-  lineValues['PL.XV'] = lineValues['PL.XI'] - lineValues['PL.XII'];
-
-  // Evaluate formula lines in multi-pass
-  for (let pass = 0; pass < 4; pass++) {
-    for (const line of fsLines) {
-      if (line.formula) {
-        lineValues[line.line_code] = evaluateFormula(line.formula, lineValues);
-      }
-    }
-  }
-
-  const resultLines: IcaiReportLine[] = fsLines.map((l) => ({
-    lineCode: l.line_code,
-    label: l.label,
-    parentLineCode: l.parent_line_code,
-    section: l.section,
-    sortOrder: l.sort_order,
-    noteNo: l.note_no,
-    formula: l.formula,
-    currentAmountPaise: lineValues[l.line_code] || 0,
-    previousAmountPaise: 0,
-    isHeader: !l.parent_line_code && l.line_code !== 'PL.XV',
-    isTotal: l.line_code === 'PL.III.TOT' || l.line_code === 'PL.IV.TOT' || l.line_code === 'PL.XV'
-  }));
-
-  return {
-    formatCode,
-    fromDate: filter?.fromDate,
-    toDate: filter?.toDate,
-    lines: resultLines,
-    netProfitPaise: lineValues['PL.XV'] || 0,
-    unmappedAccounts: []
   };
 }

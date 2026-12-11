@@ -7,6 +7,13 @@
 import type { SqliteDatabase } from '../../db/types';
 import type { VendorPaymentRow } from './types';
 
+export interface PaymentAdviceBillRow {
+  refType: string;
+  refName: string;
+  amountPaise: number;
+  type: 'Dr' | 'Cr';
+}
+
 export interface PaymentAdviceData {
   voucherId: string;
   voucherNumber: string;
@@ -19,6 +26,13 @@ export interface PaymentAdviceData {
   amountPaise: number;
   narration: string | null;
   upiQrString?: string;
+  companyName?: string | null;
+  companyGstin?: string | null;
+  companyAddress?: string | null;
+  bankLedgerName?: string | null;
+  instrumentType?: string | null;
+  chequeNo?: string | null;
+  bills?: PaymentAdviceBillRow[];
 }
 
 export function generateUpiQrString(options: {
@@ -56,6 +70,9 @@ export function generatePaymentAdvice(
       v.voucher_type,
       v.total_paise,
       v.narration,
+      v.instrument_type,
+      v.cheque_no,
+      v.reference_no,
       pl.name AS party_name,
       pl.bank_name,
       pl.bank_account_no,
@@ -69,17 +86,72 @@ export function generatePaymentAdvice(
     throw new Error(`Voucher with id ${voucherId} not found.`);
   }
 
+  let partyName = row.party_name || null;
+  let partyBankName = row.bank_name || null;
+  let partyAccountNo = row.bank_account_no || null;
+  let partyIfsc = row.bank_ifsc || null;
+
+  if (!partyName) {
+    const drEntry = db.prepare(`
+      SELECT l.name, l.bank_name, l.bank_account_no, l.bank_ifsc
+      FROM voucher_entries ve
+      JOIN ledgers l ON ve.ledger_id = l.id
+      WHERE ve.voucher_id = ? AND ve.type = 'Dr'
+      ORDER BY ve.entry_index ASC LIMIT 1
+    `).get(voucherId) as any;
+    if (drEntry) {
+      partyName = drEntry.name;
+      partyBankName = drEntry.bank_name || null;
+      partyAccountNo = drEntry.bank_account_no || null;
+      partyIfsc = drEntry.bank_ifsc || null;
+    }
+  }
+
+  const crEntry = db.prepare(`
+    SELECT l.name
+    FROM voucher_entries ve
+    JOIN ledgers l ON ve.ledger_id = l.id
+    WHERE ve.voucher_id = ? AND ve.type = 'Cr'
+    ORDER BY ve.entry_index ASC LIMIT 1
+  `).get(voucherId) as { name: string } | undefined;
+
+  const billRows = db.prepare(`
+    SELECT ref_type, ref_name, amount_paise, type
+    FROM bill_references
+    WHERE voucher_id = ?
+    ORDER BY rowid ASC
+  `).all(voucherId) as Array<{ ref_type: string; ref_name: string; amount_paise: number; type: 'Dr' | 'Cr' }>;
+
+  let settingsRow: { company_name?: string; gstin?: string; address?: string } | undefined;
+  try {
+    settingsRow = db.prepare("SELECT company_name, gstin, address FROM settings WHERE id = 'current'").get() as any;
+  } catch {
+    settingsRow = undefined;
+  }
+
   return {
     voucherId: row.voucher_id,
     voucherNumber: row.voucher_number,
     date: row.date,
     voucherType: row.voucher_type,
-    partyName: row.party_name || 'Cash / Party',
-    partyBankName: row.bank_name || null,
-    partyAccountNo: row.bank_account_no || null,
-    partyIfsc: row.bank_ifsc || null,
+    partyName: partyName || 'Cash / Party',
+    partyBankName,
+    partyAccountNo,
+    partyIfsc,
     amountPaise: row.total_paise,
-    narration: row.narration || null
+    narration: row.narration || null,
+    companyName: settingsRow?.company_name || null,
+    companyGstin: settingsRow?.gstin || null,
+    companyAddress: settingsRow?.address || null,
+    bankLedgerName: crEntry?.name || null,
+    instrumentType: row.instrument_type || null,
+    chequeNo: row.cheque_no || row.reference_no || null,
+    bills: billRows.map((b) => ({
+      refType: b.ref_type,
+      refName: b.ref_name,
+      amountPaise: b.amount_paise,
+      type: b.type
+    }))
   };
 }
 

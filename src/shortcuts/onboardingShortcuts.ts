@@ -30,5 +30,29 @@ export const ONBOARDING_SHORTCUTS: ShortcutDef[] = [
     key: 'o',
     allowInInputs: false,
     allowInModalOpen: false
+  },
+  {
+    id: 'welcome_import_company',
+    action: 'welcome_import_company',
+    keyCombo: 'I',
+    label: 'Import & Migrate Company',
+    description: 'Import books from Excel, CSV, Port 9000 sync, or XML backups',
+    category: 'Onboarding',
+    scope: 'welcome',
+    key: 'i',
+    allowInInputs: false,
+    allowInModalOpen: false
+  },
+  {
+    id: 'welcome_back',
+    action: 'welcome_back',
+    keyCombo: 'Esc',
+    label: 'Back',
+    description: 'Close startup import and return to Welcome Hub',
+    category: 'Onboarding',
+    scope: 'welcome',
+    key: 'Escape',
+    allowInInputs: true,
+    allowInModalOpen: false
   }
 ];

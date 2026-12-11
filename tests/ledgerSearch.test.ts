@@ -7,7 +7,7 @@ import {
   RECENT_LEDGER_LIMIT,
   searchLedgers
 } from '../src/shared/ledgerSearch';
-import { SHORTCUT_DEFINITIONS } from '../src/shortcuts/shortcutDefinitions';
+import { SHORTCUT_DEFINITIONS } from '../src/shortcuts/shortcutMap';
 
 const shah = {
   id: 'led_shah',

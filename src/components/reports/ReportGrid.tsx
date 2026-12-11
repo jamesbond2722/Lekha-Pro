@@ -1,8 +1,12 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { ReportColumnDef } from '../../types/reportTypes';
 import { formatPaise, formatDateToDisplay } from '../../utils/formatters';
 import { useVirtualWindow } from './useVirtualWindow';
 import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { getTabMemory, setTabMemory } from '../../shared/tabViewMemory';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { useKeyboardListNav } from '../../shortcuts/useKeyboardListNav';
+import { isListFocusedOverlay } from '../common/keyboardListHandlers';
 
 export interface ReportGridProps {
   columns: ReportColumnDef[];
@@ -15,6 +19,7 @@ export interface ReportGridProps {
   sortDirection?: 'asc' | 'desc';
   onSortChange?: (column: string, direction: 'asc' | 'desc') => void;
   isLoading?: boolean;
+  memoryKey?: string;
 }
 
 export const ReportGrid: React.FC<ReportGridProps> = ({
@@ -27,9 +32,12 @@ export const ReportGrid: React.FC<ReportGridProps> = ({
   sortColumn,
   sortDirection,
   onSortChange,
-  isLoading = false
+  isLoading = false,
+  memoryKey
 }) => {
-  const [focusedIndex, setFocusedIndex] = useState<number>(0);
+  const { tr, tm } = useTranslation();
+  const [focusedIndex, setFocusedIndex] = useState<number>(() => getTabMemory(memoryKey, 'focusedIndex', 0));
+  const gridRootRef = useRef<HTMLDivElement>(null);
   const rowHeight = 36;
 
   const visibleColumns = useMemo(() => columns.filter(c => !c.hidden), [columns]);
@@ -41,7 +49,8 @@ export const ReportGrid: React.FC<ReportGridProps> = ({
     endIndex,
     offsetY,
     totalHeight,
-    scrollToRow
+    scrollToRow,
+    isPrinting
   } = useVirtualWindow({
     totalCount: rows.length,
     rowHeight,
@@ -55,55 +64,30 @@ export const ReportGrid: React.FC<ReportGridProps> = ({
     }
   }, [rows.length, focusedIndex]);
 
-  // Scroll to focused row when it changes
+  // Persist and scroll to focused row when it changes
   useEffect(() => {
+    setTabMemory(memoryKey, 'focusedIndex', focusedIndex);
     if (rows.length > 0) {
       scrollToRow(focusedIndex);
     }
-  }, [focusedIndex, scrollToRow, rows.length]);
+  }, [focusedIndex, scrollToRow, rows.length, memoryKey]);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+  const handleGridKeyEvent = useCallback((e: KeyboardEvent | React.KeyboardEvent) => {
     if (rows.length === 0) return;
-
-    switch (e.key) {
-      case 'ArrowDown':
-        e.preventDefault();
-        setFocusedIndex(prev => Math.min(rows.length - 1, prev + 1));
-        break;
-      case 'ArrowUp':
-        e.preventDefault();
-        setFocusedIndex(prev => Math.max(0, prev - 1));
-        break;
-      case 'PageDown':
-        e.preventDefault();
-        setFocusedIndex(prev => Math.min(rows.length - 1, prev + 15));
-        break;
-      case 'PageUp':
-        e.preventDefault();
-        setFocusedIndex(prev => Math.max(0, prev - 15));
-        break;
-      case 'Home':
-        e.preventDefault();
-        setFocusedIndex(0);
-        break;
-      case 'End':
-        e.preventDefault();
-        setFocusedIndex(rows.length - 1);
-        break;
-      case 'Enter':
-        e.preventDefault();
-        if (rows[focusedIndex] && onDrilldown) {
-          onDrilldown(rows[focusedIndex]);
-        }
-        break;
-      case 'Escape':
-        e.preventDefault();
-        if (onBack) onBack();
-        break;
-      default:
-        break;
-    }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setFocusedIndex((p) => Math.min(rows.length - 1, p + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setFocusedIndex((p) => Math.max(0, p - 1)); }
+    else if (e.key === 'PageDown') { e.preventDefault(); setFocusedIndex((p) => Math.min(rows.length - 1, p + 15)); }
+    else if (e.key === 'PageUp') { e.preventDefault(); setFocusedIndex((p) => Math.max(0, p - 15)); }
+    else if (e.key === 'Home') { e.preventDefault(); setFocusedIndex(0); }
+    else if (e.key === 'End') { e.preventDefault(); setFocusedIndex(rows.length - 1); }
+    else if (e.key === 'Enter' && rows[focusedIndex] && onDrilldown) { e.preventDefault(); onDrilldown(rows[focusedIndex]); }
+    else if (e.key === 'Escape' && onBack) { e.preventDefault(); onBack(); }
   }, [rows, focusedIndex, onDrilldown, onBack]);
+
+  useKeyboardListNav((e) => {
+    if (!isListFocusedOverlay(gridRootRef.current)) return;
+    handleGridKeyEvent(e);
+  }, { enabled: rows.length > 0 });
 
   const handleHeaderClick = (colKey: string) => {
     if (!onSortChange) return;
@@ -127,7 +111,7 @@ export const ReportGrid: React.FC<ReportGridProps> = ({
     if (col.type === 'badge') {
       const isDr = val === 'Dr';
       return (
-        <span className={`px-1.5 py-0.5 rounded text-xs font-semibold ${isDr ? 'bg-sky-950 text-sky-400' : 'bg-emerald-950 text-emerald-400'}`}>
+        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${isDr ? 'bg-accent-soft text-accent' : 'bg-[var(--success-soft)] text-success'}`}>
           {String(val)}
         </span>
       );
@@ -137,7 +121,8 @@ export const ReportGrid: React.FC<ReportGridProps> = ({
       return isNaN(qty) ? '0' : qty.toLocaleString('en-IN', { maximumFractionDigits: 3 });
     }
 
-    const str = String(val);
+    const isMasterCol = /^(particulars|ledgerName|partyName|groupName|itemName|name|ledger_name|party_name|group_name)$/i.test(col.key);
+    const str = isMasterCol ? tm(String(val)) : col.key === 'voucherType' ? tr(String(val)) : String(val);
     if (highlightText && highlightText.trim()) {
       const q = highlightText.trim().toLowerCase();
       const idx = str.toLowerCase().indexOf(q);
@@ -145,7 +130,7 @@ export const ReportGrid: React.FC<ReportGridProps> = ({
         return (
           <>
             {str.slice(0, idx)}
-            <mark className="bg-amber-400 text-slate-950 px-0.5 rounded">{str.slice(idx, idx + q.length)}</mark>
+            <mark className="bg-accent text-accent-fg px-0.5 rounded">{str.slice(idx, idx + q.length)}</mark>
             {str.slice(idx + q.length)}
           </>
         );
@@ -158,12 +143,15 @@ export const ReportGrid: React.FC<ReportGridProps> = ({
 
   return (
     <div
+      ref={gridRootRef}
+      data-keyboard-list="true"
+      role="grid"
       tabIndex={0}
-      onKeyDown={handleKeyDown}
-      className="flex-1 flex flex-col bg-[#0A192F] text-slate-100 outline-none select-none overflow-hidden border border-[#1E3A5F] rounded"
+      onMouseDownCapture={() => gridRootRef.current?.focus({ preventScroll: true })}
+      className="flex-1 flex flex-col bg-surface text-fg outline-none select-none overflow-hidden print:overflow-visible border border-line rounded-xl shadow-sm"
     >
       {/* Sticky Table Header */}
-      <div className="flex bg-[#0F2744] border-b border-[#1E3A5F] text-xs font-semibold text-slate-300 uppercase tracking-wider sticky top-0 z-10">
+      <div className="flex bg-surface-subtle border-b border-line text-xs font-semibold text-fg-secondary sticky top-0 z-10">
         {visibleColumns.map(col => {
           const isSorted = sortColumn === col.key;
           const alignClass = col.align === 'right' ? 'text-right justify-end' : col.align === 'center' ? 'text-center justify-center' : 'text-left justify-start';
@@ -172,13 +160,13 @@ export const ReportGrid: React.FC<ReportGridProps> = ({
               key={col.key}
               style={{ width: col.width ? `${col.width}px` : 'auto', flex: col.width ? undefined : 1 }}
               onClick={() => handleHeaderClick(col.key)}
-              className={`p-2.5 flex items-center gap-1 cursor-pointer hover:bg-[#1E3A5F]/70 transition-colors ${alignClass}`}
+              className={`p-2.5 flex items-center gap-1 cursor-pointer hover:bg-app transition-colors ${alignClass}`}
             >
-              <span className="truncate">{col.label}</span>
+              <span className="truncate">{tr(col.label)}</span>
               {isSorted ? (
-                sortDirection === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-amber-400" /> : <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
+                sortDirection === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-accent" /> : <ArrowDown className="w-3.5 h-3.5 text-accent" />
               ) : (
-                <ArrowUpDown className="w-3 h-3 text-slate-500 opacity-50" />
+                <ArrowUpDown className="w-3 h-3 text-fg-muted opacity-50" />
               )}
             </div>
           );
@@ -192,23 +180,27 @@ export const ReportGrid: React.FC<ReportGridProps> = ({
         className="flex-1 overflow-y-auto relative font-mono text-sm"
       >
         {isLoading ? (
-          <div className="flex items-center justify-center h-48 text-slate-400">
-            Loading report data...
+          <div className="flex items-center justify-center h-48 text-fg-muted">
+            {tr('Loading report data...')}
           </div>
         ) : rows.length === 0 ? (
-          <div className="flex items-center justify-center h-48 text-slate-400">
-            No records found for the current period and filters.
+          <div className="flex items-center justify-center h-48 text-fg-muted">
+            {tr('No records found for this period.')}
           </div>
         ) : (
-          <div style={{ height: `${totalHeight}px`, position: 'relative' }}>
+          <div style={isPrinting ? undefined : { height: `${totalHeight}px`, position: 'relative' }}>
             <div
-              style={{
-                transform: `translateY(${offsetY}px)`,
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0
-              }}
+              style={
+                isPrinting
+                  ? undefined
+                  : {
+                      transform: `translateY(${offsetY}px)`,
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0
+                    }
+              }
             >
               {visibleRows.map((row, relativeIdx) => {
                 const actualIndex = startIndex + relativeIdx;
@@ -216,17 +208,19 @@ export const ReportGrid: React.FC<ReportGridProps> = ({
                 return (
                   <div
                     key={row.id || actualIndex}
+                    data-row-index={actualIndex}
                     onClick={() => {
                       setFocusedIndex(actualIndex);
+                      if (onDrilldown) onDrilldown(row);
                     }}
                     onDoubleClick={() => onDrilldown && onDrilldown(row)}
                     style={{ height: `${rowHeight}px` }}
-                    className={`flex items-center border-b border-[#1E3A5F]/40 cursor-pointer transition-colors ${
+                    className={`flex items-center border-b border-line/40 cursor-pointer transition-colors ${
                       isFocused
-                        ? 'bg-[#1E3A5F] text-amber-300 font-semibold'
+                        ? 'bg-surface text-accent font-semibold'
                         : actualIndex % 2 === 0
-                        ? 'bg-[#0A192F] hover:bg-[#112240]'
-                        : 'bg-[#0D203D] hover:bg-[#112240]'
+                        ? 'bg-app hover:bg-surface'
+                        : 'bg-app hover:bg-surface'
                     }`}
                   >
                     {visibleColumns.map(col => {
@@ -251,7 +245,7 @@ export const ReportGrid: React.FC<ReportGridProps> = ({
 
       {/* Sticky Totals Row */}
       {totals && Object.keys(totals).length > 0 && (
-        <div className="flex bg-[#0F2744] border-t-2 border-[#1E3A5F] text-xs font-bold text-amber-300 sticky bottom-0 z-10 font-mono">
+        <div className="flex bg-app border-t-2 border-line text-xs font-bold text-accent sticky bottom-0 z-10 font-mono">
           {visibleColumns.map(col => {
             const alignClass = col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left';
             const hasTotal = col.total && totals[col.key] !== undefined;
@@ -266,7 +260,7 @@ export const ReportGrid: React.FC<ReportGridProps> = ({
                     ? formatPaise(totals[col.key])
                     : totals[col.key].toLocaleString('en-IN')
                   : col.key === visibleColumns[0]?.key
-                  ? 'TOTAL'
+                  ? tr('Total').toUpperCase()
                   : ''}
               </div>
             );

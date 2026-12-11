@@ -1,6 +1,8 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { SaveViewModal } from './SaveViewModal';
 import { useShortcut } from '../../shortcuts/useShortcut';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { triggerCustomExportCapture } from '../../utils/customExportEngine';
 import { 
   Search, 
   Calendar, 
@@ -47,10 +49,30 @@ export const UniversalReportHeader: React.FC<UniversalReportHeaderProps> = ({
   onExportJson,
   onPrint
 }) => {
+  const { tr } = useTranslation();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showViewPrompt, setShowViewPrompt] = useState(false);
   const [viewNameInput, setViewNameInput] = useState('');
+
+  const handleChooseExport = () => {
+    if (!onExportCsv) return;
+    setShowExportMenu(false);
+    triggerCustomExportCapture({
+      reportKey: title,
+      title,
+      periodLabel: fromDate && toDate ? `${fromDate} to ${toDate}` : undefined,
+      filterSummary: searchQuery.trim() ? `Search: "${searchQuery.trim()}"` : undefined,
+      onPrint
+    }, onExportCsv);
+  };
+
+  useEffect(() => {
+    if (!onExportCsv) return;
+    const onAltE = () => handleChooseExport();
+    window.addEventListener('lekhapro_export', onAltE);
+    return () => window.removeEventListener('lekhapro_export', onAltE);
+  });
 
   // Ctrl+F focuses this report's search box (registered centrally, allowed while typing)
   useShortcut({
@@ -105,7 +127,7 @@ export const UniversalReportHeader: React.FC<UniversalReportHeaderProps> = ({
   };
 
   return (
-    <div className="bg-[#0A192F] border-b border-[#1E3A5F] px-4 py-3 space-y-2">
+    <div className="bg-app border-b border-line px-4 py-3 space-y-2">
       {/* Top row: Breadcrumb + Title + Export Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -113,19 +135,19 @@ export const UniversalReportHeader: React.FC<UniversalReportHeaderProps> = ({
             <button
               onClick={onBack}
               title="Back (Esc)"
-              className="p-1.5 rounded bg-[#112240] hover:bg-[#1E3A5F] text-slate-300 hover:text-white transition-colors"
+              className="p-1.5 rounded bg-surface hover:bg-surface text-fg-muted hover:text-fg transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
           )}
           <div>
             {breadcrumb.length > 0 && (
-              <div className="text-xs text-slate-400 font-mono mb-0.5">
+              <div className="text-xs text-fg-muted font-mono mb-0.5">
                 {breadcrumb.join(' > ')}
               </div>
             )}
-            <h1 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-              {title}
+            <h1 className="text-lg font-bold text-fg flex items-center gap-2">
+              {tr(title)}
             </h1>
           </div>
         </div>
@@ -136,7 +158,7 @@ export const UniversalReportHeader: React.FC<UniversalReportHeaderProps> = ({
           {savedViews.length > 0 && (
             <select
               onChange={e => onSelectView && onSelectView(e.target.value)}
-              className="bg-[#112240] border border-[#1E3A5F] text-xs text-slate-200 rounded px-2.5 py-1.5 focus:outline-none focus:border-amber-400"
+              className="bg-surface border border-line text-xs text-fg rounded px-2.5 py-1.5 focus:outline-none focus:border-accent"
             >
               <option value="">Views ({savedViews.length})</option>
               {savedViews.map(v => (
@@ -151,7 +173,7 @@ export const UniversalReportHeader: React.FC<UniversalReportHeaderProps> = ({
             <button
               onClick={() => setShowViewPrompt(true)}
               title="Save View"
-              className="p-1.5 bg-[#112240] hover:bg-[#1E3A5F] border border-[#1E3A5F] rounded text-slate-300 hover:text-amber-400"
+              className="p-1.5 bg-surface hover:bg-surface border border-line rounded text-fg-muted hover:text-accent"
             >
               <Bookmark className="w-4 h-4" />
             </button>
@@ -161,27 +183,32 @@ export const UniversalReportHeader: React.FC<UniversalReportHeaderProps> = ({
           <div className="relative">
             <button
               onClick={() => setShowExportMenu(!showExportMenu)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1E3A5F] hover:bg-sky-700 text-xs font-semibold rounded text-white transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-surface hover:bg-accent text-xs font-semibold rounded text-accent-fg transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export</span>
+              <span>{tr('Export')}</span>
               <ChevronDown className="w-3 h-3" />
             </button>
 
             {showExportMenu && (
-              <div className="absolute right-0 mt-1 w-36 bg-[#0F2744] border border-[#1E3A5F] rounded shadow-xl z-30 py-1 text-xs text-slate-200">
+              <div className="absolute right-0 mt-1 w-48 bg-app border border-line rounded shadow-xl z-30 py-1 text-xs text-fg">
+                {onExportCsv && (
+                  <button onClick={handleChooseExport} className="w-full text-left px-3 py-1.5 font-semibold text-accent hover:bg-surface">
+                    Choose Columns (Alt+E)
+                  </button>
+                )}
                 {onExportXlsx && (
                   <button
                     onClick={() => { setShowExportMenu(false); onExportXlsx(); }}
-                    className="w-full text-left px-3 py-1.5 hover:bg-[#1E3A5F] hover:text-amber-300"
+                    className="w-full text-left px-3 py-1.5 hover:bg-surface hover:text-accent"
                   >
-                    Excel (.xml)
+                    Excel (.xlsx)
                   </button>
                 )}
                 {onExportCsv && (
                   <button
                     onClick={() => { setShowExportMenu(false); onExportCsv(); }}
-                    className="w-full text-left px-3 py-1.5 hover:bg-[#1E3A5F] hover:text-amber-300"
+                    className="w-full text-left px-3 py-1.5 hover:bg-surface hover:text-accent"
                   >
                     CSV (UTF-8)
                   </button>
@@ -189,7 +216,7 @@ export const UniversalReportHeader: React.FC<UniversalReportHeaderProps> = ({
                 {onExportJson && (
                   <button
                     onClick={() => { setShowExportMenu(false); onExportJson(); }}
-                    className="w-full text-left px-3 py-1.5 hover:bg-[#1E3A5F] hover:text-amber-300"
+                    className="w-full text-left px-3 py-1.5 hover:bg-surface hover:text-accent"
                   >
                     JSON
                   </button>
@@ -202,7 +229,7 @@ export const UniversalReportHeader: React.FC<UniversalReportHeaderProps> = ({
             <button
               onClick={onPrint}
               title="Print (Alt+P)"
-              className="p-1.5 bg-[#112240] hover:bg-[#1E3A5F] border border-[#1E3A5F] rounded text-slate-300 hover:text-white"
+              className="p-1.5 bg-surface hover:bg-surface border border-line rounded text-fg-muted hover:text-fg"
             >
               <Printer className="w-4 h-4" />
             </button>
@@ -214,54 +241,32 @@ export const UniversalReportHeader: React.FC<UniversalReportHeaderProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         {/* Search & Operator input */}
         <div className="relative flex-1 min-w-[260px] max-w-lg">
-          <Search className="w-4 h-4 absolute left-2.5 top-2.5 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-2.5 top-2.5 text-fg-muted" />
           <input
             ref={searchInputRef}
             type="text"
             value={searchQuery}
             onChange={e => onSearchChange(e.target.value)}
             placeholder="Search or operators (e.g. amt>50000 type:sales party:sharma) [Ctrl+F]"
-            className="w-full pl-9 pr-3 py-1.5 bg-[#112240] border border-[#1E3A5F] rounded text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 font-mono"
+            className="w-full pl-9 pr-3 py-1.5 bg-surface border border-line rounded text-xs text-fg placeholder-fg-muted focus:outline-none focus:border-accent font-mono"
           />
         </div>
 
         {/* Quick Period Picks */}
         {onDateChange && (
-          <div className="flex items-center gap-1.5 text-xs text-slate-300 font-mono">
-            <span className="text-slate-400 hidden sm:inline">Period:</span>
-            <button
-              onClick={() => handlePeriodQuickPick('today')}
-              className="px-2 py-1 bg-[#112240] hover:bg-[#1E3A5F] rounded border border-[#1E3A5F]/60"
-            >
-              Today
-            </button>
-            <button
-              onClick={() => handlePeriodQuickPick('this_month')}
-              className="px-2 py-1 bg-[#112240] hover:bg-[#1E3A5F] rounded border border-[#1E3A5F]/60"
-            >
-              Month
-            </button>
-            <button
-              onClick={() => handlePeriodQuickPick('this_quarter')}
-              className="px-2 py-1 bg-[#112240] hover:bg-[#1E3A5F] rounded border border-[#1E3A5F]/60"
-            >
-              Quarter
-            </button>
-            <button
-              onClick={() => handlePeriodQuickPick('this_fy')}
-              className="px-2 py-1 bg-[#112240] hover:bg-[#1E3A5F] rounded border border-[#1E3A5F]/60"
-            >
-              This FY
-            </button>
-            <button
-              onClick={() => handlePeriodQuickPick('last_fy')}
-              className="px-2 py-1 bg-[#112240] hover:bg-[#1E3A5F] rounded border border-[#1E3A5F]/60"
-            >
-              Last FY
-            </button>
+          <div className="flex items-center gap-1.5 text-xs text-fg-muted font-mono">
+            <span className="text-fg-muted hidden sm:inline">{tr('Period:')}</span>
+            {(['today', 'this_month', 'this_quarter', 'this_fy', 'last_fy'] as const).map((pick) => {
+              const label = pick === 'today' ? 'Today' : pick === 'this_month' ? 'Month' : pick === 'this_quarter' ? 'Quarter' : pick === 'this_fy' ? 'This FY' : 'Last FY';
+              return (
+                <button key={pick} onClick={() => handlePeriodQuickPick(pick)} className="px-2 py-1 bg-surface hover:bg-surface rounded border border-line/60">
+                  {tr(label)}
+                </button>
+              );
+            })}
 
             {fromDate && toDate && (
-              <span className="text-amber-400/90 ml-2 hidden md:inline">
+              <span className="text-accent/90 ml-2 hidden md:inline">
                 {fromDate} to {toDate}
               </span>
             )}

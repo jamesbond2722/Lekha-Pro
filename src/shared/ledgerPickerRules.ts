@@ -72,10 +72,10 @@ const JOURNAL_GROUPS = [
 
 export const PICKER_RULES: PickerRule[] = [
   // Money moving between two of your own accounts.
-  { voucherType: 'Contra', field: 'line', allow: MONEY },
+  { voucherType: 'Contra', field: 'line', allow: MONEY, hide: PARTIES },
 
   // Payment: money out of a bank or cash account...
-  { voucherType: 'Payment', field: 'account', allow: MONEY },
+  { voucherType: 'Payment', field: 'account', allow: MONEY, hide: PARTIES },
   // ...to a party, an expense, a tax, a loan or an asset. Never Sales or Purchase.
   {
     voucherType: 'Payment',
@@ -86,7 +86,7 @@ export const PICKER_RULES: PickerRule[] = [
   { voucherType: 'Payment', field: 'line', allow: [...MONEY, ...PARTIES, ...EXPENSES, ...DUTIES, ...ASSETS, ...LIABILITIES], hide: [...SALES, ...PURCHASE] },
 
   // Receipt: money into a bank or cash account...
-  { voucherType: 'Receipt', field: 'account', allow: MONEY },
+  { voucherType: 'Receipt', field: 'account', allow: MONEY, hide: PARTIES },
   // ...from a party, an income, a loan or an asset. Never Sales or Purchase.
   {
     voucherType: 'Receipt',
@@ -111,7 +111,11 @@ export const PICKER_RULES: PickerRule[] = [
   { voucherType: 'Purchase', field: 'line', allow: [...MONEY, 'Sundry Creditors', ...PURCHASE, ...DUTIES, ...EXPENSES, ...INCOMES], hide: SALES },
 
   // Returns.
+  { voucherType: 'Credit Note', field: 'party', allow: ['Sundry Debtors', ...MONEY] },
+  { voucherType: 'Credit Note', field: 'sales', allow: SALES },
   { voucherType: 'Credit Note', field: 'line', allow: [...MONEY, 'Sundry Debtors', ...SALES, ...DUTIES], hide: PURCHASE },
+  { voucherType: 'Debit Note', field: 'party', allow: ['Sundry Creditors', ...MONEY] },
+  { voucherType: 'Debit Note', field: 'purchase', allow: PURCHASE },
   { voucherType: 'Debit Note', field: 'line', allow: [...MONEY, 'Sundry Creditors', ...PURCHASE, ...DUTIES], hide: SALES },
 
   // A journal is an adjustment: everything except cash, bank and the reserved head.
@@ -129,6 +133,28 @@ export function normalizeGroupName(name: string): string {
 }
 
 const RESERVED_HEAD = /profit\s*(&|and)\s*loss/i;
+
+const GRP_ID_FALLBACK: Record<string, string> = {
+  grp_bank_accounts: 'Bank Accounts',
+  grp_cash_in_hand: 'Cash-in-Hand',
+  grp_bank_od_ac: 'Bank OD A/c',
+  grp_sundry_debtors: 'Sundry Debtors',
+  grp_sundry_creditors: 'Sundry Creditors',
+  grp_sales_accounts: 'Sales Accounts',
+  grp_purchase_accounts: 'Purchase Accounts',
+  grp_duties_taxes: 'Duties & Taxes',
+  grp_direct_expenses: 'Direct Expenses',
+  grp_indirect_expenses: 'Indirect Expenses',
+  grp_direct_incomes: 'Direct Incomes',
+  grp_indirect_incomes: 'Indirect Incomes',
+  grp_fixed_assets: 'Fixed Assets',
+  grp_loans_liability: 'Loans (Liability)',
+  grp_unsecured_loans: 'Unsecured Loans',
+  grp_secured_loans: 'Secured Loans',
+  grp_capital_account: 'Capital Account',
+  grp_current_assets: 'Current Assets',
+  grp_current_liabilities: 'Current Liabilities'
+};
 
 /** The group's own name, or the nearest parent's name, for display and matching. */
 export function groupChainNames(
@@ -148,10 +174,16 @@ export function groupChainNames(
     guard += 1;
   }
 
-  // A real group name may already be on the ledger; a raw id must never be used.
+  // A real group name may already be on the ledger; map known grp_* IDs cleanly.
   const fallback = ledger.groupName || '';
-  if (names.length === 0 && fallback && !fallback.startsWith('grp_')) {
-    names.push(fallback);
+  if (names.length === 0) {
+    if (fallback && !fallback.startsWith('grp_')) {
+      names.push(fallback);
+    } else if (fallback && GRP_ID_FALLBACK[fallback]) {
+      names.push(GRP_ID_FALLBACK[fallback]);
+    } else if (ledger.groupId && GRP_ID_FALLBACK[ledger.groupId]) {
+      names.push(GRP_ID_FALLBACK[ledger.groupId]);
+    }
   }
 
   return names;
@@ -160,6 +192,12 @@ export function groupChainNames(
 /** Group name for display. Returns '' rather than leaking an internal id. */
 export function groupNameFor(ledger: PickerLedgerLike, groups: PickerGroupLike[] = []): string {
   return groupChainNames(ledger, groups)[0] || '';
+}
+
+export function pickerFieldFor(voucherType: string, side: 'Dr' | 'Cr'): PickerField {
+  if (voucherType === 'Payment') return side === 'Cr' ? 'account' : 'particulars';
+  if (voucherType === 'Receipt') return side === 'Dr' ? 'account' : 'particulars';
+  return 'line';
 }
 
 function findRule(voucherType: string, field: PickerField): PickerRule | undefined {
@@ -176,6 +214,10 @@ export interface PickerQuery<T extends PickerLedgerLike = PickerLedgerLike> {
   groups?: PickerGroupLike[];
   /** Contra: hide the account already chosen on the other side. */
   otherSideLedgerId?: string;
+  /** Optional group name(s) filter (e.g. 'Duties & Taxes') when used outside voucher rules. */
+  groupFilter?: string | string[];
+  /** Sort remaining ledgers case-insensitively by name (default: true). */
+  sortAlphabetically?: boolean;
   /** The "Show all ledgers" escape hatch. Using it is logged by the screen. */
   showAll?: boolean;
 }
@@ -185,12 +227,18 @@ export interface PickerQuery<T extends PickerLedgerLike = PickerLedgerLike> {
  * unresolvable group are shown rather than blocked, so a data problem never
  * stops the accountant from recording a real entry.
  */
+export function sortLedgersCaseInsensitive<T extends Pick<PickerLedgerLike, 'name'>>(ledgers: T[]): T[] {
+  return [...ledgers].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+}
+
 export function getPickerLedgers<T extends PickerLedgerLike = PickerLedgerLike>({
   voucherType,
   field = 'line',
   ledgers,
   groups = [],
   otherSideLedgerId,
+  groupFilter,
+  sortAlphabetically = true,
   showAll = false
 }: PickerQuery<T>): T[] {
   const usable = ledgers.filter((ledger) => {
@@ -201,18 +249,39 @@ export function getPickerLedgers<T extends PickerLedgerLike = PickerLedgerLike>(
     return true;
   });
 
-  if (showAll) return usable;
+  const finalize = (list: T[]): T[] => (sortAlphabetically ? sortLedgersCaseInsensitive(list) : list);
+
+  if (showAll) return finalize(usable);
+
+  if (groupFilter && (Array.isArray(groupFilter) ? groupFilter.length > 0 : groupFilter.trim().length > 0)) {
+    const rawList = Array.isArray(groupFilter) ? groupFilter : [groupFilter];
+    const allowedSet = new Set(rawList.map(normalizeGroupName).filter(Boolean));
+    const filtered = usable.filter((ledger) => {
+      const chain = groupChainNames(ledger, groups).map(normalizeGroupName);
+      if (chain.length === 0) return true;
+      return chain.some((name) => allowedSet.has(name));
+    });
+    return finalize(filtered);
+  }
 
   const rule = findRule(voucherType, field);
-  if (!rule) return usable;
+  if (!rule) return finalize(usable);
 
   const allow = new Set(rule.allow.map(normalizeGroupName));
   const hide = new Set((rule.hide || []).map(normalizeGroupName));
 
-  return usable.filter((ledger) => {
+  const isStrictField =
+    voucherType === 'Contra' ||
+    field === 'account' ||
+    field === 'sales' ||
+    field === 'purchase' ||
+    field === 'tax';
+
+  const matched = usable.filter((ledger) => {
     const chain = groupChainNames(ledger, groups).map(normalizeGroupName);
-    if (chain.length === 0) return true;
+    if (chain.length === 0) return !isStrictField;
     if (chain.some((name) => hide.has(name))) return false;
     return chain.some((name) => allow.has(name));
   });
+  return finalize(matched);
 }

@@ -88,7 +88,8 @@ describe('Reports Engine (SQL-based reports on SQLite)', () => {
       );
     }
 
-    // 5. Seed Ledgers
+    // 5. Seed Ledgers (including Stock-in-Hand opening offsetting Capital so Opening Stock is balanced in TB & BS)
+    const stockOpenTotalPaise = DEFAULT_STOCK_ITEMS.reduce((sum, s) => sum + (s.openingValuePaise || 0), 0);
     const ledgerStmt = db.prepare(`
       INSERT INTO ledgers (
         id, name, group_id, opening_balance_paise, opening_balance_type,
@@ -96,11 +97,12 @@ describe('Reports Engine (SQL-based reports on SQLite)', () => {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const l of DEFAULT_LEDGERS) {
+      const opPaise = l.id === 'led_capital_rajiv' ? l.openingBalancePaise + stockOpenTotalPaise : l.openingBalancePaise;
       ledgerStmt.run(
         l.id,
         l.name,
         l.groupId,
-        l.openingBalancePaise,
+        opPaise,
         l.openingBalanceType,
         l.isBankOrCash ? 1 : 0,
         l.isTaxLedger ? 1 : 0,
@@ -109,6 +111,9 @@ describe('Reports Engine (SQL-based reports on SQLite)', () => {
         l.state ?? null,
         l.stateCode ?? null
       );
+    }
+    if (stockOpenTotalPaise > 0) {
+      ledgerStmt.run('led_stock_opening', 'Stock-in-Hand (Opening)', 'grp_stock_in_hand', stockOpenTotalPaise, 'Dr', 0, 0, 0, null, null, null);
     }
 
     // 6. Post all default vouchers through the posting engine

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.1",
+  "name": "Post-Dated Vouchers Watch",
+  "version": "1.0.0",
+  "author": "LekhaPro Library",
+  "description": "Alerts on optional / post-dated vouchers waiting to be regularized.",
+  "whatItDoes": "Lists active optional vouchers so upcoming cheques or entries are not missed.",
+  "dataItReads": "Vouchers marked optional",
+  "capability": "reminder_rule",
+  "payload": {
+    "capability": "reminder_rule",
+    "title": "Optional / Post-Dated Vouchers Pending",
+    "schedule": "on_open",
+    "severity": "warning",
+    "sql": "SELECT voucher_type, voucher_number, date, total_paise FROM vouchers WHERE is_optional = 1 AND is_cancelled = 0 ORDER BY date ASC LIMIT 50"
+  }
+}

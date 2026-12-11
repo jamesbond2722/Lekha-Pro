@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Partner } from '../../types/partner';
 import { formatPaise, rupeesToPaise } from '../../utils/formatters';
 import { getLekhaDb } from '../../services/storage';
+import { ModalShell } from '../common/ModalShell';
+import { NumericTextInput } from '../common/inputs';
 
 interface PartnerModalProps {
   partner: Partner | null;
@@ -99,24 +101,49 @@ export const PartnerModal: React.FC<PartnerModalProps> = ({
   };
 
   return (
-    <div data-modal-root="true" className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-      <div className="bg-[#0B1E3B] border-2 border-[#1E3A8A] rounded-lg shadow-2xl w-full max-w-lg overflow-hidden flex flex-col font-sans">
-        {/* Header */}
-        <div className="bg-[#1E3A8A] px-4 py-2.5 flex items-center justify-between text-white font-bold text-sm tracking-wide">
+    <ModalShell
+      isOpen={isOpen}
+      onDismiss={onClose}
+      onConfirm={handleSave}
+      ariaLabel={partner ? 'ALTER PARTNER' : 'CREATE PARTNER'}
+      maxWidthClass="max-w-lg"
+      panelClassName="bg-app border-2 border-line rounded-lg font-sans"
+      header={
+        <div className="bg-surface px-4 py-2.5 flex items-center justify-between text-fg font-bold text-sm tracking-wide">
           <span>{partner ? 'ALTER PARTNER' : 'CREATE PARTNER'}</span>
-          <span className="text-xs text-blue-200">Esc to Cancel</span>
+          <span className="text-xs text-accent">Esc to Cancel</span>
         </div>
-
-        {/* Form Body */}
-        <div className="p-5 space-y-4 text-xs text-slate-200">
+      }
+      footer={
+        <div className="bg-app px-4 py-3 flex items-center justify-end space-x-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 text-xs text-fg-muted hover:text-fg hover:bg-surface rounded font-semibold transition"
+          >
+            Cancel [Esc]
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="px-5 py-1.5 text-xs bg-accent hover:bg-accent text-accent-fg font-bold rounded shadow transition disabled:opacity-50"
+          >
+            {saving ? 'Saving...' : 'Save Partner [Ctrl+Enter]'}
+          </button>
+        </div>
+      }
+    >
+      {/* Form Body */}
+      <div className="p-5 space-y-4 text-xs text-fg">
           {error && (
-            <div className="p-2 bg-red-950/80 border border-red-500 text-red-200 rounded">
+            <div className="p-2 bg-app border border-danger text-danger rounded">
               {error}
             </div>
           )}
 
           <div>
-            <label className="block text-slate-400 font-bold mb-1 uppercase tracking-wider">
+            <label className="block text-fg-muted font-bold mb-1 uppercase tracking-wider">
               Partner Name *
             </label>
             <input
@@ -125,13 +152,13 @@ export const PartnerModal: React.FC<PartnerModalProps> = ({
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Rajesh Kumar"
               autoFocus
-              className="w-full bg-[#071326] border border-slate-600 focus:border-amber-400 focus:outline-none px-3 py-1.5 rounded text-white font-semibold"
+              className="w-full bg-app border border-line focus:border-accent focus:outline-none px-3 py-1.5 rounded text-fg font-semibold"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-slate-400 font-bold mb-1 uppercase tracking-wider">
+              <label className="block text-fg-muted font-bold mb-1 uppercase tracking-wider">
                 PAN Number
               </label>
               <input
@@ -140,62 +167,54 @@ export const PartnerModal: React.FC<PartnerModalProps> = ({
                 onChange={(e) => setPan(e.target.value.toUpperCase())}
                 maxLength={10}
                 placeholder="ABCDE1234F"
-                className="w-full bg-[#071326] border border-slate-600 focus:border-amber-400 focus:outline-none px-3 py-1.5 rounded text-white uppercase font-mono"
+                className="w-full bg-app border border-line focus:border-accent focus:outline-none px-3 py-1.5 rounded text-fg uppercase font-mono"
               />
             </div>
             <div>
-              <label className="block text-slate-400 font-bold mb-1 uppercase tracking-wider">
+              <label className="block text-fg-muted font-bold mb-1 uppercase tracking-wider">
                 Profit Share (%)
               </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="100"
+              <NumericTextInput
+                maxDecimals={2}
                 value={profitSharePercent}
                 onChange={(e) => setProfitSharePercent(e.target.value)}
-                className="w-full bg-[#071326] border border-slate-600 focus:border-amber-400 focus:outline-none px-3 py-1.5 rounded text-white font-mono"
+                className="w-full bg-app border border-line focus:border-accent focus:outline-none px-3 py-1.5 rounded text-fg font-mono"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-slate-400 font-bold mb-1 uppercase tracking-wider">
+              <label className="block text-fg-muted font-bold mb-1 uppercase tracking-wider">
                 Interest Rate (% p.a.)
               </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="100"
+              <NumericTextInput
+                maxDecimals={2}
                 value={interestRatePercent}
                 onChange={(e) => setInterestRatePercent(e.target.value)}
-                className="w-full bg-[#071326] border border-slate-600 focus:border-amber-400 focus:outline-none px-3 py-1.5 rounded text-white font-mono"
+                className="w-full bg-app border border-line focus:border-accent focus:outline-none px-3 py-1.5 rounded text-fg font-mono"
               />
               {parseFloat(interestRatePercent) > 12 && (
-                <span className="text-xs text-amber-400 block mt-0.5">
+                <span className="text-xs text-accent block mt-0.5">
                   Notice: Exceeds Sec 40(b) 12% limit for tax deduction.
                 </span>
               )}
             </div>
             <div>
-              <label className="block text-slate-400 font-bold mb-1 uppercase tracking-wider">
+              <label className="block text-fg-muted font-bold mb-1 uppercase tracking-wider">
                 Agreed Capital (₹)
               </label>
-              <input
-                type="number"
-                step="1"
-                min="0"
+              <NumericTextInput
+                maxDecimals={2}
                 value={agreedCapitalRupees}
                 onChange={(e) => setAgreedCapitalRupees(e.target.value)}
-                className="w-full bg-[#071326] border border-slate-600 focus:border-amber-400 focus:outline-none px-3 py-1.5 rounded text-white font-mono"
+                className="w-full bg-app border border-line focus:border-accent focus:outline-none px-3 py-1.5 rounded text-fg font-mono"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-slate-400 font-bold mb-1 uppercase tracking-wider">
+            <label className="block text-fg-muted font-bold mb-1 uppercase tracking-wider">
               Remuneration Terms (Per Partnership Deed)
             </label>
             <input
@@ -203,34 +222,14 @@ export const PartnerModal: React.FC<PartnerModalProps> = ({
               value={remunerationTerms}
               onChange={(e) => setRemunerationTerms(e.target.value)}
               placeholder="e.g. ₹60,000 per annum"
-              className="w-full bg-[#071326] border border-slate-600 focus:border-amber-400 focus:outline-none px-3 py-1.5 rounded text-white"
+              className="w-full bg-app border border-line focus:border-accent focus:outline-none px-3 py-1.5 rounded text-fg"
             />
           </div>
 
-          <div className="p-2.5 bg-blue-950/40 border border-blue-800/60 rounded text-xs text-blue-200">
-            ℹ Saving this partner automatically maintains their <strong className="text-amber-300">Capital A/c</strong>, <strong className="text-amber-300">Current A/c</strong>, and <strong className="text-amber-300">Drawings A/c</strong> in the Chart of Accounts.
+          <div className="p-2.5 bg-app border border-accent rounded text-xs text-accent">
+            ℹ Saving this partner automatically maintains their <strong className="text-accent">Capital A/c</strong>, <strong className="text-accent">Current A/c</strong>, and <strong className="text-accent">Drawings A/c</strong> in the Chart of Accounts.
           </div>
         </div>
-
-        {/* Footer */}
-        <div className="bg-[#071326] px-4 py-3 flex items-center justify-end space-x-2 border-t border-slate-700">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 text-xs text-slate-300 hover:text-white hover:bg-slate-800 rounded font-semibold transition"
-          >
-            Cancel [Esc]
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="px-5 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded shadow transition disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : 'Save Partner [Ctrl+Enter]'}
-          </button>
-        </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

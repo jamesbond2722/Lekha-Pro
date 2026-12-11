@@ -1,52 +1,95 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { VoucherFormReturn } from './useVoucherForm';
-import { formatPaise, paiseToRupees, rupeesToPaise, parseQty } from '../../utils/formatters';
-import { Plus, Trash2 } from 'lucide-react';
 import { useGridNavigation } from '../../shortcuts/useGridNavigation';
-import { SearchableSelect } from '../common/SearchableSelect';
+import { VoucherPartyCard } from './VoucherPartyCard';
+import { VoucherStockRow } from './VoucherStockRow';
+import { VoucherStockGridHeader } from './VoucherStockGridHeader';
+import { useApp } from '../../context/AppContext';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { inventoryAdvancedService } from '../../services/inventoryAdvancedService';
+import type { BatchStock } from '../../../electron/engine/inventory/types';
+import { PosBarcodeBar, usePosHardwareKeyCapture } from './PosBarcodeBar';
 
 interface VoucherStockGridProps {
   form: VoucherFormReturn;
+  onOpenBillModal?: (entryIdx: number) => void;
+  onOpenCostCentreModal?: (entryIdx: number) => void;
 }
 
-export const VoucherStockGrid: React.FC<VoucherStockGridProps> = ({ form }) => {
+/**
+ * Phase 4A Stock Line-Item Grid (DC1 / RC-10):
+ * Per-item Trade Discount columns (Disc % and Disc ₹) are ALWAYS visible
+ * (no hidden toggle) and reduce taxable value prior to GST computation.
+ */
+export const VoucherStockGrid: React.FC<VoucherStockGridProps> = ({
+  form,
+  onOpenBillModal,
+  onOpenCostCentreModal,
+}) => {
+  const { tr, tm } = useTranslation();
+  const { pluginSettings } = useApp();
   const {
     activeType,
-    ledgers,
-    stockItems,
+    voucherDate,
+    godowns = [],
+    stockItems = [],
     openMasterModal,
-    partyLedgerId,
-    setPartyLedgerId,
     isInterState,
+    isTaxInclusive,
     stockEntries,
     handleAddStockItem,
     handleUpdateStockEntry,
     handleRemoveStockEntry,
-    handleSave
+    handleSave,
   } = form;
 
-  const party = ledgers.find((l) => l.id === partyLedgerId);
+  const [availableBatches, setAvailableBatches] = useState<BatchStock[]>([]);
+  const pendingFocusRowRef = useRef<number | null>(null);
+  const handleScannerGridKey = usePosHardwareKeyCapture(form, () => {});
+  const isOutwardVoucher = [
+    'Sales', 'Delivery Note', 'Purchase Return', 'Debit Note', 'Rejections Out', 'Material Out',
+  ].includes(activeType);
 
-  const handleAddBlankRow = () => {
-    if (stockItems.length > 0) handleAddStockItem(stockItems[0].id);
+  const hasExistingExtraValues = (stockEntries || []).some(
+    (se) => Boolean(se.batchNo) || (se.freeQtyMilli || 0) > 0 || (se.serialNos?.length || 0) > 0,
+  );
+  const [showExtraColumns, setShowExtraColumns] = useState(hasExistingExtraValues);
+  const [showTaxBreakupColumns, setShowTaxBreakupColumns] = useState(
+    Boolean(pluginSettings?.showGstBreakup),
+  );
+
+  useEffect(() => {
+    if (!showExtraColumns || !isOutwardVoucher) return;
+    inventoryAdvancedService
+      .getBatchStockReport({ asOfDate: voucherDate })
+      .then((rows) => setAvailableBatches(rows || []))
+      .catch((err) =>
+        console.warn('[VoucherStockGrid] Batch stock report warning:', err instanceof Error ? err.message : String(err)),
+      );
+  }, [showExtraColumns, isOutwardVoucher, voucherDate]);
+
+  const handleAddBlankRowAndFocus = () => {
+    pendingFocusRowRef.current = stockEntries.length;
+    handleAddStockItem('');
   };
 
   const handleInlineStockCreate = (rowIndex: number) => {
-    openMasterModal('stockItem', (newId) => {
+    openMasterModal('stockItem', (newId, newName) => {
       if (stockEntries[rowIndex]) {
         const item = stockItems.find((s) => s.id === newId);
-        if (item) {
-          handleUpdateStockEntry(rowIndex, {
-            itemId: item.id,
-            itemName: item.name,
-            hsnCode: item.hsnCode,
-            unitSymbol: item.unitSymbol,
-            ratePaise: item.standardSellingPricePaise || 0,
-            gstRatePercent: item.gstRatePercent
-          });
-        }
+        const stdRate = item?.standardSellingPricePaise || 0;
+        handleUpdateStockEntry(rowIndex, {
+          itemId: newId,
+          itemName: item?.name || newName,
+          hsnCode: item?.hsnCode || '9999',
+          unitSymbol: item?.unitSymbol || 'Nos',
+          ratePaise: stdRate,
+          inclusiveRatePaise: isTaxInclusive ? stdRate : 0,
+          isTaxInclusive,
+          gstRatePercent: item?.gstRatePercent || 0,
+        });
       } else {
-        handleAddStockItem(newId);
+        handleAddStockItem(newId, newName);
       }
       focusCell(rowIndex, 1);
     });
@@ -55,209 +98,161 @@ export const VoucherStockGrid: React.FC<VoucherStockGridProps> = ({ form }) => {
   const { focusCell, handleCellKeyDown } = useGridNavigation({
     gridId: 'voucher_stock_grid',
     rowCount: stockEntries.length,
-    colCount: 3, // 0: Item, 1: Qty, 2: Rate
-    onAddRow: handleAddBlankRow,
+    colCount: 5,
+    onAddRow: handleAddBlankRowAndFocus,
     onDeleteRow: (row) => handleRemoveStockEntry(row),
     onSave: () => handleSave(),
-    onInlineCreate: (row) => handleInlineStockCreate(row)
+    onExitTop: () =>
+      (
+        document.getElementById('voucher-sales-ledger-select') ||
+        document.getElementById('voucher-party-select') ||
+        document.getElementById('voucher-ref-input')
+      )?.focus(),
+    onInlineCreate: (row) => handleInlineStockCreate(row),
+    shouldCompleteOnLastCell: () => false,
+    onCompleteGrid: () => {
+      const narrationEl = document.getElementById('voucher-narration-input') as HTMLInputElement | null;
+      narrationEl?.scrollIntoView?.({ block: 'nearest' });
+      narrationEl?.focus();
+      narrationEl?.select();
+    },
   });
 
-  const partyOptions = ledgers.map((l) => ({
-    id: l.id,
-    label: l.name,
-    subLabel: l.groupName || l.groupId,
-    badge: l.state || undefined
-  }));
+  useEffect(() => {
+    if (pendingFocusRowRef.current === null) return;
+    const targetRow = pendingFocusRowRef.current;
+    if (targetRow < stockEntries.length) {
+      pendingFocusRowRef.current = null;
+      requestAnimationFrame(() => focusCell(targetRow, 0));
+    }
+  }, [stockEntries.length, focusCell]);
 
-  const stockOptions = stockItems.map((item) => ({
-    id: item.id,
-    label: item.name,
-    subLabel: `HSN: ${item.hsnCode}`,
-    badge: `Stock: ${item.currentQty} ${item.unitSymbol}`
-  }));
+  const totalTradeDiscountPaise = (stockEntries || []).reduce((s, se) => s + (se.discountPaise || 0), 0);
+  const stockOptions = stockItems.map((item) => {
+    const loc = tm(item.name, item.localName);
+    return {
+      id: item.id,
+      label: loc,
+      subLabel: `HSN: ${item.hsnCode}`,
+      badge: `Stock: ${item.currentQty} ${tm(item.unitSymbol)}`,
+      searchText: `${item.name} ${loc} ${item.hsnCode} ${item.alias || ''}`,
+    };
+  });
 
   return (
-    <div className="space-y-4">
-      {/* Party Selector Card */}
-      <div className="bg-[#12273F] p-3 rounded-lg border border-[#23456C] flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex-1">
-          <div className="flex items-center justify-between mb-1">
-            <label className="text-xs font-bold uppercase text-amber-300 font-mono">
-              {activeType === 'Sales' ? 'Buyer / Customer Party (Debit)' : 'Supplier / Vendor Party (Credit)'}
-            </label>
-            <button
-              type="button"
-              onClick={() => openMasterModal('ledger', (newId) => setPartyLedgerId(newId))}
-              className="text-xs text-[#F7B500] hover:underline flex items-center space-x-1"
-            >
-              <Plus className="w-3 h-3" />
-              <span>Alt+C New Party</span>
-            </button>
-          </div>
-          <SearchableSelect
-            value={partyLedgerId}
-            options={partyOptions}
-            placeholder="-- Select / Search Party Ledger --"
-            onChange={(id) => setPartyLedgerId(id)}
-            onAltC={() => openMasterModal('ledger', (newId) => setPartyLedgerId(newId))}
-          />
-        </div>
+    <div className="space-y-3">
+      <VoucherPartyCard
+        form={form}
+        onOpenBillModal={onOpenBillModal}
+        onOpenCostCentreModal={onOpenCostCentreModal}
+      />
 
-        {partyLedgerId && (
-          <div className="text-xs bg-[#0A1828] p-2 rounded border border-[#203F64] shrink-0 font-mono">
-            <div className="text-slate-400">GSTIN: <span className="text-slate-200">{party?.gstin || 'Unregistered'}</span></div>
-            <div className="text-slate-400">State: <span className="text-amber-400">{party?.state || 'Maharashtra'}</span></div>
-          </div>
-        )}
-      </div>
+      <div
+        onKeyDown={!form.isDisplayMode ? handleScannerGridKey : undefined}
+        className="bg-surface rounded-lg border border-line overflow-hidden"
+      >
+        <VoucherStockGridHeader
+          itemCount={stockEntries.length}
+          totalTradeDiscountPaise={totalTradeDiscountPaise}
+          showExtraColumns={showExtraColumns}
+          onToggleExtraColumns={() => setShowExtraColumns((v) => !v)}
+          showTaxBreakupColumns={showTaxBreakupColumns}
+          onToggleTaxBreakup={() => setShowTaxBreakupColumns((v) => !v)}
+          isDisplayMode={Boolean(form.isDisplayMode)}
+          onAddBlankRow={handleAddBlankRowAndFocus}
+        />
 
-      {/* Items Table */}
-      <div className="bg-[#12273F] rounded-lg border border-[#23456C] overflow-hidden">
-        <div className="bg-[#183556] px-3 py-2 border-b border-[#23456C] flex items-center justify-between">
-          <span className="text-xs font-bold uppercase font-mono text-white">
-            Stock Items • Enter: Next • Esc: Back • Alt+D: Del • Ctrl+A: Save
-          </span>
-          <button
-            type="button"
-            onClick={() => handleInlineStockCreate(stockEntries.length)}
-            className="text-xs bg-[#1C3E60] hover:bg-[#254F7C] text-slate-200 px-2 py-1 rounded border border-[#2C4F76] font-mono"
-          >
-            + Alt+C New Item
-          </button>
-        </div>
+        {!form.isDisplayMode && <PosBarcodeBar form={form} />}
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-[#23456C] bg-[#0F2236] text-xs font-mono text-slate-400 uppercase">
-                <th className="py-2 px-3">Item Description</th>
-                <th className="py-2 px-2">HSN</th>
-                <th className="py-2 px-2 text-right">Qty</th>
-                <th className="py-2 px-2 text-center">Unit</th>
-                <th className="py-2 px-2 text-right">Rate (₹)</th>
-                <th className="py-2 px-2 text-right">Amount (₹)</th>
-                <th className="py-2 px-2 text-center">GST %</th>
-                {isInterState ? <th className="py-2 px-2 text-right">IGST (₹)</th> : (
+            <thead className="bg-surface-subtle border-b border-line text-fg-secondary font-semibold">
+              <tr>
+                <th className="py-1.5 px-2.5 min-w-[200px]">{tr('Item Description')}</th>
+                {showExtraColumns && (
                   <>
-                    <th className="py-2 px-2 text-right">CGST (₹)</th>
-                    <th className="py-2 px-2 text-right">SGST (₹)</th>
+                    <th className="py-1.5 px-2 w-24">{tr('Godown')}</th>
+                    <th className="py-1.5 px-2 w-24">{tr('Batch / Exp')}</th>
                   </>
                 )}
-                <th className="py-2 px-2 text-right">Total (₹)</th>
-                <th className="py-2 px-2 text-center">Del</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#1A334F]">
-              {stockEntries.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="py-6 text-center text-slate-400">
-                    No items added yet. Click &quot;+ Add Item&quot; or press Enter to begin.
-                  </td>
-                </tr>
-              ) : (
-                stockEntries.map((se, idx) => (
-                  <tr key={se.id} className="hover:bg-[#142A43]">
-                    <td className="py-2 px-3 min-w-[180px]">
-                      <SearchableSelect
-                        gridId="voucher_stock_grid"
-                        gridRow={idx}
-                        gridCol={0}
-                        value={se.itemId}
-                        options={stockOptions}
-                        placeholder="Search stock item..."
-                        onChange={(id) => {
-                          const item = stockItems.find((s) => s.id === id);
-                          if (item) {
-                            handleUpdateStockEntry(idx, {
-                              itemId: item.id,
-                              itemName: item.name,
-                              hsnCode: item.hsnCode,
-                              unitSymbol: item.unitSymbol,
-                              ratePaise: item.standardSellingPricePaise || 0,
-                              gstRatePercent: item.gstRatePercent
-                            });
-                          }
-                        }}
-                        onEnter={() => focusCell(idx, 1)}
-                        onEsc={() => focusCell(Math.max(0, idx - 1), 2)}
-                        onAltC={() => handleInlineStockCreate(idx)}
-                      />
-                    </td>
-                    <td className="py-2 px-2 font-mono text-slate-400">{se.hsnCode}</td>
-                    <td className="py-2 px-2 text-right">
-                      <input
-                        type="number"
-                        step="any"
-                        min="0"
-                        data-grid-id="voucher_stock_grid"
-                        data-grid-row={idx}
-                        data-grid-col={1}
-                        value={se.qty}
-                        onKeyDown={(e) => handleCellKeyDown(e, idx, 1)}
-                        onChange={(e) => {
-                          try {
-                            const qMilli = parseQty(e.target.value);
-                            handleUpdateStockEntry(idx, { qty: qMilli / 1000, qtyMilli: qMilli });
-                          } catch { /* ignore */ }
-                        }}
-                        className="w-16 bg-[#0A1828] border border-[#2C4F76] rounded px-1.5 py-0.5 text-right font-mono text-white focus:outline-none focus:ring-1 focus:ring-amber-400"
-                      />
-                    </td>
-                    <td className="py-2 px-2 text-center font-mono text-slate-400">{se.unitSymbol}</td>
-                    <td className="py-2 px-2 text-right">
-                      <input
-                        type="number"
-                        step="0.01"
-                        data-grid-id="voucher_stock_grid"
-                        data-grid-row={idx}
-                        data-grid-col={2}
-                        value={paiseToRupees(se.ratePaise)}
-                        onKeyDown={(e) => handleCellKeyDown(e, idx, 2)}
-                        onChange={(e) => handleUpdateStockEntry(idx, { ratePaise: rupeesToPaise(e.target.value) })}
-                        className="w-24 bg-[#0A1828] border border-[#2C4F76] rounded px-1.5 py-0.5 text-right font-mono text-white focus:outline-none focus:ring-1 focus:ring-amber-400"
-                      />
-                    </td>
-                    <td className="py-2 px-2 text-right font-mono text-slate-200">{formatPaise(se.amountPaise, false)}</td>
-                    <td className="py-2 px-2 text-center font-mono text-amber-300">{se.gstRatePercent}%</td>
+                {showTaxBreakupColumns && <th className="py-1.5 px-2 w-24">{tr('HSN')}</th>}
+                <th className="py-1.5 px-2 text-right w-20">{tr('Qty')}</th>
+                <th className="py-1.5 px-2 text-center w-16">{tr('Unit')}</th>
+                <th className="py-1.5 px-2 text-right w-28">{tr('Rate (₹)')}</th>
+                <th className="py-1.5 px-2 text-right w-16">{tr('Disc %')}</th>
+                <th className="py-1.5 px-2 text-right w-24">{tr('Disc ₹')}</th>
+                {showTaxBreakupColumns ? (
+                  <>
+                    <th className="py-1.5 px-2 text-right w-24">{tr('Taxable')}</th>
+                    <th className="py-1.5 px-2 text-center w-20">{tr('GST %')}</th>
                     {isInterState ? (
-                      <td className="py-2 px-2 text-right font-mono text-purple-300">{formatPaise(se.igstPaise, false)}</td>
+                      <th className="py-1.5 px-2 text-right w-24">{tr('IGST')}</th>
                     ) : (
                       <>
-                        <td className="py-2 px-2 text-right font-mono text-emerald-300">{formatPaise(se.cgstPaise, false)}</td>
-                        <td className="py-2 px-2 text-right font-mono text-emerald-300">{formatPaise(se.sgstPaise, false)}</td>
+                        <th className="py-1.5 px-2 text-right w-20">{tr('CGST')}</th>
+                        <th className="py-1.5 px-2 text-right w-20">{tr('SGST')}</th>
                       </>
                     )}
-                    <td className="py-2 px-2 text-right font-mono font-bold text-white">{formatPaise(se.totalPaise, false)}</td>
-                    <td className="py-2 px-2 text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveStockEntry(idx)}
-                        className="text-red-400 hover:text-red-300 p-1 rounded"
-                        title="Delete line (Alt+D)"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
+                    <th className="py-1.5 px-2.5 text-right w-28">{tr('Net Total')}</th>
+                  </>
+                ) : (
+                  <>
+                    <th className="py-1.5 px-2 text-center w-20">{tr('GST %')}</th>
+                    <th className="py-1.5 px-2.5 text-right w-28">{tr('Amount')}</th>
+                  </>
+                )}
+                {!form.isDisplayMode && <th className="py-1.5 px-2 w-9" />}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {stockEntries.map((entry, idx) => (
+                <VoucherStockRow
+                  key={entry.id || idx}
+                  idx={idx}
+                  rowCount={stockEntries.length}
+                  se={entry}
+                  stockItems={stockItems}
+                  stockOptions={stockOptions}
+                  godowns={godowns}
+                  availableBatches={availableBatches}
+                  isInterState={isInterState}
+                  isInvoiceInclusive={isTaxInclusive}
+                  isOutwardVoucher={isOutwardVoucher}
+                  showDiscountColumns={true}
+                  showExtraColumns={showExtraColumns}
+                  showTaxBreakupColumns={showTaxBreakupColumns}
+                  isDisplayMode={Boolean(form.isDisplayMode)}
+                  onUpdate={handleUpdateStockEntry}
+                  onRemove={handleRemoveStockEntry}
+                  onAddNextRow={handleAddBlankRowAndFocus}
+                  onInlineStockCreate={handleInlineStockCreate}
+                  focusCell={focusCell}
+                  handleCellKeyDown={handleCellKeyDown}
+                />
+              ))}
             </tbody>
           </table>
         </div>
-
-        <div className="p-2 bg-[#0F2236] border-t border-[#23456C] flex justify-between items-center">
-          <button
-            type="button"
-            onClick={handleAddBlankRow}
-            className="text-xs text-[#F7B500] hover:underline flex items-center space-x-1"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ Add Line (or press Enter on last line)</span>
-          </button>
-          <span className="text-xs text-slate-400 font-mono">
-            Save: <kbd className="text-amber-400 font-bold">Ctrl+A</kbd> • Delete Line: <kbd className="text-amber-400 font-bold">Alt+D</kbd>
-          </span>
-        </div>
+        {!form.isDisplayMode && (
+          <div className="bg-surface-subtle px-3 py-1.5 border-t border-line flex flex-wrap items-center justify-between gap-2 text-2xs text-fg-muted">
+            <span>
+              Tip: Press <strong className="text-fg">+</strong> on any item row to add the next item · Press <strong className="text-fg">Tab</strong> on Disc ₹ or <strong className="text-fg">Enter</strong> on an empty row to finish items.
+            </span>
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={() => {
+                const el = document.getElementById('voucher-narration-input') as HTMLInputElement | null;
+                el?.scrollIntoView?.({ block: 'nearest' });
+                el?.focus();
+                el?.select();
+              }}
+              className="px-2.5 py-0.5 rounded border border-accent/40 bg-accent-soft text-accent font-semibold hover:opacity-90"
+            >
+              {tr('Done Adding Items → Narration')}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

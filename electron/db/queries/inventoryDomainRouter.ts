@@ -21,6 +21,7 @@ import {
 import {
   createOrUpdateBom,
   getBomById,
+  listBoms,
   executeManufacturingJournal
 } from '../../engine/inventory/bomManufacturingEngine';
 import {
@@ -44,11 +45,20 @@ import {
   getSlowMovingAndDeadStock
 } from '../../engine/inventory/reorderAndAnalyticsEngine';
 import {
+  computeItemValuationByMethod,
   computeItemValuationFifo,
   computeItemValuationWeightedAvg,
+  compareItemValuations,
   recalculateCogsAndValuation,
   getTotalClosingStockValue
 } from '../../engine/inventory/valuationEngine';
+import {
+  getStockAgeingReport,
+  getItemProfitabilityReport,
+  getGodownStockSummaryReport,
+  getItemMovementRegister,
+  getNegativeAndExpiryExceptions
+} from '../../engine/inventory/inventoryReportsEngine';
 
 export function executeInventoryDomainQuery(
   db: SqliteDatabase,
@@ -85,6 +95,8 @@ export function executeInventoryDomainQuery(
       return createOrUpdateBom(db, params);
     case 'inventory:getBom':
       return getBomById(db, params?.bomId);
+    case 'inventory:listBoms':
+      return listBoms(db);
     case 'inventory:executeManufacturing':
       return executeManufacturingJournal(db, params);
 
@@ -121,6 +133,10 @@ export function executeInventoryDomainQuery(
       return getSlowMovingAndDeadStock(db, params?.daysThreshold);
 
     // Valuation & COGS
+    case 'inventory:computeValuation':
+      return computeItemValuationByMethod(db, params?.itemId, params?.asOfDate, params?.method);
+    case 'inventory:compareValuations':
+      return compareItemValuations(db, params?.itemId, params?.asOfDate);
     case 'inventory:computeValuationFifo':
       return computeItemValuationFifo(db, params?.itemId, params?.asOfDate);
     case 'inventory:computeValuationWeightedAvg':
@@ -129,6 +145,18 @@ export function executeInventoryDomainQuery(
       return recalculateCogsAndValuation(db, params?.itemId, params?.fromDate);
     case 'inventory:getTotalClosingStock':
       return getTotalClosingStockValue(db, params?.asOfDate);
+
+    // Inventory Reports (Ageing, Profitability, Godowns, Register, Exceptions)
+    case 'inventory:getStockAgeing':
+      return getStockAgeingReport(db, params?.asOfDate);
+    case 'inventory:getItemProfitability':
+      return getItemProfitabilityReport(db, params);
+    case 'inventory:getGodownSummary':
+      return getGodownStockSummaryReport(db, params?.asOfDate);
+    case 'inventory:getItemMovementRegister':
+      return getItemMovementRegister(db, params);
+    case 'inventory:getExceptions':
+      return getNegativeAndExpiryExceptions(db, params?.asOfDate);
 
     default:
       return null;

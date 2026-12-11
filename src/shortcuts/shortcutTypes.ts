@@ -1,4 +1,4 @@
-export type ShortcutScope = 'global' | 'list' | 'voucher' | 'report' | 'welcome' | 'dialog';
+export type ShortcutScope = 'global' | 'gateway' | 'list' | 'voucher' | 'report' | 'welcome' | 'dialog';
 export type ShortcutCategory =
   | 'Tabs'
   | 'FunctionRibbon'
@@ -21,6 +21,7 @@ export interface ShortcutDef {
   ctrlKey?: boolean;
   altKey?: boolean;
   shiftKey?: boolean;
+  metaKey?: boolean;
   /** Allowed while the user is typing in a text field (Ctrl/Alt commands only, in practice). */
   allowInInputs?: boolean;
   /** Allowed while a dialog is open (Esc, function keys and Ctrl/Alt commands). */

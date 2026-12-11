@@ -6,6 +6,11 @@
 import * as crypto from 'crypto';
 import type { SqliteDatabase } from '../../db/types';
 import { withAudit } from '../audit/withAudit';
+import {
+  executeChequeBounceTransaction,
+  type ChequeBounceInput,
+  type ChequeBounceResult
+} from './chequeBounceHelper';
 import type {
   ChequeBook,
   ChequeRegisterItem,
@@ -152,23 +157,9 @@ export function updateChequeStatus(
 
 export function handleChequeBounce(
   db: SqliteDatabase,
-  input: {
-    chequeRegisterId: string;
-    bounceReason: string;
-    bounceChargesPaise?: number;
-    bankChargesLedgerId?: string;
-    context?: any;
-  }
-): ChequeRegisterItem {
-  const cheque = db.prepare('SELECT * FROM cheque_register WHERE id = ?').get(input.chequeRegisterId) as ChequeRegisterItem | undefined;
-  if (!cheque) throw new Error(`Cheque with id ${input.chequeRegisterId} not found.`);
-
-  return updateChequeStatus(db, {
-    chequeRegisterId: input.chequeRegisterId,
-    status: 'bounced',
-    bounceReason: input.bounceReason,
-    context: input.context
-  });
+  input: ChequeBounceInput
+): ChequeBounceResult {
+  return executeChequeBounceTransaction(db, input, updateChequeStatus);
 }
 
 export function getChequeRegister(
@@ -243,6 +234,13 @@ export function saveChequePrintConfig(
     loadAfter: (res) => res,
     context: input.context
   });
+}
+
+export function getChequeBooks(db: SqliteDatabase, ledgerId?: string): ChequeBook[] {
+  if (ledgerId) {
+    return db.prepare('SELECT * FROM cheque_books WHERE ledger_id = ? ORDER BY created_at DESC').all(ledgerId) as ChequeBook[];
+  }
+  return db.prepare('SELECT * FROM cheque_books ORDER BY created_at DESC').all() as ChequeBook[];
 }
 
 export function getChequePrintConfig(db: SqliteDatabase, bankLedgerId: string): ChequePrintConfig | null {

@@ -2,51 +2,16 @@ import { AppView } from '../../context/AppContext';
 import { VoucherType, Ledger, StockItem } from '../../types';
 import { 
   FileSpreadsheet, BarChart3, Scale, Package, FileCheck, BookOpen, 
-  SlidersHorizontal, Database, FileText, History, Calendar, Lock 
+  SlidersHorizontal, Database, FileText, History, Calendar, Lock, AlertTriangle 
 } from 'lucide-react';
-import { buildVoucherOptions, buildEntityOptions, buildHubOptions } from './goToEntityOptions';
-import { isViewEnabled } from '../../config/releaseScope';
-
-/** Which screen each Go-To entry opens. Entries whose screen is outside the
- * current release are removed, so Alt+G can never reach a mock screen. */
-const OPTION_VIEW: Record<string, AppView> = {
-  rep_daybook: 'daybook',
-  rep_trial_balance: 'trialBalance',
-  rep_pnl: 'pnl',
-  rep_balance_sheet: 'balanceSheet',
-  rep_stock_summary: 'stockSummary',
-  rep_gst_summary: 'gstSummary',
-  rep_edit_log: 'editLog',
-  rep_cash_book: 'universalReport',
-  rep_bank_book: 'universalReport',
-  rep_receivables: 'universalReport',
-  rep_payables: 'universalReport',
-  rep_partners_capital: 'capitalNote',
-  util_xml: 'xmlMigration',
-  util_plugins: 'plugins',
-  util_yearend: 'yearEndClosing',
-  util_syscheck: 'systemCheck',
-  hub_banking: 'banking',
-  hub_gst: 'gstHub',
-  hub_tax: 'taxCenter',
-  hub_compliance: 'compliance',
-  hub_inventory: 'inventoryHub',
-  hub_institution: 'institution',
-  hub_backup: 'backupRestore'
-};
-
-function filterByReleaseScope(options: SearchOption[]): SearchOption[] {
-  return options.filter((opt) => {
-    const view = OPTION_VIEW[opt.id];
-    return !view || isViewEnabled(view);
-  });
-}
+import { buildVoucherOptions, buildEntityOptions, buildHubOptions, filterByReleaseScope } from './goToEntityOptions';
 
 export interface SearchOption {
   id: string;
   category: 'Report' | 'Voucher' | 'Utility' | 'Ledger' | 'Stock Item';
   title: string;
   subtitle: string;
+  searchText?: string;
   shortcut?: string;
   icon: any;
   action: () => void;
@@ -56,21 +21,31 @@ interface GoToBuilderParams {
   setActiveView: (view: AppView) => void;
   openTab?: (view: AppView, customTitle?: string, metadata?: any) => void;
   openVoucherModal: (type: VoucherType) => void;
+  openMasterModal?: (type: 'ledger' | 'stockItem' | 'group' | 'stockGroup') => void;
   openLockDateModal?: () => void;
   closeModal: () => void;
   ledgers: Ledger[];
   stockItems: StockItem[];
+  entityType?: string;
 }
 
 export function buildGoToOptions({
   setActiveView,
   openTab,
   openVoucherModal,
+  openMasterModal,
   openLockDateModal,
   closeModal,
   ledgers,
-  stockItems
+  stockItems,
+  entityType
 }: GoToBuilderParams) {
+  const openView = (view: AppView, title?: string, metadata?: any) => {
+    if (openTab && title) openTab(view, title, metadata);
+    else setActiveView(view);
+    closeModal();
+  };
+
   const reportAndUtilityOptions: SearchOption[] = [
     // Reports
     {
@@ -80,11 +55,16 @@ export function buildGoToOptions({
       subtitle: 'Chronological list of all vouchers passed today or in period',
       shortcut: 'D',
       icon: BookOpen,
-      action: () => {
-        if (openTab) openTab('daybook', 'Day Book');
-        else setActiveView('daybook');
-        closeModal();
-      }
+      action: () => openView('daybook', 'Day Book')
+    },
+    {
+      id: 'rep_ledger_vouchers',
+      category: 'Report',
+      title: 'Ledger Vouchers / Monthly Summary',
+      subtitle: 'Full ledger entries, running balance & monthly summary (F12 configurable)',
+      shortcut: 'L',
+      icon: BookOpen,
+      action: () => openView('ledgerStatement', 'Ledger Vouchers')
     },
     {
       id: 'rep_trial_balance',
@@ -93,11 +73,7 @@ export function buildGoToOptions({
       subtitle: 'Summary of ledger debit and credit balances with Dr == Cr check',
       shortcut: 'T',
       icon: Scale,
-      action: () => {
-        if (openTab) openTab('trialBalance', 'Trial Balance');
-        else setActiveView('trialBalance');
-        closeModal();
-      }
+      action: () => openView('trialBalance', 'Trial Balance')
     },
     {
       id: 'rep_pnl',
@@ -106,11 +82,7 @@ export function buildGoToOptions({
       subtitle: 'Income statement, gross profit, indirect expenses and net profit',
       shortcut: 'P',
       icon: BarChart3,
-      action: () => {
-        if (openTab) openTab('pnl', 'Profit & Loss');
-        else setActiveView('pnl');
-        closeModal();
-      }
+      action: () => openView('pnl', 'Profit & Loss')
     },
     {
       id: 'rep_balance_sheet',
@@ -119,11 +91,16 @@ export function buildGoToOptions({
       subtitle: 'Schedule III / ICAI & T-format Statement of Assets and Liabilities',
       shortcut: 'B',
       icon: Scale,
-      action: () => {
-        if (openTab) openTab('balanceSheet', 'Balance Sheet');
-        else setActiveView('balanceSheet');
-        closeModal();
-      }
+      action: () => openView('balanceSheet', 'Balance Sheet')
+    },
+    {
+      id: 'rep_ratio_cashflow',
+      category: 'Report',
+      title: 'Ratio Analysis & Cash Flow',
+      subtitle: 'Current/Quick ratios, GP/NP margins, Working Capital & monthly cash flow',
+      shortcut: 'Q',
+      icon: BarChart3,
+      action: () => openView('ratioAndCashFlow', 'Ratio & Cash Flow')
     },
     {
       id: 'rep_stock_summary',
@@ -132,24 +109,33 @@ export function buildGoToOptions({
       subtitle: 'Inventory valuation, stock group quantities, rates and values',
       shortcut: 'S',
       icon: Package,
-      action: () => {
-        if (openTab) openTab('stockSummary', 'Stock Summary');
-        else setActiveView('stockSummary');
-        closeModal();
-      }
+      action: () => openView('stockSummary', 'Stock Summary')
+    },
+    {
+      id: 'rep_stock_ageing_margin',
+      category: 'Report',
+      title: 'Stock Ageing, Item Profitability & Godowns',
+      subtitle: '0-30-60-90+ ageing, Sales vs COGS margin, godown valuation & registers',
+      icon: Package,
+      action: () => openView('inventoryHub', 'Inventory Management Hub', { initialTab: 'reports' })
     },
     {
       id: 'rep_gst_summary',
       category: 'Report',
-      title: 'GST Summary and Returns',
-      subtitle: 'GSTR-1, GSTR-3B tax summary, outward supplies and ITC',
+      title: 'GST Returns and Audit',
+      subtitle: 'GSTR-1, GSTR-3B, GSTR-2B reconciliation and GST health checks',
       shortcut: 'G',
       icon: FileCheck,
-      action: () => {
-        if (openTab) openTab('gstSummary', 'GST Summary');
-        else setActiveView('gstSummary');
-        closeModal();
-      }
+      action: () => openView('gstHub', 'GST Returns')
+    },
+    {
+      id: 'rep_exception_reports',
+      category: 'Report',
+      title: 'Exception Reports',
+      subtitle: 'Negative Stock, Negative Ledgers, Overdue Bills & Missing HSN',
+      shortcut: 'X',
+      icon: AlertTriangle,
+      action: () => openView('exceptionReports', 'Exception Reports')
     },
     {
       id: 'rep_edit_log',
@@ -157,7 +143,7 @@ export function buildGoToOptions({
       title: 'Audit Trail & Edit Log',
       subtitle: 'Companies Act 3(1) version history & hash chain verification',
       icon: History,
-      action: () => { setActiveView('editLog'); closeModal(); }
+      action: () => openView('editLog')
     },
     {
       id: 'rep_cash_book',
@@ -165,11 +151,7 @@ export function buildGoToOptions({
       title: 'Cash Book',
       subtitle: 'Cash receipts, payments and running balance',
       icon: BookOpen,
-      action: () => {
-        if (openTab) openTab('universalReport', 'Cash Book', { reportId: 'cash_book' });
-        else setActiveView('universalReport');
-        closeModal();
-      }
+      action: () => openView('universalReport', 'Cash Book', { reportId: 'cash_book' })
     },
     {
       id: 'rep_bank_book',
@@ -177,11 +159,7 @@ export function buildGoToOptions({
       title: 'Bank Book',
       subtitle: 'Bank ledger deposits, withdrawals and clearing balance',
       icon: BookOpen,
-      action: () => {
-        if (openTab) openTab('universalReport', 'Bank Book', { reportId: 'bank_book' });
-        else setActiveView('universalReport');
-        closeModal();
-      }
+      action: () => openView('universalReport', 'Bank Book', { reportId: 'bank_book' })
     },
     {
       id: 'rep_receivables',
@@ -189,11 +167,7 @@ export function buildGoToOptions({
       title: 'Bills Receivable & Ageing Analysis',
       subtitle: 'Overdue customer invoices bucketed 30-60-90+ days',
       icon: FileSpreadsheet,
-      action: () => {
-        if (openTab) openTab('universalReport', 'Receivables Ageing', { reportId: 'receivables_ageing' });
-        else setActiveView('universalReport');
-        closeModal();
-      }
+      action: () => openView('universalReport', 'Receivables Ageing', { reportId: 'receivables_ageing' })
     },
     {
       id: 'rep_payables',
@@ -201,11 +175,23 @@ export function buildGoToOptions({
       title: 'Bills Payable & Ageing Analysis',
       subtitle: 'Supplier balances due for payment by due date',
       icon: FileSpreadsheet,
-      action: () => {
-        if (openTab) openTab('universalReport', 'Payables Ageing', { reportId: 'payables_ageing' });
-        else setActiveView('universalReport');
-        closeModal();
-      }
+      action: () => openView('universalReport', 'Payables Ageing', { reportId: 'payables_ageing' })
+    },
+    {
+      id: 'rep_bills_outstanding',
+      category: 'Report',
+      title: 'Bills Outstanding (Bill-by-Bill)',
+      subtitle: 'Open New Ref & Advance bills minus Agst Ref settlements',
+      icon: FileSpreadsheet,
+      action: () => openView('billsOutstanding', 'Bills Outstanding')
+    },
+    {
+      id: 'rep_cost_centres',
+      category: 'Report',
+      title: 'Cost Centre Summary',
+      subtitle: 'Expenses & revenues broken down by branch, project or department',
+      icon: BarChart3,
+      action: () => openView('universalReport', 'Cost Centre Summary', { reportId: 'cost_centre_summary' })
     },
     {
       id: 'rep_partners_capital',
@@ -213,22 +199,31 @@ export function buildGoToOptions({
       title: "Partners' Capital Accounts Note",
       subtitle: 'Partnership profit sharing, interest, remuneration and drawings schedule',
       icon: FileText,
-      action: () => {
-        if (openTab) openTab('capitalNote', "Partners' Capital Note");
-        else setActiveView('capitalNote');
-        closeModal();
-      }
+      action: () => openView('capitalNote', "Partners' Capital Note")
     },
 
     // Utilities
     {
       id: 'util_xml',
       category: 'Utility',
-      title: 'Tally XML Migration & CSV',
-      subtitle: 'Export/Import TallyPrime ENVELOPE XML files',
+      title: 'Legacy XML Migration & CSV',
+      subtitle: 'Export/Import previous accounting software XML files',
       shortcut: 'U',
       icon: Database,
       action: () => { setActiveView('xmlMigration'); closeModal(); }
+    },
+    {
+      id: 'util_configure',
+      category: 'Utility',
+      title: 'F12 Configure',
+      subtitle: 'Voucher entry mode, auto-narration, Dr/Cr labels & printing preferences',
+      shortcut: 'F12',
+      icon: SlidersHorizontal,
+      action: () => {
+        if (openTab) openTab('configure', 'Configure');
+        else setActiveView('configure');
+        closeModal();
+      }
     },
     {
       id: 'util_plugins',
@@ -272,14 +267,26 @@ export function buildGoToOptions({
         else setActiveView('systemCheck');
         closeModal();
       }
-    }
+    },
+    ...(openMasterModal
+      ? ([
+          { id: 'create_ledger', category: 'Utility', title: 'Create Ledger', subtitle: 'Create a new Customer, Supplier, Bank, Tax or Expense ledger', shortcut: 'Alt+C', icon: FileText, action: () => { closeModal(); openMasterModal('ledger'); } },
+          { id: 'create_stock_item', category: 'Utility', title: 'Create Stock Item', subtitle: 'Create a new inventory item with HSN, Unit & Valuation method', icon: Package, action: () => { closeModal(); openMasterModal('stockItem'); } },
+          { id: 'create_group', category: 'Utility', title: 'Create Account Group', subtitle: 'Create a new account group or sub-group under Chart of Accounts', icon: FileSpreadsheet, action: () => { closeModal(); openMasterModal('group'); } },
+          { id: 'create_stock_group', category: 'Utility', title: 'Create Stock Group', subtitle: 'Create a new stock category/group for Inventory classification', icon: Package, action: () => { closeModal(); openMasterModal('stockGroup'); } }
+        ] as SearchOption[])
+      : [])
   ];
 
   const voucherOptions = buildVoucherOptions(openVoucherModal, closeModal);
   const hubOptions = buildHubOptions(openTab, setActiveView, closeModal);
-  const entityOptions = buildEntityOptions(ledgers, stockItems, setActiveView, closeModal);
+  const entityOptions = buildEntityOptions(ledgers, stockItems, setActiveView, closeModal, openTab);
 
-  const released = filterByReleaseScope([...reportAndUtilityOptions, ...hubOptions]);
+  const allowPartnersNote = entityType === 'PARTNERSHIP' || entityType === 'LLP';
+  const filteredReports = reportAndUtilityOptions.filter(
+    (opt) => opt.id !== 'rep_partners_capital' || allowPartnersNote
+  );
+  const released = filterByReleaseScope([...filteredReports, ...hubOptions]);
   const voucherOptionsReleased = filterByReleaseScope(voucherOptions);
   const entityOptionsReleased = filterByReleaseScope(entityOptions);
 

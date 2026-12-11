@@ -130,7 +130,10 @@ export function applyOppositeBalanceRule(
   }
 
   // 3. Bank Accounts: normal is Dr. If Cr -> Short-term borrowings (bank overdraft)
-  if (baseLineCode === 'BS.A.C.CASH' && groupName.includes('Bank') && !groupName.includes('OD')) {
+  if (
+    baseLineCode === 'BS.A.C.CASH' &&
+    (group?.id === 'grp_bank_accounts' || (groupName.includes('Bank') && !groupName.includes('OD')))
+  ) {
     if (balanceType === 'Cr') {
       return { effectiveLineCode: 'BS.L.C.BOR', isOppositeBalance: true };
     }

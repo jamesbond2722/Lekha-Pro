@@ -8,18 +8,22 @@ export type ToolsActionId =
   | 'backup_restore'
   | 'tally_xml'
   | 'companies'
+  | 'close_company'
   | 'working_date'
   | 'period'
   | 'lock_books'
   | 'close_year'
   | 'change_history'
   | 'company_features'
+  | 'configure'
   | 'installation_check'
   | 'manage_users'
   | 'lock_screen'
+  | 'appearance_settings'
   | 'guided_mode'
   | 'classic_mode'
-  | 'shortcuts_help';
+  | 'shortcuts_help'
+  | 'glossary_help';
 
 export type ToolsActions = Partial<Record<ToolsActionId, () => void>>;
 
@@ -50,7 +54,7 @@ const GROUPS: GroupSpec[] = [
     label: 'Backup and data',
     items: [
       { id: 'backup_restore', label: 'Backup and restore', hint: 'Ctrl+B' },
-      { id: 'tally_xml', label: 'Import or export Tally XML' }
+      { id: 'tally_xml', label: 'Import or export Legacy XML' }
     ]
   },
   {
@@ -58,6 +62,7 @@ const GROUPS: GroupSpec[] = [
     label: 'Company',
     items: [
       { id: 'companies', label: 'Company details and switch', hint: 'F3' },
+      { id: 'close_company', label: 'Close company' },
       { id: 'working_date', label: 'Working date', hint: 'F2' },
       { id: 'period', label: 'Reporting period', hint: 'Ctrl+F2' },
       { id: 'lock_books', label: 'Lock books up to a date' },
@@ -79,6 +84,7 @@ const GROUPS: GroupSpec[] = [
     items: [
       { id: 'change_history', label: 'Change history' },
       { id: 'company_features', label: 'Company features', hint: 'F11' },
+      { id: 'configure', label: 'Configure', hint: 'F12' },
       { id: 'installation_check', label: 'Installation check' }
     ]
   },
@@ -86,14 +92,18 @@ const GROUPS: GroupSpec[] = [
     id: 'appearance',
     label: 'Appearance',
     items: [
-      { id: 'guided_mode', label: 'Guided mode', hint: 'Ctrl+H' },
-      { id: 'classic_mode', label: 'Classic mode', hint: 'Ctrl+H' }
+      { id: 'appearance_settings', label: 'Theme and text size' },
+      { id: 'guided_mode', label: 'Switch to Guided mode', hint: 'Ctrl+H' },
+      { id: 'classic_mode', label: 'Switch to Classic mode', hint: 'Ctrl+H' }
     ]
   },
   {
     id: 'help',
     label: 'Help',
-    items: [{ id: 'shortcuts_help', label: 'Keyboard shortcuts', hint: 'F1' }]
+    items: [
+      { id: 'shortcuts_help', label: 'Keyboard shortcuts', hint: 'F1' },
+      { id: 'glossary_help', label: 'Glossary' }
+    ]
   }
 ];
 

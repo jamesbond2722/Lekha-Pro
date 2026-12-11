@@ -1,0 +1,394 @@
+{
+  "header": {
+    "packId": "lekhapro-baseline-2026-04",
+    "schemaVersion": "1.0",
+    "packVersion": "2026.04.1",
+    "publisher": "LekhaPro Statutory Desk",
+    "releaseDate": "2026-04-01",
+    "appliesFrom": "2026-04-01",
+    "minAppVersion": "1.0.0",
+    "releaseNotes": {
+      "en": "Baseline statutory register seeded from verified LekhaPro v1.0 constants (all legal values marked for CA confirmation).",
+      "hi": "बेसलाइन वैधानिक रजिस्टर (draft, owner to review)।",
+      "kn": "ಮೂಲ ಶಾಸನಬದ್ಧ ನೋಂದಣಿ (draft, owner to review)."
+    }
+  },
+  "entries": [
+    {
+      "key": "gst.rate.slabs_percent",
+      "domain": "GST",
+      "label": "Standard GST Rate Slabs (%)",
+      "valueType": "json",
+      "valueRaw": "[0,0.25,3,5,12,18,28,40]",
+      "unit": "json",
+      "legalReference": "CGST/IGST Rate Notifications (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from src/shared/gstSlabs.ts:14",
+      "linkedTargets": [
+        "Item Master",
+        "Voucher Grid",
+        "GST Returns"
+      ]
+    },
+    {
+      "key": "gst.rule86b.monthly_taxable_paise",
+      "domain": "GST",
+      "label": "Rule 86B Monthly Taxable Supply Limit",
+      "valueType": "paise",
+      "valueRaw": "500000000",
+      "unit": "paise",
+      "legalReference": "Rule 86B, CGST Rules (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from src/shared/gstApplicability.ts:72",
+      "linkedTargets": [
+        "GSTR-3B Set-Off Engine",
+        "GST Returns"
+      ]
+    },
+    {
+      "key": "gst.b2cl.interstate_limit_paise",
+      "domain": "GST",
+      "label": "B2C Large Inter-State Invoice Limit",
+      "valueType": "paise",
+      "valueRaw": "25000000",
+      "unit": "paise",
+      "legalReference": "GSTR-1 Table 5 Rules (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from src/shared/gstApplicability.ts:75",
+      "linkedTargets": [
+        "GSTR-1 Engine",
+        "GST JSON Export"
+      ]
+    },
+    {
+      "key": "gst.hsn.six_digit_turnover_paise",
+      "domain": "GST",
+      "label": "6-Digit HSN Mandatory Turnover Threshold",
+      "valueType": "paise",
+      "valueRaw": "5000000000",
+      "unit": "paise",
+      "legalReference": "Notification 78/2020-CT (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from src/shared/gstApplicability.ts:73",
+      "linkedTargets": [
+        "GSTR-1 Table 12",
+        "Ready to File"
+      ]
+    },
+    {
+      "key": "gst.einvoice.turnover_limit_paise",
+      "domain": "EINVOICE_EWAY",
+      "label": "e-Invoice (IRN) Aggregate Turnover Threshold",
+      "valueType": "paise",
+      "valueRaw": "5000000000",
+      "unit": "paise",
+      "legalReference": "Rule 48(4), CGST Rules (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from src/shared/gstApplicability.ts:69",
+      "linkedTargets": [
+        "Voucher Dispatch",
+        "e-Invoice JSON Export"
+      ]
+    },
+    {
+      "key": "gst.eway.interstate_limit_paise",
+      "domain": "EINVOICE_EWAY",
+      "label": "Inter-State e-Way Bill Consignment Threshold",
+      "valueType": "paise",
+      "valueRaw": "5000000",
+      "unit": "paise",
+      "legalReference": "Rule 138(1), CGST Rules (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from src/shared/gstApplicability.ts:70",
+      "linkedTargets": [
+        "Sales Voucher",
+        "e-Way Bill JSON Export"
+      ]
+    },
+    {
+      "key": "gst.eway.intrastate_limit_paise",
+      "domain": "EINVOICE_EWAY",
+      "label": "Intra-State e-Way Bill Consignment Threshold",
+      "valueType": "paise",
+      "valueRaw": "10000000",
+      "unit": "paise",
+      "legalReference": "State SGST Rule 138 (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from src/shared/gstApplicability.ts:71",
+      "linkedTargets": [
+        "Sales Voucher",
+        "e-Way Bill JSON Export"
+      ]
+    },
+    {
+      "key": "gst.itc.rule37_unpaid_days",
+      "domain": "ITC",
+      "label": "Supplier Payment Time Limit for ITC (Rule 37)",
+      "valueType": "integer",
+      "valueRaw": "180",
+      "unit": "days",
+      "legalReference": "Sec 16(2) Proviso & Rule 37, CGST Rules (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from src/shared/gstApplicability.ts:74",
+      "linkedTargets": [
+        "ITC Reversal Rule 37 Engine",
+        "Ready to File"
+      ]
+    },
+    {
+      "key": "gst.itc.capital_goods_life_months",
+      "domain": "ITC",
+      "label": "Capital Goods Useful Life for Rule 43 Apportionment",
+      "valueType": "integer",
+      "valueRaw": "60",
+      "unit": "months",
+      "legalReference": "Rule 43(1)(c), CGST Rules (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Rule 43 five-year capital goods window",
+      "linkedTargets": [
+        "Capital Goods Choice Dialog",
+        "Fixed Asset ITC Tracker"
+      ]
+    },
+    {
+      "key": "tds.section.194C",
+      "domain": "TDS_TCS",
+      "label": "TDS Section 194C / 393(1) — Contractors",
+      "valueType": "json",
+      "valueRaw": "{\"rateBpCompany\":200,\"rateBpIndividual\":100,\"rateBpNoPan\":2000,\"thresholdSinglePaise\":3000000,\"thresholdAnnualPaise\":10000000}",
+      "unit": "json",
+      "legalReference": "Sec 194C (1961 Act) / Sec 393(1) (2025 Act) (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from src/shared/tdsTcsCatalogData.ts:28-36",
+      "linkedTargets": [
+        "Voucher TDS Guard",
+        "TDS Register",
+        "Form 26Q"
+      ]
+    },
+    {
+      "key": "tds.section.194J_PROF",
+      "domain": "TDS_TCS",
+      "label": "TDS Section 194J(b) / 393(1) — Professional Fees",
+      "valueType": "json",
+      "valueRaw": "{\"rateBpCompany\":1000,\"rateBpIndividual\":1000,\"rateBpNoPan\":2000,\"thresholdSinglePaise\":0,\"thresholdAnnualPaise\":5000000}",
+      "unit": "json",
+      "legalReference": "Sec 194J(b) / Sec 393(1) (needs CA confirmation)",
+      "effectiveFrom": "2025-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from src/shared/tdsTcsCatalogData.ts:51-61",
+      "linkedTargets": [
+        "Voucher TDS Guard",
+        "TDS Register",
+        "Form 26Q"
+      ]
+    },
+    {
+      "key": "tax.it.partnership_flat_bp",
+      "domain": "INCOME_TAX",
+      "label": "Partnership Firm / LLP Flat Tax Rate",
+      "valueType": "basis_points",
+      "valueRaw": "3000",
+      "unit": "basis_points",
+      "legalReference": "Income-tax Act First Schedule (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from electron/migrations/031_income_tax_slabs_rules.sql:58-68",
+      "linkedTargets": [
+        "Tax Center Computation",
+        "Advance Tax Estimator"
+      ]
+    },
+    {
+      "key": "tax.dep.block.computers_software_bp",
+      "domain": "DEPRECIATION",
+      "label": "IT Block Rate: Computers & Software",
+      "valueType": "basis_points",
+      "valueRaw": "4000",
+      "unit": "basis_points",
+      "legalReference": "Rule 5 & Appendix I, IT Rules (Sec 32 / Sec 33 — needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from FixedAssetsRegisterSection.tsx:19",
+      "linkedTargets": [
+        "Fixed Asset Schedule",
+        "ITR Return Schedule View",
+        "Tax Computation"
+      ]
+    },
+    {
+      "key": "tax.dep.block.plant_machinery_bp",
+      "domain": "DEPRECIATION",
+      "label": "IT Block Rate: Plant & Machinery",
+      "valueType": "basis_points",
+      "valueRaw": "1500",
+      "unit": "basis_points",
+      "legalReference": "Rule 5 & Appendix I, IT Rules (Sec 32 / Sec 33 — needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from FixedAssetsRegisterSection.tsx:20",
+      "linkedTargets": [
+        "Fixed Asset Schedule",
+        "ITR Return Schedule View",
+        "Tax Computation"
+      ]
+    },
+    {
+      "key": "tax.dep.block.furniture_fixtures_bp",
+      "domain": "DEPRECIATION",
+      "label": "IT Block Rate: Furniture & Fixtures",
+      "valueType": "basis_points",
+      "valueRaw": "1000",
+      "unit": "basis_points",
+      "legalReference": "Rule 5 & Appendix I, IT Rules (Sec 32 / Sec 33 — needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from FixedAssetsRegisterSection.tsx:21",
+      "linkedTargets": [
+        "Fixed Asset Schedule",
+        "ITR Return Schedule View"
+      ]
+    },
+    {
+      "key": "tax.dep.block.buildings_office_bp",
+      "domain": "DEPRECIATION",
+      "label": "IT Block Rate: Non-Residential Buildings",
+      "valueType": "basis_points",
+      "valueRaw": "1000",
+      "unit": "basis_points",
+      "legalReference": "Rule 5 & Appendix I, IT Rules (Sec 32 / Sec 33 — needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from FixedAssetsRegisterSection.tsx:22",
+      "linkedTargets": [
+        "Fixed Asset Schedule",
+        "ITR Return Schedule View"
+      ]
+    },
+    {
+      "key": "tax.dep.block.intangibles_bp",
+      "domain": "DEPRECIATION",
+      "label": "IT Block Rate: Intangible Assets",
+      "valueType": "basis_points",
+      "valueRaw": "2500",
+      "unit": "basis_points",
+      "legalReference": "Rule 5 & Appendix I, IT Rules (Sec 32 / Sec 33 — needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from FixedAssetsRegisterSection.tsx:23",
+      "linkedTargets": [
+        "Fixed Asset Schedule",
+        "ITR Return Schedule View"
+      ]
+    },
+    {
+      "key": "tax.dep.half_year_put_to_use_days",
+      "domain": "DEPRECIATION",
+      "label": "180-Day Put-to-Use Full-Rate Threshold",
+      "valueType": "integer",
+      "valueRaw": "180",
+      "unit": "days",
+      "legalReference": "Sec 32(1) Second Proviso (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from incomeTaxComputationEngine.ts:84,94",
+      "linkedTargets": [
+        "Fixed Asset Schedule",
+        "IT Depreciation Engine"
+      ]
+    },
+    {
+      "key": "due.tds.challan281_day",
+      "domain": "DUE_DATES",
+      "label": "Monthly TDS/TCS Challan 281 Deposit Day",
+      "valueType": "integer",
+      "valueRaw": "7",
+      "unit": "day_of_month",
+      "legalReference": "Rule 30, Income-tax Rules (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from complianceEngine.ts:50",
+      "linkedTargets": [
+        "Compliance Calendar",
+        "Home Needs Attention"
+      ]
+    },
+    {
+      "key": "due.gst.gstr1_monthly_day",
+      "domain": "DUE_DATES",
+      "label": "Monthly GSTR-1 Return Filing Day",
+      "valueType": "integer",
+      "valueRaw": "11",
+      "unit": "day_of_month",
+      "legalReference": "Sec 37, CGST Act (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from complianceEngine.ts:51",
+      "linkedTargets": [
+        "Compliance Calendar",
+        "Ready to File"
+      ]
+    },
+    {
+      "key": "due.gst.gstr3b_monthly_day",
+      "domain": "DUE_DATES",
+      "label": "Monthly GSTR-3B Return Filing Day",
+      "valueType": "integer",
+      "valueRaw": "20",
+      "unit": "day_of_month",
+      "legalReference": "Sec 39, CGST Act (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Extracted from complianceEngine.ts:52",
+      "linkedTargets": [
+        "Compliance Calendar",
+        "Ready to File"
+      ]
+    },
+    {
+      "key": "law.cash.expense_limit_40a3_paise",
+      "domain": "MCA_OTHER",
+      "label": "Single-Day Cash Expense Payment Limit u/s 40A(3)",
+      "valueType": "paise",
+      "valueRaw": "1000000",
+      "unit": "paise",
+      "legalReference": "Sec 40A(3), Income-tax Act (needs CA confirmation)",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Baseline seed value; confirm with CA",
+      "linkedTargets": [
+        "Voucher Control Checks",
+        "Fixed Asset Cost Cap",
+        "Rule Data Scan"
+      ]
+    },
+    {
+      "key": "app.guidance.daily_tips_bundle_json",
+      "domain": "APP_CONFIG",
+      "label": "Pack-Delivered Daily Feature Tips",
+      "valueType": "json",
+      "valueRaw": "[]",
+      "unit": "json",
+      "legalReference": "LekhaPro Application Guidance",
+      "effectiveFrom": "2026-04-01",
+      "effectiveTo": null,
+      "sourceNote": "Optional offline tips channel",
+      "linkedTargets": [
+        "Daily Feature Spotlight",
+        "Help Center What's New"
+      ]
+    }
+  ],
+  "sha256Digest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "signatureBase64": "BASELINE_SEED_PLACEHOLDER_REPLACED_BY_SIGNING_TOOL"
+}

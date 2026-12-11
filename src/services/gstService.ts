@@ -4,6 +4,7 @@
  * Rule: Strictly < 300 lines.
  */
 
+import { getDbBridge } from './dbBridge';
 import type {
   GstRateRecord,
   CompanyGstRegistration,
@@ -18,10 +19,11 @@ import type {
 import type { GstHealthIssue } from '../../electron/engine/gst/gstHealthCheckEngine';
 
 async function executeQuery<T>(name: string, params?: any): Promise<T> {
-  if (typeof window !== 'undefined' && (window as any).electronAPI?.executeQuery) {
-    return (window as any).electronAPI.executeQuery(name, params);
+  const db = getDbBridge();
+  if (db?.query) {
+    return await db.query(name, params);
   }
-  throw new Error('Electron API not available');
+  throw new Error('LekhaPro database bridge not available');
 }
 
 export const gstService = {
@@ -40,6 +42,10 @@ export const gstService = {
 
   async getGstRate(hsn: string, date: string): Promise<GstRateRecord | null> {
     return executeQuery('gst:getRate', { hsn, date });
+  },
+
+  async listGstRates(): Promise<GstRateRecord[]> {
+    return executeQuery('gst:listRates');
   },
 
   async saveCompanyRegistration(input: {
@@ -124,6 +130,23 @@ export const gstService = {
     return errors;
   },
 
+  async validateGstr1Remote(summary: Gstr1Summary): Promise<Array<{ invoiceNo: string; error: string }>> {
+    return executeQuery('gst:validateGstr1', { summary });
+  },
+
+  async getSalesSeriesGaps(): Promise<Array<{ seriesName: string; missingNumbers: string[] }>> {
+    const allSeries = await executeQuery<Array<{ id: string; name: string; voucher_type: string }>>('series:getAll');
+    const salesSeries = (allSeries || []).filter((s) => s.voucher_type === 'Sales');
+    const results: Array<{ seriesName: string; missingNumbers: string[] }> = [];
+    for (const s of salesSeries) {
+      const gap = await executeQuery<{ seriesId: string; missingNumbers: string[] }>('series:getGaps', { seriesId: s.id });
+      if (gap?.missingNumbers?.length) {
+        results.push({ seriesName: s.name, missingNumbers: gap.missingNumbers });
+      }
+    }
+    return results;
+  },
+
   async exportGstr1Json(summary: Gstr1Summary): Promise<string> {
     return executeQuery('gst:exportGstr1', { summary });
   },
@@ -165,8 +188,27 @@ export const gstService = {
     return executeQuery('gst:recordEwayDetails', input);
   },
 
-  // Health Checks
+  // Health Checks & Audit Comparison
   async runHealthChecks(fromDate: string, toDate: string): Promise<GstHealthIssue[]> {
     return executeQuery('gst:runHealthChecks', { fromDate, toDate });
+  },
+
+  async repairGstLines(fromDate?: string, toDate?: string): Promise<{ repairedCount: number; repairedVoucherIds: string[] }> {
+    return executeQuery('gst:repairGstLines', { fromDate, toDate });
+  },
+
+  async repairSingleVoucherLines(voucherId: string): Promise<{ repairedCount: number; repairedVoucherIds: string[] }> {
+    return executeQuery('gst:repairSingleVoucherLines', { voucherId });
+  },
+
+  async getVarianceDrilldown(fromDate: string, toDate: string) {
+    return executeQuery<import('../../electron/engine/gst/gstVarianceEngine').GstVarianceDrilldownResult>('gst:getVarianceDrilldown', { fromDate, toDate });
+  },
+
+  async getAuditComparison(options: { fromDate: string; toDate: string; filingPeriod: string; gstin?: string }) {
+    return executeQuery<import('../../electron/engine/gst/gstReconciliationEngine').GstComparisonResult>(
+      'gst:getAuditComparison',
+      options
+    );
   }
 };

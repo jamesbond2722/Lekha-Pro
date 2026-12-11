@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.1",
+  "name": "Sales Discount Watch (>10%)",
+  "version": "1.0.0",
+  "author": "LekhaPro Library",
+  "description": "Warns before saving a Sales voucher if discount exceeds 10%.",
+  "whatItDoes": "Evaluates discount percentage on Sales drafts and displays a non-blocking warning.",
+  "dataItReads": "Current Sales voucher draft fields",
+  "capability": "voucher_rule",
+  "payload": {
+    "capability": "voucher_rule",
+    "voucherTypes": [
+      "Sales"
+    ],
+    "conditions": {
+      "op": ">",
+      "field": "maxDiscountPercent",
+      "value": 10
+    },
+    "actions": [
+      {
+        "kind": "warn",
+        "message": "Line discount exceeds 10%. Verify manager approval before saving."
+      }
+    ]
+  }
+}

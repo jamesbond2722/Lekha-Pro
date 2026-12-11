@@ -1,0 +1,173 @@
+import { ShortcutDef } from './shortcutTypes';
+
+export const UTILITY_SHORTCUT_DEFS: ShortcutDef[] = [
+  {
+    id: 'alt_p_print',
+    action: 'print_doc',
+    keyCombo: 'Alt+P',
+    label: 'Print',
+    description: 'Print active invoice, receipt, or report',
+    category: 'Global',
+    scope: 'global',
+    key: 'p',
+    altKey: true,
+    allowInInputs: true
+  },
+  {
+    id: 'ctrl_p_print',
+    action: 'print_doc',
+    keyCombo: 'Ctrl+P',
+    label: 'Print (Ctrl+P)',
+    description: 'Print or preview active invoice, voucher, or report',
+    category: 'Global',
+    scope: 'global',
+    key: 'p',
+    ctrlKey: true,
+    allowInInputs: true
+  },
+  {
+    id: 'toggle_floating_voice',
+    action: 'toggle_floating_voice',
+    keyCombo: 'Ctrl+Shift+V',
+    label: 'Quick Voice Bar',
+    description: 'Open floating offline voice and quick command bar on any screen',
+    category: 'Global',
+    scope: 'global',
+    key: 'v',
+    ctrlKey: true,
+    shiftKey: true,
+    allowInInputs: true
+  },
+  {
+    id: 'toggle_calculator',
+    action: 'toggle_calculator',
+    keyCombo: 'Ctrl+N',
+    label: 'Smart Calculator',
+    description: 'Toggle bottom arithmetic and GST calculator bar',
+    category: 'Global',
+    scope: 'global',
+    key: 'n',
+    ctrlKey: true,
+    allowInInputs: true
+  },
+  {
+    id: 'text_size_up',
+    action: 'text_size_up',
+    keyCombo: 'Ctrl+Plus',
+    label: 'Increase Text Size',
+    description: 'Make text one step larger',
+    category: 'Global',
+    scope: 'global',
+    key: '=',
+    ctrlKey: true,
+    allowInInputs: true,
+    allowInModalOpen: true
+  },
+  {
+    id: 'text_size_down',
+    action: 'text_size_down',
+    keyCombo: 'Ctrl+Minus',
+    label: 'Decrease Text Size',
+    description: 'Make text one step smaller',
+    category: 'Global',
+    scope: 'global',
+    key: '-',
+    ctrlKey: true,
+    allowInInputs: true,
+    allowInModalOpen: true
+  },
+  {
+    id: 'report_search_focus',
+    action: 'focus_report_search',
+    keyCombo: 'Ctrl+F',
+    label: 'Search Report',
+    description: 'Focus the search box of the open report',
+    category: 'Report',
+    scope: 'report',
+    key: 'f',
+    ctrlKey: true,
+    allowInInputs: true
+  },
+  {
+    id: 'report_toggle_detailed',
+    action: 'toggle_report_detailed',
+    keyCombo: 'Alt+F1',
+    label: 'Detailed / Condensed',
+    description: 'Toggle between Condensed summary and Detailed breakdown in reports',
+    category: 'Report',
+    scope: 'report',
+    key: 'F1',
+    altKey: true,
+    allowInInputs: true
+  },
+  {
+    id: 'report_multi_filter',
+    action: 'open_report_multi_filter',
+    keyCombo: 'Alt+F12',
+    label: 'Range / Multi-Filter',
+    description: 'Open multi-criteria range & field filter dialog on the open report',
+    category: 'Report',
+    scope: 'report',
+    key: 'F12',
+    altKey: true,
+    allowInInputs: true
+  },
+  {
+    id: 'report_remove_line',
+    action: 'remove_report_line',
+    keyCombo: 'Alt+R',
+    label: 'Hide Line (Temp)',
+    description: 'Temporarily hide the highlighted row from view during reconciliation',
+    category: 'Report',
+    scope: 'report',
+    key: 'r',
+    altKey: true,
+    allowInInputs: false
+  },
+  {
+    id: 'report_restore_lines',
+    action: 'restore_report_lines',
+    keyCombo: 'Alt+U',
+    label: 'Restore Hidden Lines',
+    description: 'Restore all lines hidden via Alt+R in the active register',
+    category: 'Report',
+    scope: 'report',
+    key: 'u',
+    altKey: true,
+    allowInInputs: false
+  },
+  {
+    id: 'report_add_voucher',
+    action: 'add_voucher_from_report',
+    keyCombo: 'Alt+A',
+    label: 'Add Voucher',
+    description: 'Create a new voucher directly from DayBook or Register',
+    category: 'Report',
+    scope: 'report',
+    key: 'a',
+    altKey: true,
+    allowInInputs: false
+  },
+  {
+    id: 'voucher_prev',
+    action: 'voucher_prev',
+    keyCombo: 'PgUp',
+    label: 'Previous Voucher',
+    description: 'Step backward to the previous saved voucher of this type',
+    category: 'Voucher',
+    scope: 'voucher',
+    key: 'PageUp',
+    allowInInputs: false
+  },
+  {
+    id: 'voucher_next',
+    action: 'voucher_next',
+    keyCombo: 'PgDn',
+    label: 'Next Voucher',
+    description: 'Step forward to the next saved voucher or blank new voucher',
+    category: 'Voucher',
+    scope: 'voucher',
+    key: 'PageDown',
+    allowInInputs: false
+  }
+];

@@ -9,7 +9,7 @@ import {
 } from '../electron/db/queries';
 
 describe('Company Seeder and Self-Check', () => {
-  const testDir = path.resolve(__dirname, '../temp_test_db');
+  const testDir = path.resolve(__dirname, '../temp_test_db_seeder');
   const propDbPath = path.join(testDir, `test_proprietorship_${Date.now()}.lekha`);
   const partDbPath = path.join(testDir, `test_partnership_${Date.now()}.lekha`);
   const failDbPath = path.join(testDir, `test_fail_${Date.now()}.lekha`);
@@ -71,10 +71,11 @@ describe('Company Seeder and Self-Check', () => {
     expect(capGroup.is_system).toBe(1);
 
     // Deleting system group should be refused
-    expect(() => deleteGroupQuery(db, capGroup.id)).toThrow('System groups cannot be renamed or deleted.');
+    expect(() => deleteGroupQuery(db, capGroup.id)).toThrow('System groups cannot be deleted, only renamed or moved.');
 
-    // Renaming system group should be refused
-    expect(() => updateGroupQuery(db, { id: capGroup.id, name: 'Renamed Capital' })).toThrow('System groups cannot be renamed or deleted.');
+    // Renaming system group is unlocked (while keeping delete protected)
+    const renamedCap = updateGroupQuery(db, { id: capGroup.id, name: 'Renamed Capital' });
+    expect(renamedCap.name).toBe('Renamed Capital');
 
     db.close();
   });
@@ -131,23 +132,34 @@ describe('Company Seeder and Self-Check', () => {
 
   it('should refuse to create company if entity status is coming_soon', () => {
     if (fs.existsSync(failDbPath)) fs.unlinkSync(failDbPath);
-    expect(() => {
-      seedCompanyDatabase({
-        filePath: failDbPath,
-        companyName: 'Future OPC',
-        state: 'Maharashtra',
-        stateCode: '27',
-        financialYearStart: '2024-04-01',
-        financialYearEnd: '2025-03-31',
-        booksBeginningFrom: '2024-04-01',
-        entityType: 'ONE_PERSON_COMPANY' as any,
-        businessType: 'SERVICE',
-        icaiLevel: 'LEVEL_IV',
-        gstScheme: 'REGULAR'
-      });
-    }).toThrow(/coming soon/i);
+    const tmpTemplates = path.join(__dirname, `../tmp_templates_cs_${Date.now()}`);
+    fs.cpSync(path.resolve(__dirname, '../electron/templates'), tmpTemplates, { recursive: true });
+    const regPath = path.join(tmpTemplates, 'entity_registry.json');
+    const reg = JSON.parse(fs.readFileSync(regPath, 'utf8'));
+    reg.FUTURE_ENTITY = { ...reg.PROPRIETORSHIP, id: 'FUTURE_ENTITY', status: 'coming_soon', entityTemplate: null };
+    fs.writeFileSync(regPath, JSON.stringify(reg, null, 2));
 
-    expect(fs.existsSync(failDbPath)).toBe(false);
+    try {
+      expect(() => {
+        seedCompanyDatabase({
+          filePath: failDbPath,
+          companyName: 'Future Entity',
+          state: 'Maharashtra',
+          stateCode: '27',
+          financialYearStart: '2024-04-01',
+          financialYearEnd: '2025-03-31',
+          booksBeginningFrom: '2024-04-01',
+          entityType: 'FUTURE_ENTITY' as any,
+          businessType: 'SERVICE',
+          icaiLevel: 'LEVEL_IV',
+          gstScheme: 'REGULAR',
+          templatesDir: tmpTemplates
+        });
+      }).toThrow(/coming soon/i);
+      expect(fs.existsSync(failDbPath)).toBe(false);
+    } finally {
+      fs.rmSync(tmpTemplates, { recursive: true, force: true });
+    }
   });
 
   it('should clean up and leave no company file if an error occurs during seeding', () => {

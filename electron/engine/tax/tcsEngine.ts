@@ -130,7 +130,7 @@ export function calculateTcs(
     SELECT COALESCE(SUM(total_paise), 0) AS ytd_sales
     FROM vouchers
     WHERE party_ledger_id = ?
-      AND voucher_type IN ('sales', 'tax_invoice')
+      AND LOWER(voucher_type) IN ('sales', 'tax_invoice')
       AND date >= ?
       AND date < ?
       AND is_cancelled = 0
@@ -176,8 +176,11 @@ export function generateForm27EQData(
   db: SqliteDatabase,
   quarter: string
 ): { records: any[]; totalCollectedPaise: number } {
+  const qUpper = (quarter || '').toUpperCase();
+  const months = qUpper === 'Q1' ? ['04', '05', '06'] : qUpper === 'Q2' ? ['07', '08', '09'] : qUpper === 'Q3' ? ['10', '11', '12'] : qUpper === 'Q4' ? ['01', '02', '03'] : null;
+
   // Aggregate vouchers with TCS entries for the quarter
-  const records = db.prepare(`
+  const allRecords = db.prepare(`
     SELECT
       v.id AS voucher_id,
       v.voucher_number,
@@ -195,6 +198,7 @@ export function generateForm27EQData(
     ORDER BY v.date ASC
   `).all() as any[];
 
+  const records = months ? allRecords.filter((r) => months.includes((r.date || '').slice(5, 7))) : allRecords;
   let totalCollectedPaise = 0;
   for (const r of records) {
     totalCollectedPaise += r.tcs_amount_paise || 0;

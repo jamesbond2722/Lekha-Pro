@@ -12,6 +12,7 @@
 export interface SearchableLedgerLike {
   id: string;
   name: string;
+  localName?: string | null;
   alias?: string | null;
   gstin?: string | null;
   phone?: string | null;
@@ -20,26 +21,28 @@ export interface SearchableLedgerLike {
 
 export const RECENT_LEDGER_LIMIT = 8;
 
-/** Everything the picker may match, lower-cased and with punctuation as spaces. */
-export function ledgerSearchText(ledger: SearchableLedgerLike): string {
-  return [ledger.name, ledger.alias, ledger.gstin, ledger.phone, ledger.groupName]
+const NON_WORD_UNICODE_RE = /[^\p{L}\p{N}\p{M}]+/gu;
+
+/** Everything the picker may match, lower-cased and preserving Indic scripts alongside English. */
+export function ledgerSearchText(ledger: SearchableLedgerLike, extraTerms: string[] = []): string {
+  return [ledger.name, ledger.localName, ledger.alias, ledger.gstin, ledger.phone, ledger.groupName, ...extraTerms]
     .filter((part): part is string => Boolean(part))
     .join(' ')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(NON_WORD_UNICODE_RE, ' ')
     .trim();
 }
 
 /** Every word typed must appear on the ledger. An empty query matches all. */
-export function ledgerMatches(ledger: SearchableLedgerLike, query: string): boolean {
+export function ledgerMatches(ledger: SearchableLedgerLike, query: string, extraTerms: string[] = []): boolean {
   const words = query
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(NON_WORD_UNICODE_RE, ' ')
     .trim()
     .split(/\s+/)
     .filter(Boolean);
   if (words.length === 0) return true;
-  const haystack = ledgerSearchText(ledger);
+  const haystack = ledgerSearchText(ledger, extraTerms);
   return words.every((word) => haystack.includes(word));
 }
 

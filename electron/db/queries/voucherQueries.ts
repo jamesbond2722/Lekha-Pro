@@ -1,6 +1,8 @@
 import type { SqliteDatabase, VoucherRecord, VoucherEntryRecord } from '../types';
 import { withAudit } from '../../engine/audit/withAudit';
 import { assertVoucherNotLocked } from '../../engine/lockDates';
+import { attachVoucherDimensions } from '../../engine/vouchers/voucherDimensionsLoader';
+import { batchAttachVoucherEntries } from './voucherEntryBatch';
 
 export interface CompleteVoucherRecord extends VoucherRecord {
   entries: VoucherEntryRecord[];
@@ -75,12 +77,7 @@ export function getVouchersPaginatedQuery(
     `)
     .all(...queryParams, limit, offset) as VoucherRecord[];
 
-  const completeItems: CompleteVoucherRecord[] = items.map((vch) => {
-    const entries = db.prepare(
-      'SELECT * FROM voucher_entries WHERE voucher_id = ? ORDER BY entry_index ASC'
-    ).all(vch.id) as VoucherEntryRecord[];
-    return { ...vch, entries };
-  });
+  const completeItems = batchAttachVoucherEntries(db, items);
 
   const hasMore = offset + items.length < totalCount;
   const lastItem = items[items.length - 1];
@@ -94,8 +91,50 @@ export function getVouchersPaginatedQuery(
   };
 }
 
-export function getAllVouchersQuery(db: SqliteDatabase): VoucherRecord[] {
-  return db.prepare('SELECT * FROM vouchers ORDER BY date DESC, created_at DESC').all() as VoucherRecord[];
+export function getAllVouchersQuery(db: SqliteDatabase): any[] {
+  const vouchers = db
+    .prepare(`
+      SELECT v.*, pl.name as explicit_party_name
+      FROM vouchers v
+      LEFT JOIN ledgers pl ON pl.id = v.party_ledger_id
+      ORDER BY v.date DESC, v.created_at DESC
+    `)
+    .all() as any[];
+
+  if (vouchers.length === 0) return [];
+
+  const allEntries = db
+    .prepare(`
+      SELECT ve.*, l.name as ledger_name, br.bank_date, br.statement_ref
+      FROM voucher_entries ve
+      LEFT JOIN ledgers l ON l.id = ve.ledger_id
+      LEFT JOIN bank_recon br ON br.voucher_entry_id = ve.id
+      ORDER BY ve.entry_index ASC
+    `)
+    .all() as any[];
+
+  const byVoucher = new Map<string, any[]>();
+  for (const ent of allEntries) {
+    const arr = byVoucher.get(ent.voucher_id);
+    if (arr) arr.push(ent);
+    else byVoucher.set(ent.voucher_id, [ent]);
+  }
+
+  const mapped = vouchers.map((v) => {
+    const entries = byVoucher.get(v.id) || [];
+    const fallbackName =
+      v.explicit_party_name ||
+      entries.find((e) => e.type === 'Dr' && e.ledger_name)?.ledger_name ||
+      entries[0]?.ledger_name ||
+      null;
+    return {
+      ...v,
+      party_name: fallbackName,
+      entries
+    };
+  });
+
+  return attachVoucherDimensions(db, mapped);
 }
 
 export function getVoucherByIdQuery(db: SqliteDatabase, id: string): CompleteVoucherRecord | null {

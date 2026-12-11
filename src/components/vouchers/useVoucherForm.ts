@@ -1,101 +1,114 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Voucher, VoucherType, VoucherEntry, StockEntry } from '../../types';
-import { rupeesToPaise, generateId, formatPaise } from '../../utils/formatters';
-import { validateDoubleEntry, calculateGst } from '../../services/accounting';
-import { recalculateStockVoucherEntries } from './voucherTaxRecalculator';
+import {
+  Voucher,
+  VoucherType,
+  VoucherEntry,
+  StockEntry,
+  VoucherBillRef,
+  VoucherCharge,
+  VoucherCostCentreAlloc,
+} from '../../types';
+import { rupeesToPaise, generateId } from '../../utils/formatters';
+import { validateDoubleEntry } from '../../services/accounting';
+import { recalculateStockVoucherEntries, RoundOffMethod } from './voucherTaxRecalculator';
+import {
+  detectRevenueLedgerId,
+  extractImportedTaxSummary,
+  resolvePartyInterState,
+  swapRevenueLedgerInEntries,
+} from './voucherImportedTaxHelper';
+import { buildVoucherStockHandlers } from './useVoucherStockHandlers';
+import { computeUpdatedStockEntry } from './voucherExtrasHelpers';
+import { useVoucherControls } from './voucherControlChecks';
+import { useVoucherNumberPreview } from './useVoucherNumberPreview';
+import { executeVoucherSaveFlow } from './useVoucherSaveFlow';
+import { executeVoucherTypeSwitch } from './useVoucherTypeSwitch';
 
 export function useVoucherForm(
-  _initialType?: VoucherType, 
-  _editingVoucher?: Voucher | null, 
-  onClose?: () => void
+  _initialType?: VoucherType,
+  _editingVoucher?: Voucher | null,
+  onClose?: () => void,
 ) {
-  const { 
-    activeCompany, 
-    ledgers, 
-    stockItems, 
+  const {
+    activeCompany,
+    ledgers,
+    groups,
+    godowns,
+    stockItems,
     vouchers,
-    saveVoucher, 
+    saveVoucher,
+    deleteVoucher,
+    openVoucherModal,
     isVisualMode,
     setIsVisualMode,
+    pluginSettings,
     openMasterModal,
     voucherDraft,
     forceCloseVoucherTab,
-    closeVoucherModal
+    closeVoucherModal,
   } = useApp();
 
   const { draft, updateDraft } = voucherDraft;
   const {
-    activeType,
-    voucherDate,
-    voucherNumber,
-    referenceNo,
-    narration,
-    partyLedgerId,
-    isInterState,
-    entries,
-    stockEntries,
-    givingLedgerId,
-    receivingLedgerId,
-    visualAmountRupees
+    activeType, voucherDate, voucherNumber, referenceNo, narration,
+    partyLedgerId, salesLedgerId, sourceVoucherId, transporterId,
+    vehicleNumber, distanceKm, ewayBillNo, currencyCode,
+    exchangeRatePaise, foreignTotalCents, isInterState, isTaxInclusive,
+    isReverseCharge, entries, stockEntries, billReferences, charges,
+    costCentres, tdsDeduction, roundOffMethod, roundOffLedgerId,
+    roundOffPaise, invoiceMode, isOptional, isPostDated, instrumentType,
+    chequeDate, bankName, acPayee, givingLedgerId, receivingLedgerId,
+    visualAmountRupees, isDisplayMode,
   } = draft;
 
-  // The voucher number shown here is only a PREVIEW. The posting engine assigns
-  // the real, sequential number inside the save transaction (series:getNext
-  // peeks at what it will be, so the screen never invents a number).
-  const autoNumberRef = useRef<string>('');
+  const controls = useVoucherControls();
+  useVoucherNumberPreview(activeType, voucherDate, voucherNumber, draft.editingVoucherId, voucherDraft);
+  const needsRecalcRef = useRef(false);
 
   useEffect(() => {
-    if (draft.editingVoucherId) return;
+    needsRecalcRef.current = false;
+  }, [draft.editingVoucherId, activeType]);
 
-    const db = (window as any).lekhaDb;
-    if (!db?.query) return;
+  const effectiveSalesLedgerId = useMemo(
+    () => salesLedgerId || detectRevenueLedgerId(activeType, entries, partyLedgerId, ledgers, groups),
+    [salesLedgerId, activeType, entries, partyLedgerId, ledgers, groups],
+  );
 
-    let cancelled = false;
-    db.query('series:getNext', { voucherType: activeType, voucherDate })
-      .then((res: any) => {
-        if (cancelled || !res?.voucherNumber) return;
-        // Never overwrite a number the user typed by hand.
-        if (voucherNumber && voucherNumber !== autoNumberRef.current) return;
-        autoNumberRef.current = res.voucherNumber;
-        voucherDraft.setDraft((prev) => ({ ...prev, voucherNumber: res.voucherNumber }));
-      })
-      .catch((err: any) => {
-        console.error('Could not read the next voucher number from the engine:', err);
+  const importedTaxSummary = useMemo(
+    () => extractImportedTaxSummary(activeType, entries, stockEntries, ledgers),
+    [activeType, entries, stockEntries, ledgers],
+  );
+
+  useEffect(() => {
+    if (!needsRecalcRef.current) return;
+    needsRecalcRef.current = false;
+    if (isDisplayMode) return;
+    const allItemsZeroRate = stockEntries.length > 0 && stockEntries.every((se) => (se.gstRatePercent || 0) === 0);
+    const slabToPreserve = allItemsZeroRate ? importedTaxSummary?.inferredSlabPercent : null;
+    const effectiveStock = slabToPreserve
+      ? stockEntries.map((se) => computeUpdatedStockEntry(se, { gstRatePercent: slabToPreserve }, isInterState))
+      : stockEntries;
+    const result = recalculateStockVoucherEntries(
+      activeType, effectiveStock, partyLedgerId, isInterState, ledgers, charges,
+      roundOffMethod, roundOffLedgerId, isReverseCharge, tdsDeduction, effectiveSalesLedgerId,
+    );
+    if (result) {
+      updateDraft({
+        ...(slabToPreserve ? { stockEntries: effectiveStock } : {}),
+        entries: result.entries,
+        roundOffPaise: result.roundOffPaise,
       });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [activeType, voucherDate, draft.editingVoucherId]);
-
-  // Inter-state detection based on selected party
-  useEffect(() => {
-    if (!partyLedgerId) return;
-    const party = ledgers.find((l) => l.id === partyLedgerId);
-    if (party) {
-      const companyCode = activeCompany?.stateCode || '27';
-      const partyCode = party.stateCode || (party.gstin ? party.gstin.substring(0, 2) : companyCode);
-      const isInter = partyCode !== companyCode;
-      if (isInter !== isInterState) {
-        updateDraft({ isInterState: isInter });
-      }
     }
-  }, [partyLedgerId, activeCompany, ledgers, isInterState]);
+  }, [stockEntries, activeType, partyLedgerId, effectiveSalesLedgerId, isInterState, isReverseCharge, tdsDeduction, ledgers, invoiceMode, charges, roundOffMethod, roundOffLedgerId, isDisplayMode, importedTaxSummary]);
 
-  // Recalculate entries for Sales / Purchase whenever stock entries change
-  useEffect(() => {
-    const updated = recalculateStockVoucherEntries(activeType, stockEntries, partyLedgerId, isInterState, ledgers);
-    if (updated) {
-      updateDraft({ entries: updated });
-    }
-  }, [stockEntries, activeType, partyLedgerId, isInterState, ledgers]);
-
-  const syncVisualToEntries = (amtStr: string, givingId: string, receivingId: string) => {
+  const syncVisualToEntries = (
+    amtStr: string, givingId: string, receivingId: string,
+    fallbackGivingName?: string, fallbackReceivingName?: string,
+  ) => {
     const paise = rupeesToPaise(amtStr || 0);
-    const givingLed = ledgers.find((l) => l.id === givingId);
-    const recLed = ledgers.find((l) => l.id === receivingId);
-
+    const givingLed = ledgers.find((l) => l.id === givingId) || (givingId && fallbackGivingName ? { id: givingId, name: fallbackGivingName } : null);
+    const recLed = ledgers.find((l) => l.id === receivingId) || (receivingId && fallbackReceivingName ? { id: receivingId, name: fallbackReceivingName } : null);
     if (givingLed && recLed) {
       updateDraft({
         givingLedgerId: givingId,
@@ -103,178 +116,118 @@ export function useVoucherForm(
         visualAmountRupees: amtStr,
         entries: [
           { id: generateId('ve'), ledgerId: receivingId, ledgerName: recLed.name, type: 'Dr', amountPaise: paise },
-          { id: generateId('ve'), ledgerId: givingId, ledgerName: givingLed.name, type: 'Cr', amountPaise: paise }
-        ]
+          { id: generateId('ve'), ledgerId: givingId, ledgerName: givingLed.name, type: 'Cr', amountPaise: paise },
+        ],
       });
     }
   };
 
-  const handleAddStockItem = (itemId: string) => {
-    const item = stockItems.find((i) => i.id === itemId);
-    if (!item) return;
-
-    const qty = 1;
-    const ratePaise = activeType === 'Sales' ? item.standardSellingPricePaise : item.standardPurchasePricePaise;
-    const amountPaise = qty * ratePaise;
-    const tax = calculateGst(amountPaise, item.gstRatePercent, isInterState);
-
-    const newStockEntry: StockEntry = {
-      id: generateId('se'),
-      itemId: item.id,
-      itemName: item.name,
-      hsnCode: item.hsnCode,
-      qty,
-      unitSymbol: item.unitSymbol,
-      ratePaise,
-      amountPaise,
-      gstRatePercent: item.gstRatePercent,
-      cgstPaise: tax.cgstPaise,
-      sgstPaise: tax.sgstPaise,
-      igstPaise: tax.igstPaise,
-      totalPaise: tax.grandTotalPaise,
-      weightKg: 1
-    };
-
+  const setPartyLedgerIdWithState = (nextPartyId: string) => {
+    if (nextPartyId === partyLedgerId) return;
+    const nextInter = resolvePartyInterState(ledgers.find((l) => l.id === nextPartyId), activeCompany?.stateCode, isInterState);
+    needsRecalcRef.current = true;
     updateDraft({
-      stockEntries: [...stockEntries, newStockEntry]
+      partyLedgerId: nextPartyId,
+      isInterState: nextInter,
+      stockEntries: nextInter !== isInterState ? stockEntries.map((se) => computeUpdatedStockEntry(se, {}, nextInter)) : stockEntries,
     });
   };
 
-  const handleUpdateStockEntry = (index: number, updates: Partial<StockEntry>) => {
-    const updated = [...stockEntries];
-    const current = { ...updated[index], ...updates };
-
-    const qtyMilli = updates.qtyMilli !== undefined ? updates.qtyMilli : Math.round((current.qty || 0) * 1000);
-    const ratePaise = current.ratePaise || 0;
-    current.qtyMilli = qtyMilli;
-    current.qty = qtyMilli / 1000;
-    current.amountPaise = Math.round((qtyMilli * ratePaise) / 1000);
-
-    const tax = calculateGst(current.amountPaise, current.gstRatePercent, isInterState);
-    current.cgstPaise = tax.cgstPaise;
-    current.sgstPaise = tax.sgstPaise;
-    current.igstPaise = tax.igstPaise;
-    current.totalPaise = tax.grandTotalPaise;
-
-    updated[index] = current;
-    updateDraft({ stockEntries: updated });
+  const setSalesLedgerId = (nextSalesId: string) => {
+    if (nextSalesId === effectiveSalesLedgerId) return;
+    const nextLedger = ledgers.find((l) => l.id === nextSalesId);
+    if (!nextLedger) return;
+    if (importedTaxSummary) {
+      updateDraft({
+        salesLedgerId: nextSalesId,
+        entries: swapRevenueLedgerInEntries(entries, activeType, effectiveSalesLedgerId, nextLedger, partyLedgerId),
+      });
+      return;
+    }
+    needsRecalcRef.current = true;
+    updateDraft({ salesLedgerId: nextSalesId });
   };
 
-  const handleRemoveStockEntry = (index: number) => {
-    updateDraft({
-      stockEntries: stockEntries.filter((_, idx) => idx !== index)
-    });
-  };
+  const stockHandlers = buildVoucherStockHandlers({
+    activeType, stockEntries, stockItems, godowns: godowns || [],
+    isInterState, isTaxInclusive, needsRecalcRef, updateDraft,
+  });
 
   const validation = validateDoubleEntry(entries);
 
-  const handleSave = async () => {
-    if (!validation.isBalanced) {
-      alert(`Double-entry unbalanced! Debits: ${formatPaise(validation.totalDrPaise)} vs Credits: ${formatPaise(validation.totalCrPaise)}. Difference: ${formatPaise(validation.diffPaise)}`);
-      return;
-    }
-
-    if (validation.totalDrPaise === 0) {
-      alert('Voucher amount cannot be zero.');
-      return;
-    }
-
-    let subtotalPaise = 0;
-    let cgstTotalPaise = 0;
-    let sgstTotalPaise = 0;
-    let igstTotalPaise = 0;
-
-    if (stockEntries.length > 0) {
-      for (const se of stockEntries) {
-        subtotalPaise += se.amountPaise;
-        cgstTotalPaise += se.cgstPaise;
-        sgstTotalPaise += se.sgstPaise;
-        igstTotalPaise += se.igstPaise;
-      }
-    } else {
-      subtotalPaise = validation.totalDrPaise;
-    }
-
-    const party = ledgers.find((l) => l.id === partyLedgerId);
-
-    const newVoucher: Voucher = {
-      id: draft.editingVoucherId || generateId('vch'),
-      companyId: activeCompany?.id || '',
-      voucherNumber: voucherNumber.trim(),
-      voucherType: activeType,
-      date: voucherDate,
-      referenceNo: referenceNo.trim() || undefined,
-      partyLedgerId: party?.id,
-      partyName: party?.name,
-      partyGstin: party?.gstin,
-      partyState: party?.state,
-      partyStateCode: party?.stateCode,
-      isInterState,
-      narration: narration.trim(),
-      entries,
-      stockEntries: stockEntries.length > 0 ? stockEntries : undefined,
-      subtotalPaise,
-      cgstTotalPaise,
-      sgstTotalPaise,
-      igstTotalPaise,
-      roundOffPaise: 0,
-      totalAmountPaise: validation.totalDrPaise,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-
-    await saveVoucher(newVoucher);
-    updateDraft({ isDirty: false });
-    voucherDraft.setShowSavedPrompt(true);
-  };
+  const handleSave = () =>
+    executeVoucherSaveFlow({
+      draft, validation, activeCompany, ledgers, groups: groups || [],
+      vouchers, pluginSettings, saveVoucher, controls, voucherDraft,
+    });
 
   const changeVoucherType = (vt: VoucherType) => {
-    // Clear the preview; the engine-driven effect fetches the next number for
-    // the new voucher type and the current date.
-    updateDraft({
-      activeType: vt,
-      voucherNumber: ''
+    needsRecalcRef.current = false;
+    void executeVoucherTypeSwitch({
+      nextType: vt,
+      stockEntries,
+      entries,
+      isDirty: Boolean(draft.isDirty),
+      updateDraft,
     });
   };
 
+  const lastSameTypeNarration =
+    vouchers.find((v) => v.voucherType === activeType && Boolean(v.narration?.trim()))?.narration || '';
+
   return {
-    activeCompany,
-    ledgers,
-    stockItems,
-    isVisualMode,
-    setIsVisualMode,
-    openMasterModal,
-    activeType,
-    changeVoucherType,
-    voucherDate,
+    activeCompany, ledgers, groups: groups || [], godowns: godowns || [], stockItems, vouchers,
+    isVisualMode, setIsVisualMode, openMasterModal, openVoucherModal, deleteVoucher,
+    activeType, changeVoucherType, voucherDate,
     setVoucherDate: (d: string) => updateDraft({ voucherDate: d }),
-    voucherNumber,
-    setVoucherNumber: (n: string) => updateDraft({ voucherNumber: n }),
-    referenceNo,
-    setReferenceNo: (r: string) => updateDraft({ referenceNo: r }),
-    narration,
-    setNarration: (nr: string) => updateDraft({ narration: nr }),
-    partyLedgerId,
-    setPartyLedgerId: (p: string) => updateDraft({ partyLedgerId: p }),
-    isInterState,
-    entries,
-    setEntries: (e: VoucherEntry[]) => updateDraft({ entries: e }),
-    stockEntries,
-    givingLedgerId,
-    setGivingLedgerId: (g: string) => updateDraft({ givingLedgerId: g }),
-    receivingLedgerId,
-    setReceivingLedgerId: (r: string) => updateDraft({ receivingLedgerId: r }),
-    visualAmountRupees,
-    setVisualAmountRupees: (v: string) => updateDraft({ visualAmountRupees: v }),
+    voucherNumber, setVoucherNumber: (n: string) => updateDraft({ voucherNumber: n }),
+    referenceNo, setReferenceNo: (r: string) => updateDraft({ referenceNo: r }),
+    narration, setNarration: (nr: string) => updateDraft({ narration: nr }),
+    lastSameTypeNarration,
+    invoiceMode, setInvoiceMode: (m: 'item' | 'accounting') => updateDraft({ invoiceMode: m }),
+    isOptional, setIsOptional: (o: boolean) => updateDraft({ isOptional: o }),
+    isPostDated, setIsPostDated: (p: boolean) => updateDraft({ isPostDated: p }),
+    instrumentType, setInstrumentType: (t: 'Cash' | 'Cheque' | 'NEFT' | 'UPI' | 'RTGS') => updateDraft({ instrumentType: t }),
+    chequeDate, setChequeDate: (d: string) => updateDraft({ chequeDate: d }),
+    bankName, setBankName: (b: string) => updateDraft({ bankName: b }),
+    acPayee, setAcPayee: (a: boolean) => updateDraft({ acPayee: a }),
+    sourceVoucherId, setSourceVoucherId: (id?: string) => updateDraft({ sourceVoucherId: id }),
+    transporterId, setTransporterId: (t: string) => updateDraft({ transporterId: t }),
+    vehicleNumber, setVehicleNumber: (v: string) => updateDraft({ vehicleNumber: v }),
+    distanceKm, setDistanceKm: (d: string) => updateDraft({ distanceKm: d }),
+    ewayBillNo, setEwayBillNo: (e: string) => updateDraft({ ewayBillNo: e }),
+    currencyCode, setCurrencyCode: (c: string) => updateDraft({ currencyCode: c }),
+    exchangeRatePaise, setExchangeRatePaise: (r: number) => updateDraft({ exchangeRatePaise: r }),
+    foreignTotalCents, setForeignTotalCents: (f: number) => updateDraft({ foreignTotalCents: f }),
+    isInterState, setIsInterState: stockHandlers.setIsInterStateAndRecalc,
+    isTaxInclusive, setIsTaxInclusive: stockHandlers.setIsTaxInclusiveAndRecalc,
+    isReverseCharge, setIsReverseCharge: (rcm: boolean) => { needsRecalcRef.current = true; updateDraft({ isReverseCharge: rcm }); },
+    partyLedgerId, setPartyLedgerId: setPartyLedgerIdWithState,
+    salesLedgerId: effectiveSalesLedgerId, setSalesLedgerId,
+    entries, setEntries: (e: VoucherEntry[]) => updateDraft({ entries: e }),
+    stockEntries, setStockEntries: (se: StockEntry[]) => { needsRecalcRef.current = true; updateDraft({ stockEntries: se }); },
+    billReferences, setBillReferences: (b: VoucherBillRef[]) => updateDraft({ billReferences: b }),
+    charges, setCharges: (c: VoucherCharge[]) => { needsRecalcRef.current = true; updateDraft({ charges: c }); },
+    costCentres, setCostCentres: (cc: VoucherCostCentreAlloc[]) => updateDraft({ costCentres: cc }),
+    tdsDeduction, setTdsDeduction: (tds: any) => { needsRecalcRef.current = true; updateDraft({ tdsDeduction: tds }); },
+    roundOffMethod, setRoundOffMethod: (m: RoundOffMethod) => { needsRecalcRef.current = true; updateDraft({ roundOffMethod: m }); },
+    roundOffLedgerId, setRoundOffLedgerId: (id: string) => { needsRecalcRef.current = true; updateDraft({ roundOffLedgerId: id }); },
+    roundOffPaise, editingVoucherId: draft.editingVoucherId,
+    isDisplayMode, setDisplayMode: voucherDraft.setDisplayMode,
+    importedTaxSummary, applyInferredGstSlab: stockHandlers.applyInferredGstSlab,
+    givingLedgerId, setGivingLedgerId: (g: string) => updateDraft({ givingLedgerId: g }),
+    receivingLedgerId, setReceivingLedgerId: (r: string) => updateDraft({ receivingLedgerId: r }),
+    visualAmountRupees, setVisualAmountRupees: (v: string) => updateDraft({ visualAmountRupees: v }),
     syncVisualToEntries,
-    handleAddStockItem,
-    handleUpdateStockEntry,
-    handleRemoveStockEntry,
-    validation,
-    handleSave,
-    onClose: onClose || closeVoucherModal,
-    forceCloseVoucherTab,
-    voucherDraft
+    handleAddStockItem: stockHandlers.handleAddStockItem,
+    handleUpdateStockEntry: stockHandlers.handleUpdateStockEntry,
+    handleRemoveStockEntry: stockHandlers.handleRemoveStockEntry,
+    validation, handleSave, onClose: onClose || closeVoucherModal,
+    pendingControlIssues: controls.pendingControlIssues,
+    hasBlockingControlIssue: controls.hasBlockingIssue,
+    confirmControlOverride: controls.confirmControlOverride,
+    dismissControlIssues: controls.dismissControlIssues,
+    forceCloseVoucherTab, autoNarrationEnabled: pluginSettings?.autoNarration !== false, voucherDraft,
   };
 }
 

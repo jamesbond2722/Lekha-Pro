@@ -7,7 +7,15 @@ import { useVoucherDraft } from './useVoucherDraft';
 
 export type { AppView };
 
-export type MasterModalType = 'ledger' | 'stockItem' | 'group' | 'stockGroup' | 'category' | 'unit' | 'godown';
+export type MasterModalType =
+  | 'chooser'
+  | 'ledger'
+  | 'stockItem'
+  | 'group'
+  | 'stockGroup'
+  | 'category'
+  | 'unit'
+  | 'godown';
 
 export function useUIState() {
   const workspaceTabs = useWorkspaceTabs();
@@ -15,7 +23,7 @@ export function useUIState() {
 
   const [isVisualMode, setIsVisualMode] = useState<boolean>(() => {
     const d = loadDataSync();
-    return d.pluginSettings?.defaultVisualMode ?? true;
+    return d.pluginSettings?.defaultVisualMode ?? false;
   });
   const [currentDate, setCurrentDate] = useState<string>(getTodayIsoString());
 
@@ -39,14 +47,39 @@ export function useUIState() {
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState<boolean>(false);
   const [isCompanyModalOpen, setIsCompanyModalOpen] = useState<boolean>(false);
   const [isLockDateModalOpen, setIsLockDateModalOpen] = useState<boolean>(false);
+  const [isAppearanceModalOpen, setIsAppearanceModalOpen] = useState<boolean>(false);
+  const [isGlossaryModalOpen, setIsGlossaryModalOpen] = useState<boolean>(false);
+  const [isExitConfirmOpen, setIsExitConfirmOpen] = useState<boolean>(false);
+  const [isCalculatorOpen, setIsCalculatorOpen] = useState<boolean>(false);
+  const [lastCalcTargetInput, setLastCalcTargetInput] = useState<HTMLInputElement | null>(null);
+
+  const handleEscapeBack = () => {
+    const unwindEvent = new CustomEvent('lekhapro_escape_unwind', { cancelable: true });
+    window.dispatchEvent(unwindEvent);
+    if (unwindEvent.defaultPrevented) return;
+
+    if (workspaceTabs.activeTabId === 'tab_vouchers') {
+      closeVoucherModal();
+      return;
+    }
+    if (workspaceTabs.activeTabId !== 'home') {
+      workspaceTabs.closeActiveTab();
+      return;
+    }
+    // On Home, Esc is a safe no-op; quit via Ctrl+Q, Tools -> Quit, or window close.
+  };
 
   // Print modal state
   const [printVoucher, setPrintVoucher] = useState<Voucher | null>(null);
   const [printMode, setPrintMode] = useState<'taxInvoice' | 'thermal'>('taxInvoice');
 
   // Open voucher in its own workspace tab with draft preservation
-  const openVoucherModal = (type: VoucherType, voucherToEdit?: Voucher) => {
-    voucherDraft.initDraft(type, voucherToEdit || null, currentDate);
+  const openVoucherModal = (
+    type: VoucherType,
+    voucherToEdit?: Voucher,
+    preset?: import('./useVoucherDraft').VoucherOpenPreset
+  ) => {
+    voucherDraft.initDraft(type, voucherToEdit || null, currentDate, preset);
     workspaceTabs.openTab('vouchers', `${type} Voucher`);
   };
 
@@ -86,6 +119,7 @@ export function useUIState() {
     activeTab: workspaceTabs.activeTab,
     activeView: workspaceTabs.activeView,
     openTab: workspaceTabs.openTab,
+    renameTab: workspaceTabs.renameTab,
     closeTab: (tabId: string) => {
       if (tabId === 'tab_vouchers' && voucherDraft.draft.isDirty) {
         voucherDraft.setShowDiscardConfirm(true);
@@ -105,6 +139,7 @@ export function useUIState() {
     },
     jumpToTabIndex: workspaceTabs.jumpToTabIndex,
     jumpToHome: workspaceTabs.jumpToHome,
+    resetTabs: workspaceTabs.resetTabs,
     setActiveView: workspaceTabs.setActiveView,
 
     // Voucher draft & modal state
@@ -142,6 +177,17 @@ export function useUIState() {
     setIsCompanyModalOpen,
     isLockDateModalOpen,
     setIsLockDateModalOpen,
+    isAppearanceModalOpen,
+    setIsAppearanceModalOpen,
+    isGlossaryModalOpen,
+    setIsGlossaryModalOpen,
+    isExitConfirmOpen,
+    setIsExitConfirmOpen,
+    isCalculatorOpen,
+    setIsCalculatorOpen,
+    lastCalcTargetInput,
+    setLastCalcTargetInput,
+    handleEscapeBack,
 
     printVoucher,
     setPrintVoucher,

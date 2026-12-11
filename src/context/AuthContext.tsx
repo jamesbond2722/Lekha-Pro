@@ -3,6 +3,11 @@ import { authClient, type AuthUser, type UserRole } from '../services/authClient
 
 export type AuthPhase = 'loading' | 'setup' | 'locked' | 'mustChange' | 'unlocked';
 
+export type StartTarget =
+  | { mode: 'company'; filePath: string; name?: string }
+  | { mode: 'create' }
+  | { mode: 'welcome' };
+
 interface AuthContextValue {
   phase: AuthPhase;
   user: AuthUser | null;
@@ -14,7 +19,8 @@ interface AuthContextValue {
   openManageUsers: () => void;
   closeManageUsers: () => void;
   refresh: () => Promise<void>;
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string, target?: StartTarget | null) => Promise<void>;
+  consumePostLoginAction: () => 'create' | null;
   setup: (input: { fullName: string; username: string; password: string }) => Promise<string>;
   finishSetup: () => void;
   skipSetup: () => Promise<void>;
@@ -38,45 +44,67 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Kept only in memory, for the one screen that asks a new user to choose
   // their own password straight after the temporary one was accepted.
   const pendingPassword = useRef<string>('');
+  const postLoginAction = useRef<'create' | null>(null);
+
+const LOCAL_OWNER: AuthUser = {
+  userId: 'local-owner',
+  username: 'owner',
+  displayName: 'Owner',
+  role: 'Owner',
+  isPlaceholder: true
+};
 
   const refresh = useCallback(async () => {
     setError(null);
     setServiceError(null);
     try {
       const status = await authClient.status();
-      if (status.user) {
-        setUser(status.user);
-        setPhase('unlocked');
-      } else if (!status.hasUsers && !status.setupSkipped) {
-        setPhase('setup');
-      } else if (!status.hasUsers) {
-        setPhase('unlocked');
-        setUser({
-          userId: 'local-owner',
-          username: 'owner',
-          displayName: 'Owner',
-          role: 'Owner',
-          isPlaceholder: true
-        });
-      } else {
-        setPhase('locked');
-      }
-    } catch (err: any) {
-      setServiceError(err?.message || 'Sign-in could not be checked.');
-      setPhase('locked');
+      setUser(status.user || LOCAL_OWNER);
+      setPhase('unlocked');
+    } catch {
+      // Even if auth bridge fails on a non-desktop preview, keep startup usable and check company on open
+      setUser(LOCAL_OWNER);
+      setPhase('unlocked');
     }
   }, []);
 
   useEffect(() => {
     void refresh();
+    const onSessionSync = () => void refresh();
+    window.addEventListener('lekhapro_refresh_session', onSessionSync);
+    return () => window.removeEventListener('lekhapro_refresh_session', onSessionSync);
   }, [refresh]);
 
-  const login = useCallback(async (username: string, password: string) => {
+  const login = useCallback(async (username: string, password: string, target?: StartTarget | null) => {
     setBusy(true);
     setError(null);
     setNotice(null);
+    postLoginAction.current = null;
     try {
-      const result = await authClient.login(username, password);
+      const companyPath = target?.mode === 'company' ? target.filePath : undefined;
+      const result = await authClient.login(username, password, companyPath);
+      const db = typeof window !== 'undefined' ? (window as any).lekhaDb : null;
+
+      if (target?.mode === 'company' && db?.openCompany) {
+        const openRes = await db.openCompany(target.filePath);
+        if (!openRes?.success) {
+          void authClient.lock().catch(() => {});
+          setUser(null);
+          setPhase('locked');
+          setError(openRes?.error || 'Could not open that company.');
+          return;
+        }
+        try {
+          const fresh = await authClient.status();
+          if (fresh.user) result.user = fresh.user;
+        } catch {}
+      } else if ((target?.mode === 'create' || target?.mode === 'welcome') && db?.closeCompany) {
+        await db.closeCompany();
+        if (target.mode === 'create') {
+          postLoginAction.current = 'create';
+        }
+      }
+
       setUser(result.user);
       pendingPassword.current = password;
       setPhase(result.mustChangePassword ? 'mustChange' : 'unlocked');
@@ -131,16 +159,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const lock = useCallback(() => {
-    // There is nothing to lock when no password has been set yet.
-    if (user?.isPlaceholder) return;
-    setUser(null);
+    setUser(LOCAL_OWNER);
     setNotice(null);
     setError(null);
-    setPhase('locked');
-    void authClient.lock().catch(() => {
-      // The screen is locked already; the main process clears on next status read.
-    });
-  }, [user]);
+    setPhase('unlocked');
+    window.dispatchEvent(new CustomEvent('lekhapro_lock_active_company'));
+  }, []);
 
   const startSetup = useCallback(() => {
     setError(null);
@@ -199,6 +223,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     closeManageUsers: () => setIsManageUsersOpen(false),
     refresh,
     login,
+    consumePostLoginAction: () => {
+      const act = postLoginAction.current;
+      postLoginAction.current = null;
+      return act;
+    },
     setup,
     finishSetup,
     skipSetup,
@@ -219,3 +248,5 @@ export const useAuth = () => {
   }
   return context;
 };
+
+export const useOptionalAuth = () => useContext(AuthContext);

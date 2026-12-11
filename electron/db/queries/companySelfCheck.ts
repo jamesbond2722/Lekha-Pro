@@ -1,4 +1,5 @@
 import type { SqliteDatabase } from '../types';
+import { getFormatKeys } from '../../engine/reports/statementFormatKeys';
 
 export interface SelfCheckResult {
   passed: boolean;
@@ -47,7 +48,7 @@ export function runCompanySelfCheck(db: SqliteDatabase, formatCode: string): Sel
   }
 
   // 4. Primary format mandatory lines exist
-  const mandatoryLines = ['BS.L.TOT', 'BS.A.TOT', 'PL.XV'];
+  const mandatoryLines = getFormatKeys(formatCode).mandatoryLines;
   for (const mCode of mandatoryLines) {
     const found = db.prepare('SELECT 1 FROM fs_lines WHERE format_code = ? AND line_code = ?').get(formatCode, mCode);
     if (!found) {

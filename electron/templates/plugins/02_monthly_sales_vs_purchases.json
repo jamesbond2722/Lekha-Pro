@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.1",
+  "name": "Monthly Sales vs Purchases",
+  "version": "1.0.0",
+  "author": "LekhaPro Library",
+  "description": "Compares total Sales and Purchases month by month.",
+  "whatItDoes": "Groups posted Sales and Purchase vouchers by YYYY-MM.",
+  "dataItReads": "Posted Sales and Purchase vouchers",
+  "capability": "custom_report",
+  "payload": {
+    "capability": "custom_report",
+    "sql": "SELECT SUBSTR(date, 1, 7) AS month, SUM(CASE WHEN voucher_type = 'Sales' THEN total_paise ELSE 0 END) AS sales_paise, SUM(CASE WHEN voucher_type = 'Purchase' THEN total_paise ELSE 0 END) AS purchases_paise FROM vouchers WHERE voucher_type IN ('Sales', 'Purchase') AND is_cancelled = 0 AND is_optional = 0 GROUP BY SUBSTR(date, 1, 7) ORDER BY month DESC",
+    "columns": [
+      {
+        "key": "month",
+        "label": "Month",
+        "align": "left",
+        "format": "text"
+      },
+      {
+        "key": "sales_paise",
+        "label": "Sales Total",
+        "align": "right",
+        "format": "paise"
+      },
+      {
+        "key": "purchases_paise",
+        "label": "Purchases Total",
+        "align": "right",
+        "format": "paise"
+      }
+    ]
+  }
+}

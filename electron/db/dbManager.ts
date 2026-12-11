@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import type { SqliteDatabase, OpenCompanyResult, CompanySettingsRecord } from './types';
 import { runMigrations } from './migrationRunner';
+import { createPreMigrationBackup, verifyDatabaseIntegrity } from './dbSafety';
 
 let activeCompanyDb: SqliteDatabase | null = null;
 let activeCompanyPath: string | null = null;
@@ -42,6 +43,14 @@ export function openCompanyDatabase(
     db.pragma('temp_store = MEMORY');
     db.pragma('cache_size = -64000');
 
+    // Verify existing file integrity and take a safety backup before applying migrations
+    const integrity = verifyDatabaseIntegrity(db);
+    if (!integrity.ok) {
+      db.close();
+      throw new Error(`Company database integrity check failed: ${integrity.message}. Restore from your latest backup.`);
+    }
+    createPreMigrationBackup(filePath);
+
     // Run migrations
     const migrationRes = runMigrations(db, filePath, migrationsDir);
 
@@ -68,6 +77,11 @@ export function openCompanyDatabase(
 
 export function closeCompanyDatabase(): boolean {
   if (activeCompanyDb) {
+    try {
+      activeCompanyDb.pragma('wal_checkpoint(TRUNCATE)');
+    } catch (walErr) {
+      console.warn('[dbManager] WAL checkpoint warning:', walErr instanceof Error ? walErr.message : String(walErr));
+    }
     try {
       activeCompanyDb.close();
     } catch (e) {
@@ -101,7 +115,8 @@ function getActiveCompanySettings(): CompanySettingsRecord | null {
   try {
     const row = activeCompanyDb.prepare('SELECT * FROM settings LIMIT 1').get() as CompanySettingsRecord | undefined;
     return row || null;
-  } catch {
+  } catch (settingsErr) {
+    console.warn('[dbManager] Could not read settings:', settingsErr instanceof Error ? settingsErr.message : String(settingsErr));
     return null;
   }
 }

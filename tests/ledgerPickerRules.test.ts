@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   getPickerLedgers,
   groupNameFor,
+  pickerFieldFor,
   PICKER_RULES,
   PickerGroupLike,
   PickerLedgerLike
@@ -158,5 +159,52 @@ describe('the rules table uses real group names', () => {
     for (const type of ['Contra', 'Payment', 'Receipt', 'Sales', 'Purchase', 'Credit Note', 'Debit Note', 'Journal']) {
       expect(types.has(type), `no picker rule for ${type}`).toBe(true);
     }
+  });
+
+  it('Round 1: Sales.sales, Credit Note.sales, Debit Note.purchase filter strictly and hide unrelated ledgers', () => {
+    const extraLedgers: PickerLedgerLike[] = [
+      ...ledgers,
+      ledger('l_auditor', 'Auditor Fees', 'grp_indirect_exp'),
+      ledger('l_bank_chg', 'Bank Charges', 'grp_indirect_exp')
+    ];
+    const salesOpts = ids(getPickerLedgers({ voucherType: 'Sales', field: 'sales', ledgers: extraLedgers, groups }));
+    expect(salesOpts).toEqual(['l_sales']);
+    expect(salesOpts).not.toContain('l_auditor');
+    expect(salesOpts).not.toContain('l_bank_chg');
+
+    const cnOpts = ids(getPickerLedgers({ voucherType: 'Credit Note', field: 'sales', ledgers: extraLedgers, groups }));
+    expect(cnOpts).toEqual(['l_sales']);
+
+    const dnOpts = ids(getPickerLedgers({ voucherType: 'Debit Note', field: 'purchase', ledgers: extraLedgers, groups }));
+    expect(dnOpts).toEqual(['l_purchase']);
+
+    const allOpts = ids(getPickerLedgers({ voucherType: 'Sales', field: 'sales', ledgers: extraLedgers, groups, showAll: true }));
+    expect(allOpts).toContain('l_auditor');
+    expect(allOpts).toContain('l_bank_chg');
+  });
+
+  it('Round 1: Contra excludes Sundry Creditors even if its parent chain contains Bank Accounts', () => {
+    const weirdGroups: PickerGroupLike[] = [
+      ...groups,
+      { id: 'grp_weird_cred', name: 'Sundry Creditors', parentGroupId: 'grp_bank' }
+    ];
+    const adi = ledger('l_adi', 'ADI DISTRIBUTORS', 'grp_creditors');
+    const adiWeird = ledger('l_adi_weird', 'ADI WEIRD', 'grp_weird_cred');
+    const rows = ids(getPickerLedgers({ voucherType: 'Contra', ledgers: [...ledgers, adi, adiWeird], groups: weirdGroups }));
+    expect(rows).not.toContain('l_adi');
+    expect(rows).not.toContain('l_adi_weird');
+    expect(rows).toContain('l_cash');
+    expect(rows).toContain('l_bank');
+  });
+
+  it('Round 8: pickerFieldFor maps voucherType and side uniformly across grids', () => {
+    expect(pickerFieldFor('Payment', 'Cr')).toBe('account');
+    expect(pickerFieldFor('Payment', 'Dr')).toBe('particulars');
+    expect(pickerFieldFor('Receipt', 'Dr')).toBe('account');
+    expect(pickerFieldFor('Receipt', 'Cr')).toBe('particulars');
+    expect(pickerFieldFor('Contra', 'Dr')).toBe('line');
+    expect(pickerFieldFor('Contra', 'Cr')).toBe('line');
+    expect(pickerFieldFor('Journal', 'Dr')).toBe('line');
+    expect(pickerFieldFor('Journal', 'Cr')).toBe('line');
   });
 });

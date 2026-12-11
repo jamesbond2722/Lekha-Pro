@@ -1,5 +1,7 @@
 import * as crypto from 'crypto';
 import type { SqliteDatabase } from '../db/types';
+import { withAudit } from './audit/withAudit';
+import { cancelVoucher, hasEditLogTable, loadVoucherAuditSnapshot } from './cancelVoucher';
 import { assertVoucherNotLocked } from './lockDates';
 import { allocateNextVoucherNumber } from './voucherSeries';
 import { getVoucherTypeConfig } from './vouchers/voucherMatrix';
@@ -8,11 +10,12 @@ import {
   insertVoucherEntriesAndDimensions,
   insertVoucherStockMovements
 } from './vouchers/voucherInserters';
-import type { 
-  PostVoucherInput, 
-  PostVoucherResult, 
-  CancelVoucherResult 
-} from './types';
+import { recordTdsDeduction } from './tax/tdsCalculationEngine';
+import { recordVoucherGstLines, classifySupplyType } from './gst/voucherGstEngine';
+import { attributeHeaderTaxToLines } from './gst/voucherGstAttribution';
+import type { PostVoucherInput, PostVoucherResult } from './types';
+
+export { cancelVoucher };
 
 export function postVoucher(
   db: SqliteDatabase,
@@ -65,6 +68,7 @@ export function postVoucher(
       assertVoucherNotLocked(db, {
         voucherDate: input.date,
         voucherTypeId: input.voucherTypeId,
+        voucherType: input.voucherType,
         voucherId,
         overridePassword: input.overridePassword,
         overrideReason: input.overrideReason,
@@ -86,64 +90,206 @@ export function postVoucher(
       }
 
       // Allocate sequential voucher number from series
-      let allocatedSeriesId = input.seriesId || null;
       let assignedNumber = input.voucherNumber;
 
       if (existing) {
-        assignedNumber = existing.voucher_number;
+        const reqNum = input.voucherNumber?.trim();
+        if (input.preserveRequestedNumber && reqNum && reqNum !== existing.voucher_number) {
+          const dupNum = db
+            .prepare('SELECT id FROM vouchers WHERE voucher_type = ? AND voucher_number = ? AND id != ? LIMIT 1')
+            .get(input.voucherType, reqNum, voucherId);
+          if (dupNum) {
+            throw new Error(`Voucher number "${reqNum}" is already used on another ${input.voucherType} voucher.`);
+          }
+          assignedNumber = reqNum;
+        } else {
+          assignedNumber = existing.voucher_number;
+        }
       } else {
         const alloc = allocateNextVoucherNumber(db, {
           voucherType: input.voucherType,
           voucherDate: input.date,
           seriesId: input.seriesId,
-          requestedNumber: input.voucherNumber
+          requestedNumber: input.voucherNumber,
+          preserveRequestedNumber: input.preserveRequestedNumber
         });
         assignedNumber = alloc.voucherNumber;
-        allocatedSeriesId = alloc.seriesId;
+        if (!input.seriesId && alloc.seriesId) input.seriesId = alloc.seriesId;
       }
 
-      // Insert header, charges, entries, dimensions & stock movements
-      const totalPaise = insertVoucherHeader(db, input, voucherId, assignedNumber, vTypeConfig, !!existing, vType.id, totalDr);
-      insertVoucherEntriesAndDimensions(db, voucherId, input.date, input);
-      insertVoucherStockMovements(db, voucherId, input.date, input);
+      const executeWrite = () => {
+        const totalPaise = insertVoucherHeader(db, input, voucherId, assignedNumber, vTypeConfig, !!existing, vType.id, totalDr);
+        insertVoucherEntriesAndDimensions(db, voucherId, input.date, input);
+        insertVoucherStockMovements(db, voucherId, input.date, input);
 
-      // Append Audit Log Entry (Rule 9)
-      const auditId = `audit_${crypto.randomUUID()}`;
-      db.prepare(`
-        INSERT INTO audit_log (id, entity_type, entity_id, action, details_json, performed_by, created_at)
-        VALUES (?, 'voucher', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-      `).run(
-        auditId,
-        voucherId,
-        existing ? 'update' : 'create',
-        JSON.stringify({
-          voucherNumber: assignedNumber,
-          voucherType: input.voucherType,
-          totalPaise,
-          date: input.date
-        }),
-        input.performedBy || 'User'
-      );
+        // Auto-record GST line items for GST-bearing regular vouchers
+        const GST_VOUCHER_TYPES = new Set(['Sales', 'Purchase', 'Credit Note', 'Debit Note', 'Sales Return', 'Purchase Return']);
+        if (GST_VOUCHER_TYPES.has(input.voucherType) && !input.isOptional) {
+          const partyMeta = input.partyLedgerId
+            ? (db.prepare('SELECT gstin FROM ledgers WHERE id = ?').get(input.partyLedgerId) as { gstin?: string | null } | undefined)
+            : undefined;
+          const supplyType = classifySupplyType({
+            partyGstin: partyMeta?.gstin,
+            isInterState: Boolean(input.isInterState),
+            invoiceValuePaise: totalPaise,
+            isRcm: Boolean(input.isRcm)
+          });
+          if (input.stockMovements && input.stockMovements.length > 0) {
+            const hsnRows = db.prepare('SELECT id, hsn_code FROM stock_items').all() as Array<{ id: string; hsn_code: string }>;
+            const hsnMap = new Map(hsnRows.map((r) => [r.id, r.hsn_code]));
+            const itemLines = input.stockMovements.map((sm, i) => {
+              const rateBp = Math.round((sm.gstRatePercent || 0) * 100);
+              return {
+                lineNo: i + 1,
+                hsn: hsnMap.get(sm.itemId) || '9999',
+                taxable_paise: Math.round(sm.amountPaise || 0),
+                rate_bp: rateBp,
+                cgst_paise: Math.round(sm.cgstPaise || 0),
+                sgst_paise: Math.round(sm.sgstPaise || 0),
+                igst_paise: Math.round(sm.igstPaise || 0),
+                supply_type: rateBp === 0 && !input.isRcm ? 'NIL' : supplyType
+              };
+            });
+            const chargeLines = ((input as any).charges || [])
+              .filter((c: any) => Math.round(c.amountPaise || 0) !== 0)
+              .map((c: any, idx: number) => {
+                const cAmt = Math.round(c.amountPaise || 0);
+                const cRateBp = c.isGstApplicable ? Math.round((c.gstRatePercent || 0) * 100) : 0;
+                const cTax = cRateBp > 0 ? Math.round((cAmt * cRateBp) / 10000) : 0;
+                const halfTax = Math.floor(cTax / 2);
+                return {
+                  lineNo: itemLines.length + idx + 1,
+                  hsn: '9965',
+                  taxable_paise: cAmt,
+                  rate_bp: cRateBp,
+                  cgst_paise: input.isInterState ? 0 : halfTax,
+                  sgst_paise: input.isInterState ? 0 : cTax - halfTax,
+                  igst_paise: input.isInterState ? cTax : 0,
+                  supply_type: cRateBp === 0 && !input.isRcm ? 'NIL' : supplyType
+                };
+              });
+            const rawLines = [...itemLines, ...chargeLines];
+            const attributed = attributeHeaderTaxToLines(
+              rawLines,
+              {
+                cgstPaise: input.cgstPaise || 0,
+                sgstPaise: input.sgstPaise || 0,
+                igstPaise: input.igstPaise || 0
+              },
+              supplyType
+            );
+            recordVoucherGstLines(
+              db,
+              voucherId,
+              attributed.map((l) => ({
+                lineNo: l.lineNo!,
+                hsn: l.hsn!,
+                taxablePaise: l.taxable_paise,
+                rateBp: l.rate_bp,
+                cgstPaise: l.cgst_paise,
+                sgstPaise: l.sgst_paise,
+                igstPaise: l.igst_paise,
+                supplyType: (l.supply_type as any) || supplyType
+              }))
+            );
+          } else {
+            const sub = Math.round(input.subtotalPaise || 0);
+            const cgst = Math.round(input.cgstPaise || 0);
+            const sgst = Math.round(input.sgstPaise || 0);
+            const igst = Math.round(input.igstPaise || 0);
+            if (sub > 0 || cgst > 0 || sgst > 0 || igst > 0) {
+              const totTax = cgst + sgst + igst;
+              const rateBp = sub > 0 && totTax > 0 ? Math.round((totTax * 10000) / sub) : 0;
+              recordVoucherGstLines(db, voucherId, [{
+                lineNo: 1,
+                hsn: '9999',
+                taxablePaise: sub,
+                rateBp,
+                cgstPaise: cgst,
+                sgstPaise: sgst,
+                igstPaise: igst,
+                supplyType: totTax === 0 && !input.isRcm ? 'NIL' : supplyType
+              }]);
+            }
+          }
+        }
 
-      // Update FTS5 Search Index (Task 6.13)
-      try {
-        db.prepare('DELETE FROM search_index WHERE ref_id = ?').run(voucherId);
+        // Record or refresh statutory TDS deduction atomically with this voucher
+        if (existing) {
+          db.prepare('UPDATE tds_deductions SET is_cancelled = 1 WHERE voucher_id = ? AND is_cancelled = 0').run(voucherId);
+        }
+        if (input.tdsDeduction && input.tdsDeduction.tdsPaise > 0 && !input.isOptional) {
+          recordTdsDeduction(db, {
+            voucherId,
+            partyId: input.tdsDeduction.partyId,
+            sectionCode: input.tdsDeduction.sectionCode,
+            basePaise: Math.round(input.tdsDeduction.basePaise),
+            rateBp: Math.round(input.tdsDeduction.rateBp),
+            tdsPaise: Math.round(input.tdsDeduction.tdsPaise),
+            deductedOn: input.date,
+            certNo: input.tdsDeduction.certNo,
+            context: { userId: input.performedBy || 'User' }
+          });
+        }
+
+        // Append Audit Log Entry (Rule 9)
+        const auditId = `audit_${crypto.randomUUID()}`;
         db.prepare(`
-          INSERT INTO search_index (kind, ref_id, title, subtitle, search_text)
-          VALUES ('voucher', ?, ?, ?, ?)
+          INSERT INTO audit_log (id, entity_type, entity_id, action, details_json, performed_by, created_at)
+          VALUES (?, 'voucher', ?, ?, ?, ?, CURRENT_TIMESTAMP)
         `).run(
+          auditId,
           voucherId,
-          assignedNumber,
-          `${input.voucherType} • ${input.date}`,
-          `${assignedNumber} ${input.voucherType} ${input.narration || ''} ${input.referenceNo || ''}`
+          existing ? 'update' : 'create',
+          JSON.stringify({
+            voucherNumber: assignedNumber,
+            voucherType: input.voucherType,
+            totalPaise,
+            date: input.date
+          }),
+          input.performedBy || 'User'
         );
-      } catch {}
 
-      return {
-        success: true,
-        voucherId,
-        voucherNumber: assignedNumber
+        // Update FTS5 Search Index (Task 6.13)
+        try {
+          db.prepare('DELETE FROM search_index WHERE ref_id = ?').run(voucherId);
+          db.prepare(`
+            INSERT INTO search_index (kind, ref_id, title, subtitle, search_text)
+            VALUES ('voucher', ?, ?, ?, ?)
+          `).run(
+            voucherId,
+            assignedNumber,
+            `${input.voucherType} • ${input.date}`,
+            `${assignedNumber} ${input.voucherType} ${input.narration || ''} ${input.referenceNo || ''}`
+          );
+        } catch (idxErr) {
+          console.warn('[postVoucher] FTS5 search index update failed:', idxErr instanceof Error ? idxErr.message : String(idxErr));
+        }
+
+        return {
+          success: true,
+          voucherId,
+          voucherNumber: assignedNumber
+        };
       };
+
+      if (hasEditLogTable(db)) {
+        return withAudit({
+          db,
+          entityType: 'voucher',
+          entityId: voucherId,
+          action: existing ? 'ALTER' : 'CREATE',
+          loadBefore: () => (existing ? loadVoucherAuditSnapshot(db, voucherId) : null),
+          operation: executeWrite,
+          loadAfter: () => loadVoucherAuditSnapshot(db, voucherId),
+          context: {
+            userId: input.performedBy || 'User',
+            reason: input.overrideReason || (existing ? `Updated ${input.voucherType} #${assignedNumber}` : `Created ${input.voucherType} #${assignedNumber}`)
+          }
+        });
+      }
+
+      return executeWrite();
     });
 
     return postTransaction();
@@ -152,49 +298,5 @@ export function postVoucher(
       success: false,
       error: error?.message || 'Failed to post voucher'
     };
-  }
-}
-
-export function cancelVoucher(
-  db: SqliteDatabase,
-  voucherId: string,
-  cancelledReason: string,
-  performedBy?: string
-): CancelVoucherResult {
-  try {
-    const cancelTx = db.transaction(() => {
-      const voucher = db.prepare('SELECT * FROM vouchers WHERE id = ?').get(voucherId) as any;
-      if (!voucher) throw new Error(`Voucher with ID ${voucherId} not found.`);
-      if (voucher.is_cancelled === 1) throw new Error('Voucher is already cancelled.');
-
-      assertVoucherNotLocked(db, {
-        voucherDate: voucher.date,
-        voucherTypeId: voucher.voucher_type_id,
-        voucherId,
-        userId: performedBy
-      });
-
-      const now = new Date().toISOString();
-      db.prepare(`
-        UPDATE vouchers SET is_cancelled = 1, cancelled_at = ?, cancelled_reason = ?, updated_at = ? WHERE id = ?
-      `).run(now, cancelledReason, now, voucherId);
-
-      const auditId = `audit_${crypto.randomUUID()}`;
-      db.prepare(`
-        INSERT INTO audit_log (id, entity_type, entity_id, action, details_json, performed_by, created_at)
-        VALUES (?, 'voucher', ?, 'cancel', ?, ?, CURRENT_TIMESTAMP)
-      `).run(
-        auditId,
-        voucherId,
-        JSON.stringify({ reason: cancelledReason, cancelledAt: now, originalNumber: voucher.voucher_number }),
-        performedBy || 'User'
-      );
-
-      return { success: true, voucherId };
-    });
-
-    return cancelTx();
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Failed to cancel voucher' };
   }
 }

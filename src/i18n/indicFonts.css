@@ -1,0 +1,155 @@
+/* Authentic offline desktop & print Indic typography rules.
+ * Prioritizes genuine local Nudi / Windows Nirmala / Traditional print faces
+ * and scopes each face strictly to its script's Unicode block so Latin, digits,
+ * GSTINs, dates, and the Rupee symbol (₹) always render crisply in Inter / Segoe UI.
+ */
+
+/* Kannada — Explicit bold-weight synthesis on Tiro Kannada (avoids fallback to Google Anek / Nirmala on bold headings) */
+@font-face {
+  font-family: 'Tiro Kannada';
+  font-style: normal;
+  font-weight: 500 900;
+  font-display: swap;
+  src:
+    url('@fontsource/tiro-kannada/files/tiro-kannada-kannada-400-normal.woff2') format('woff2'),
+    url('@fontsource/tiro-kannada/files/tiro-kannada-kannada-400-normal.woff') format('woff');
+  unicode-range: U+0951-0952, U+0964-0965, U+0C80-0CF3, U+200C-200D;
+}
+
+/* Kannada — Genuine Nudi Unicode / Karnataka desktop faces without broken NudiParijatha_Bold clobbering */
+@font-face {
+  font-family: 'Lekha Nudi Heritage';
+  font-style: normal;
+  font-weight: 100 500;
+  font-display: swap;
+  src:
+    local('NudiUni01e'),
+    local('HMS'),
+    local('NudiUni05e'),
+    local('NudiUni02e'),
+    local('NudiUni10e'),
+    local('Sampige'),
+    local('Mallige'),
+    local('Kedage'),
+    local('Tunga');
+  unicode-range: U+0951-0952, U+0964-0965, U+0C80-0CF3, U+200C-200D;
+}
+
+@font-face {
+  font-family: 'Lekha Nudi Heritage';
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: swap;
+  src:
+    local('NudiUni01ebold'),
+    local('NUDI UC 01 E '),
+    local('NUDIUC01EBold'),
+    local('NudiUni01e'),
+    local('NudiUni05e'),
+    local('Sampige Bold'),
+    local('Tunga Bold');
+  unicode-range: U+0951-0952, U+0964-0965, U+0C80-0CF3, U+200C-200D;
+}
+
+@font-face {
+  font-family: 'Lekha Kannada Native';
+  font-style: normal;
+  font-weight: 100 500;
+  font-display: swap;
+  src: local('Nirmala Text'), local('Nirmala UI'), local('Tunga');
+  unicode-range: U+0951-0952, U+0964-0965, U+0C80-0CF3, U+200C-200D;
+}
+
+@font-face {
+  font-family: 'Lekha Kannada Native';
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: swap;
+  src: local('Nirmala Text Bold'), local('Nirmala UI Bold'), local('Tunga Bold'), local('Nirmala Text'), local('Nirmala UI');
+  unicode-range: U+0951-0952, U+0964-0965, U+0C80-0CF3, U+200C-200D;
+}
+
+/* Devanagari (Hindi / Marathi) — Traditional print & Windows Nirmala */
+@font-face {
+  font-family: 'Lekha Devanagari Heritage';
+  font-style: normal;
+  font-weight: 100 500;
+  font-display: swap;
+  src:
+    local('Kokila'),
+    local('Aparajita'),
+    local('Utsaah'),
+    local('Mangal'),
+    local('Devanagari Sangam MN'),
+    local('Nirmala Text'),
+    local('Nirmala UI');
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+200C-200D;
+}
+
+@font-face {
+  font-family: 'Lekha Devanagari Heritage';
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: swap;
+  src:
+    local('Kokila Bold'),
+    local('Aparajita Bold'),
+    local('Mangal Bold'),
+    local('Nirmala Text Bold'),
+    local('Nirmala UI Bold'),
+    local('Kokila'),
+    local('Aparajita'),
+    local('Nirmala Text'),
+    local('Nirmala UI');
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+200C-200D;
+}
+
+/* Tamil — Traditional print & Windows Nirmala */
+@font-face {
+  font-family: 'Lekha Tamil Heritage';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: local('Vijaya'), local('Tamil Sangam MN'), local('Latha'), local('Nirmala Text'), local('Nirmala UI');
+  unicode-range: U+0B80-0BFF, U+200C-200D;
+}
+
+/* Telugu — Traditional print & Windows Nirmala */
+@font-face {
+  font-family: 'Lekha Telugu Heritage';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: local('Vani'), local('Telugu Sangam MN'), local('Gautami'), local('Nirmala Text'), local('Nirmala UI');
+  unicode-range: U+0C00-0C7F, U+200C-200D;
+}
+
+/* Gujarati — Traditional desktop face & Windows Nirmala */
+@font-face {
+  font-family: 'Lekha Gujarati Heritage';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: local('Shruti'), local('Gujarati Sangam MN'), local('Nirmala Text'), local('Nirmala UI');
+  unicode-range: U+0A80-0AFF, U+200C-200D;
+}
+
+/* Bengali — Shonar Bangla editorial serif & Windows Nirmala */
+@font-face {
+  font-family: 'Lekha Bangla Heritage';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: local('Shonar Bangla'), local('Bangla Sangam MN'), local('Vrinda'), local('Nirmala Text'), local('Nirmala UI');
+  unicode-range: U+0980-09FF, U+200C-200D;
+}
+
+/* Malayalam — Traditional desktop book face & Windows Nirmala */
+@font-face {
+  font-family: 'Lekha Malayalam Heritage';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: local('Kartika'), local('Malayalam Sangam MN'), local('Nirmala Text'), local('Nirmala UI');
+  unicode-range: U+0D00-0D7F, U+200C-200D;
+}

@@ -78,6 +78,7 @@ const operationSources = [
   'electron/db/queries/gstDomainRouter.ts',
   'electron/db/queries/inventoryDomainRouter.ts',
   'electron/db/queries/backupDomainRouter.ts',
+  'electron/db/queries/institutionDomainRouter.ts',
   'electron/db/reportHandlers.ts'
 ].filter(exists);
 

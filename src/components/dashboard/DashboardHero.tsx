@@ -16,28 +16,28 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
   onOpenShortcuts
 }) => {
   return (
-    <div className="bg-gradient-to-r from-[#112744] via-[#153457] to-[#0E223B] border border-[#23456C] rounded-2xl p-6 shadow-xl relative overflow-hidden">
+    <div className="bg-surface border border-line rounded-2xl p-6 shadow-sm relative overflow-hidden">
       {/* Subtle decorative glow */}
-      <div className="absolute -right-12 -top-12 w-64 h-64 bg-amber-400/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div className="absolute -right-12 -top-12 w-64 h-64 bg-accent-soft opacity-60 rounded-full blur-3xl pointer-events-none"></div>
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
         <div>
-          <div className="flex items-center space-x-2">
-            <span className="text-xs uppercase font-mono font-extrabold tracking-wider bg-[#F7B500] text-slate-950 px-2 py-0.5 rounded">
-              SIMPLIFIED DESK
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold bg-accent-soft text-accent border border-line px-2.5 py-0.5 rounded-full">
+              Guided Desk
             </span>
-            <span className="text-xs bg-[#107C41] text-emerald-100 font-mono px-2 py-0.5 rounded font-bold flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+            <span className="text-xs bg-surface-subtle text-success border border-line px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-success"></span>
               <span>Active: {activeCompany?.name}</span>
             </span>
           </div>
 
-          <h1 className="text-2xl md:text-3xl font-black text-white mt-2 tracking-tight">
+          <h1 className="text-2xl md:text-3xl font-bold text-fg mt-2.5 tracking-tight">
             Welcome to LekhaPro
           </h1>
 
-          <p className="text-xs md:text-sm text-slate-300 mt-1 max-w-xl leading-relaxed">
-            Your 100% offline accounting and GST assistant. Click any action below or use Tally keyboard shortcuts to record entries.
+          <p className="text-xs md:text-sm text-fg-secondary mt-1 max-w-xl leading-relaxed">
+            Your 100% offline accounting and GST assistant. Click any action below or use keyboard shortcuts to record entries.
           </p>
         </div>
 
@@ -45,23 +45,23 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
         <div className="flex items-center space-x-2">
           <button
             onClick={() => setShowFigures(!showFigures)}
-            className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition shadow-sm ${
-              showFigures 
-                ? 'bg-amber-950/70 border-amber-600 text-amber-300' 
-                : 'bg-[#142C48] border-[#2C4F76] text-slate-300 hover:text-white'
+            className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition ${
+              showFigures
+                ? 'bg-accent-soft border-accent text-accent'
+                : 'bg-surface-subtle border-line text-fg-secondary hover:text-fg'
             }`}
             title="Toggle financial figures on or off"
           >
-            {showFigures ? <EyeOff className="w-4 h-4 text-amber-400" /> : <Eye className="w-4 h-4 text-slate-400" />}
+            {showFigures ? <EyeOff className="w-4 h-4 text-accent" /> : <Eye className="w-4 h-4 text-fg-muted" />}
             <span>{showFigures ? 'Hide Figures' : 'Show Figures'}</span>
           </button>
 
           <button
             onClick={onOpenShortcuts}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#142C48] hover:bg-[#1C3E60] border border-[#2C4F76] text-xs text-amber-300 transition"
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-surface-subtle hover:bg-app border border-line text-xs font-medium text-fg hover:text-accent transition"
             title="Keyboard Shortcuts Cheatsheet"
           >
-            <HelpCircle className="w-4 h-4" />
+            <HelpCircle className="w-4 h-4 text-accent" />
             <span>Shortcuts (?)</span>
           </button>
         </div>

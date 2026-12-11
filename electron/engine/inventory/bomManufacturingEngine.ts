@@ -7,6 +7,8 @@
 import * as crypto from 'crypto';
 import type { SqliteDatabase } from '../../db/types';
 import { withAudit } from '../audit/withAudit';
+import { allocateNextVoucherNumber } from '../voucherSeries';
+import { assertVoucherNotLocked } from '../lockDates';
 import type { BomRecord, BomLine, BomByproduct } from './types';
 
 export function createOrUpdateBom(
@@ -134,16 +136,35 @@ export function executeManufacturingJournal(
     action: 'CREATE',
     loadBefore: () => null,
     operation: () => {
-      // 1. Ensure voucher header exists
+      // 1. Validate lock date & resolve Stock Journal voucher type + sequential voucher number
       const vType = db.prepare("SELECT id FROM voucher_types WHERE name = 'Stock Journal'").get() as { id: string } | undefined;
-      const vTypeId = vType ? vType.id : 'vtype_stock_journal';
+      let vTypeId = vType?.id;
+      if (!vTypeId) {
+        vTypeId = 'vtype_stock_journal';
+        db.prepare(`
+          INSERT OR IGNORE INTO voucher_types (id, name, category, numbering_method, affects_stock, affects_accounts)
+          VALUES ('vtype_stock_journal', 'Stock Journal', 'Journal', 'Auto', 1, 0)
+        `).run();
+      }
+
+      assertVoucherNotLocked(db, {
+        voucherDate: input.date,
+        voucherTypeId: vTypeId,
+        voucherType: 'Stock Journal',
+        userId: input.context?.userId
+      });
+
+      const alloc = allocateNextVoucherNumber(db, {
+        voucherType: 'Stock Journal',
+        voucherDate: input.date
+      });
 
       db.prepare(`
         INSERT INTO vouchers (
           id, voucher_type_id, voucher_type, voucher_number, date,
           narration, total_paise, is_cancelled, created_at, updated_at
         ) VALUES (?, ?, 'Stock Journal', ?, ?, ?, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-      `).run(voucherId, vTypeId, `MFG-${Date.now().toString().slice(-6)}`, input.date, `Manufacturing of ${bom.name}`);
+      `).run(voucherId, vTypeId, alloc.voucherNumber, input.date, `Manufacturing of ${bom.name}`);
 
       // 2. Consume components (OUT movements)
       const insertMov = db.prepare(`
@@ -191,4 +212,20 @@ export function executeManufacturingJournal(
     loadAfter: (res) => res,
     context: input.context
   });
+}
+
+export function listBoms(db: SqliteDatabase): Array<BomRecord & { itemName: string }> {
+  const rows = db.prepare(`
+    SELECT b.id, si.name AS item_name
+    FROM boms b
+    JOIN stock_items si ON b.item_id = si.id
+    ORDER BY b.name ASC
+  `).all() as Array<{ id: string; item_name: string }>;
+
+  return rows
+    .map((r) => {
+      const full = getBomById(db, r.id);
+      return full ? { ...full, itemName: r.item_name } : null;
+    })
+    .filter((b): b is BomRecord & { itemName: string } => Boolean(b));
 }

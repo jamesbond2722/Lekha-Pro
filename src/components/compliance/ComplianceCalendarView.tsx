@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
-import { Calendar, Filter } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, Calendar, Filter } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { taxService } from '../../services/taxService';
+import { ModalShell } from '../common/ModalShell';
 
 export interface DueDateItem {
   id: string;
@@ -13,24 +16,53 @@ export interface DueDateItem {
   ackNumber?: string;
 }
 
-export const ComplianceCalendarView: React.FC = () => {
+export const ComplianceCalendarView: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
+  const { activeCompany, currentDate, setActiveView } = useApp();
+  const fyYear = Number((activeCompany?.financialYearStart || currentDate || '').slice(0, 4)) || new Date().getFullYear();
+  const fyShort = `${fyYear}-${String((fyYear + 1) % 100).padStart(2, '0')}`;
+
   const [items, setItems] = useState<DueDateItem[]>([]);
   const [filterCategory, setFilterCategory] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [selectedItem, setSelectedItem] = useState<DueDateItem | null>(null);
   const [ackNo, setAckNo] = useState('');
-  const [filingDate, setFilingDate] = useState(new Date().toISOString().slice(0, 10));
+  const [filingDate, setFilingDate] = useState(currentDate || new Date().toISOString().slice(0, 10));
+
+  const loadCalendar = async () => {
+    try {
+      const list = await taxService.getComplianceCalendar(fyYear, currentDate);
+      if (Array.isArray(list)) setItems(list);
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    loadCalendar();
+  }, [fyYear, currentDate]);
 
   const filtered = items.filter((item) => {
     if (filterCategory !== 'ALL' && item.category !== filterCategory) return false;
     if (filterStatus === 'PENDING' && item.status !== 'PENDING') return false;
+    if (filterStatus === 'OVERDUE' && item.status !== 'OVERDUE') return false;
     if (filterStatus === 'FILED' && item.status !== 'FILED') return false;
     return true;
   });
 
-  const handleMarkFiled = (e: React.FormEvent) => {
+  const handleMarkFiled = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
+    try {
+      await taxService.markComplianceFiled({
+        id: selectedItem.id,
+        category: selectedItem.category,
+        title: selectedItem.title,
+        period: selectedItem.period,
+        dueDate: selectedItem.dueDate,
+        filedOn: filingDate,
+        ackNumber: ackNo.trim() || undefined
+      });
+    } catch { /* fallback */ }
     setItems((prev) =>
       prev.map((i) =>
         i.id === selectedItem.id
@@ -46,34 +78,58 @@ export const ComplianceCalendarView: React.FC = () => {
   const totalPending = items.filter((i) => i.status === 'PENDING').length;
 
   return (
-    <div className="h-full flex flex-col bg-[#0A192F] text-slate-100 overflow-y-auto p-4 space-y-4">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#102A45] p-3.5 rounded border border-[#234E70]">
-        <div className="flex items-center space-x-3">
-          <Calendar className="w-6 h-6 text-amber-400" />
-          <div>
-            <h1 className="text-base font-bold text-white font-mono uppercase tracking-wider">
-              Statutory Compliance & Due Date Calendar (FY 2026-27)
-            </h1>
-            <p className="text-xs text-slate-400">
-              Track GSTR-1, GSTR-3B, TDS Challans, Form 26Q, Advance Tax and ITR Filings
-            </p>
+    <div className={embedded ? 'space-y-3 text-fg' : 'h-full min-h-0 bg-app text-fg overflow-y-auto p-4 md:p-5 space-y-4'}>
+      {!embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-surface p-4 rounded-xl border border-line shadow-sm">
+          <div className="flex items-center space-x-3">
+            <button
+              type="button"
+              onClick={() => setActiveView('dashboard')}
+              className="p-1.5 rounded-lg bg-surface-subtle hover:bg-app hover:border-accent border border-line text-fg-secondary hover:text-fg transition"
+              title="Back to Home (Esc)"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <span className="p-2 rounded-xl bg-accent-soft text-accent shrink-0">
+              <Calendar className="w-5 h-5" />
+            </span>
+            <div>
+              <h1 className="text-base font-bold text-fg">
+                Statutory Compliance &amp; Due Date Calendar (FY {fyShort})
+              </h1>
+              <p className="text-xs text-fg-muted">
+                Track GSTR-1, GSTR-3B, TDS Challans, Form 26Q, Advance Tax and ITR Filings
+                {fyYear >= 2026 ? ' · Dual Income-Tax Act 2025 / 1961 refs active' : ''}
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex items-center space-x-3 text-xs">
-          <div className="bg-emerald-950/80 border border-emerald-700 px-3 py-1.5 rounded text-emerald-300 font-mono font-bold">
-            {totalFiled} Filed
-          </div>
-          <div className="bg-amber-950/80 border border-amber-700 px-3 py-1.5 rounded text-amber-300 font-mono font-bold">
-            {totalPending} Upcoming
+          <div className="flex items-center space-x-3 text-xs">
+            <div className="bg-app border border-success px-3 py-1.5 rounded text-success font-mono font-bold">
+              {totalFiled} Filed
+            </div>
+            <div className="bg-app border border-accent px-3 py-1.5 rounded text-accent font-mono font-bold">
+              {totalPending} Upcoming
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-surface px-3.5 py-2.5 rounded-xl border border-line text-xs">
+          <span className="font-semibold text-fg">Monthly Return Due Dates (FY {fyShort})</span>
+          <div className="flex items-center space-x-2">
+            <span className="bg-app border border-success px-2.5 py-0.5 rounded text-success font-mono font-bold">
+              {totalFiled} Filed
+            </span>
+            <span className="bg-app border border-accent px-2.5 py-0.5 rounded text-accent font-mono font-bold">
+              {totalPending} Upcoming
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-3 bg-[#0D2136] p-2.5 rounded border border-[#1D4064] text-xs">
-        <div className="flex items-center space-x-1.5 text-slate-400">
+      <div className="flex flex-wrap items-center gap-3 bg-app p-2.5 rounded border border-line text-xs">
+        <div className="flex items-center space-x-1.5 text-fg-muted">
           <Filter className="w-3.5 h-3.5" />
           <span>Category:</span>
         </div>
@@ -83,7 +139,7 @@ export const ComplianceCalendarView: React.FC = () => {
             type="button"
             onClick={() => setFilterCategory(cat)}
             className={`px-2.5 py-1 rounded font-mono transition ${
-              filterCategory === cat ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-300 hover:bg-[#16385B]'
+              filterCategory === cat ? 'bg-accent text-accent-fg font-bold' : 'text-fg-muted hover:bg-surface'
             }`}
           >
             {cat}
@@ -91,14 +147,14 @@ export const ComplianceCalendarView: React.FC = () => {
         ))}
 
         <div className="ml-auto flex items-center space-x-1.5">
-          <span className="text-slate-400">Status:</span>
-          {['ALL', 'PENDING', 'FILED'].map((st) => (
+          <span className="text-fg-muted">Status:</span>
+          {['ALL', 'PENDING', 'OVERDUE', 'FILED'].map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setFilterStatus(st)}
               className={`px-2.5 py-1 rounded font-mono transition ${
-                filterStatus === st ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-300 hover:bg-[#16385B]'
+                filterStatus === st ? 'bg-accent text-accent-fg font-bold' : 'text-fg-muted hover:bg-surface'
               }`}
             >
               {st}
@@ -108,63 +164,63 @@ export const ComplianceCalendarView: React.FC = () => {
       </div>
 
       {/* Calendar List */}
-      <div className="bg-[#102A45] border border-[#234E70] rounded overflow-hidden shadow">
+      <div className="bg-surface border border-line rounded overflow-hidden shadow">
         <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-[#0C2238] text-slate-300 font-mono border-b border-[#234E70]">
+          <thead className="bg-app text-fg-muted font-mono border-b border-line">
             <tr>
-              <th className="p-2.5 border-r border-[#234E70] w-32">Statutory Due Date</th>
-              <th className="p-2.5 border-r border-[#234E70] w-24 text-center">Category</th>
-              <th className="p-2.5 border-r border-[#234E70]">Compliance Task & Return</th>
-              <th className="p-2.5 border-r border-[#234E70] w-32">Period</th>
-              <th className="p-2.5 border-r border-[#234E70] w-28 text-center">Status</th>
+              <th className="p-2.5 border-r border-line w-32">Statutory Due Date</th>
+              <th className="p-2.5 border-r border-line w-24 text-center">Category</th>
+              <th className="p-2.5 border-r border-line">Compliance Task & Return</th>
+              <th className="p-2.5 border-r border-line w-32">Period</th>
+              <th className="p-2.5 border-r border-line w-28 text-center">Status</th>
               <th className="p-2.5 text-center w-36">Action / Details</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#1D4064] text-slate-200">
+          <tbody className="divide-y divide-line text-fg">
             {items.length === 0 ? (
               <tr>
-                <td colSpan={6} className="p-6 text-center text-slate-400">
+                <td colSpan={6} className="p-6 text-center text-fg-muted">
                   No statutory due dates configured yet. Due dates will be listed here once the statutory calendar data is added.
                 </td>
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={6} className="p-6 text-center text-slate-400">
+                <td colSpan={6} className="p-6 text-center text-fg-muted">
                   No due dates match the selected filters.
                 </td>
               </tr>
             ) : (
               filtered.map((item) => (
-                <tr key={item.id} className="hover:bg-[#16385B] transition">
-                  <td className="p-2.5 border-r border-[#1D4064] font-mono font-bold text-amber-300">{item.dueDate}</td>
-                  <td className="p-2.5 border-r border-[#1D4064] text-center font-mono">
-                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1C3E60] text-slate-200">
+                <tr key={item.id} className="hover:bg-surface transition">
+                  <td className="p-2.5 border-r border-line font-mono font-bold text-accent">{item.dueDate}</td>
+                  <td className="p-2.5 border-r border-line text-center font-mono">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-surface text-fg">
                       {item.category}
                     </span>
                   </td>
-                  <td className="p-2.5 border-r border-[#1D4064]">
-                    <div className="font-semibold text-slate-100">{item.title}</div>
-                    <div className="text-[11px] text-slate-400">{item.description}</div>
+                  <td className="p-2.5 border-r border-line">
+                    <div className="font-semibold text-fg">{item.title}</div>
+                    <div className="text-[11px] text-fg-muted">{item.description}</div>
                   </td>
-                  <td className="p-2.5 border-r border-[#1D4064] font-mono text-slate-300">{item.period}</td>
-                  <td className="p-2.5 border-r border-[#1D4064] text-center">
+                  <td className="p-2.5 border-r border-line font-mono text-fg-muted">{item.period}</td>
+                  <td className="p-2.5 border-r border-line text-center">
                     <span className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase ${
-                      item.status === 'FILED' ? 'bg-emerald-950 text-emerald-400 border border-emerald-700' : 'bg-amber-950 text-amber-300 border border-amber-700'
+                      item.status === 'FILED' ? 'bg-app text-success border border-success' : 'bg-app text-accent border border-accent'
                     }`}>
                       {item.status}
                     </span>
                   </td>
                   <td className="p-2.5 text-center">
                     {item.status === 'FILED' ? (
-                      <div className="text-[11px] font-mono text-emerald-400">
+                      <div className="text-[11px] font-mono text-success">
                         Filed: {item.filedOn} <br />
-                        <span className="text-slate-400">{item.ackNumber || 'Ack not recorded'}</span>
+                        <span className="text-fg-muted">{item.ackNumber || 'Ack not recorded'}</span>
                       </div>
                     ) : (
                       <button
                         type="button"
                         onClick={() => { setSelectedItem(item); setAckNo(''); }}
-                        className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded text-xs transition"
+                        className="px-2.5 py-1 bg-accent hover:bg-accent text-accent-fg font-bold rounded text-xs transition"
                       >
                         Mark as Filed
                       </button>
@@ -178,52 +234,58 @@ export const ComplianceCalendarView: React.FC = () => {
       </div>
 
       {/* Modal to Mark as Filed */}
-      {selectedItem && (
-        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#102A45] border border-amber-400/50 rounded-lg shadow-2xl max-w-md w-full p-5 space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-amber-300 uppercase font-mono">
+      <ModalShell
+        isOpen={Boolean(selectedItem)}
+        onDismiss={() => setSelectedItem(null)}
+        ariaLabel={selectedItem ? `Record Filing: ${selectedItem.title}` : 'Record Filing'}
+        maxWidthClass="max-w-md"
+        panelClassName="border-accent rounded-lg"
+      >
+        {selectedItem && (
+          <div className="p-5 space-y-4 text-xs">
+            <h3 className="text-sm font-bold text-accent uppercase font-mono">
               Record Filing: {selectedItem.title}
             </h3>
             <form onSubmit={handleMarkFiled} className="space-y-3">
               <div>
-                <label className="block text-slate-300 mb-1">Filing Date *</label>
+                <label className="block text-fg-muted mb-1">Filing Date *</label>
                 <input
                   type="date"
                   required
                   value={filingDate}
                   onChange={(e) => setFilingDate(e.target.value)}
-                  className="w-full bg-[#0B1E32] border border-[#2A5580] p-2 rounded text-white font-mono"
+                  className="w-full bg-app border border-line p-2 rounded text-fg font-mono"
                 />
               </div>
               <div>
-                <label className="block text-slate-300 mb-1">ARN / Challan CIN / Ack Number (optional)</label>
+                <label className="block text-fg-muted mb-1">ARN / Challan CIN / Ack Number (optional)</label>
                 <input
                   type="text"
                   placeholder="Enter the acknowledgement number you received"
                   value={ackNo}
                   onChange={(e) => setAckNo(e.target.value)}
-                  className="w-full bg-[#0B1E32] border border-[#2A5580] p-2 rounded text-white font-mono"
+                  className="w-full bg-app border border-line p-2 rounded text-fg font-mono"
                 />
               </div>
               <div className="flex justify-end space-x-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setSelectedItem(null)}
-                  className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded font-semibold"
+                  className="px-3 py-1.5 bg-surface hover:bg-app text-fg rounded font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded"
+                  className="px-4 py-1.5 bg-accent hover:bg-accent text-accent-fg font-bold rounded"
                 >
                   Save Filing Status
                 </button>
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </ModalShell>
     </div>
   );
 };

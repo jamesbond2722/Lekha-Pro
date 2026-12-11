@@ -8,7 +8,17 @@ import * as crypto from 'crypto';
 import type { SqliteDatabase } from '../../db/types';
 import { withAudit } from '../audit/withAudit';
 import { getTdsSection, getTdsCertificateForParty } from './tdsMasters';
+import { getCompanyPrefs } from '../companyPrefsEngine';
+import { checkTdsTcsApplicability } from '../../../src/shared/tdsTcsApplicability';
 import type { TdsCalculationResult, TdsDeductionRecord } from './types';
+
+function indianFyStartDate(isoDate: string): string {
+  const parts = isoDate.slice(0, 10).split('-').map((n) => parseInt(n, 10));
+  const y = parts[0] || new Date().getFullYear();
+  const m = parts[1] || 4;
+  const startYear = m < 4 ? y - 1 : y;
+  return `${startYear}-04-01`;
+}
 
 export function calculateTds(
   db: SqliteDatabase,
@@ -17,13 +27,10 @@ export function calculateTds(
     sectionCode: string;
     invoiceAmountPaise: number;
     date: string;
+    includeCumulativeCatchUp?: boolean;
   }
 ): TdsCalculationResult {
-  const section = getTdsSection(db, input.sectionCode);
-  if (!section) {
-    throw new Error(`TDS section "${input.sectionCode}" not found.`);
-  }
-
+  const dbSection = getTdsSection(db, input.sectionCode, input.date);
   const party = db.prepare('SELECT id, name, pan, pan_status, deductee_type FROM ledgers WHERE id = ?')
     .get(input.partyId) as any;
 
@@ -52,71 +59,72 @@ export function calculateTds(
     }
   }
 
-  // 2. Check PAN Status (Section 206AA: Higher rate of 20% if No PAN / Invalid PAN)
-  const hasValidPan = party.pan && party.pan.trim().length === 10 && party.pan_status === 'valid';
-  if (!hasValidPan) {
-    const noPanRate = section.rate_bp_no_pan || 2000; // 20%
-    const tdsPaise = Math.round((basePaise * noPanRate) / 10000);
-    return {
-      applicable: true,
-      sectionCode: input.sectionCode,
-      basePaise,
-      rateBp: noPanRate,
-      tdsPaise,
-      reason: 'No PAN / Invalid PAN: Higher rate under section 206AA applied (20%)'
-    };
+  // 2. Shared Threshold, Deductor Prefs & Rate Engine
+  const startOfYear = indianFyStartDate(input.date);
+  const ytd = db.prepare(`
+    SELECT COALESCE(SUM(base_paise), 0) AS ytd_base,
+           COALESCE(SUM(tds_paise), 0) AS ytd_tds
+    FROM tds_deductions
+    WHERE party_id = ? AND section_code = ? AND deducted_on >= ? AND deducted_on <= ? AND is_cancelled = 0
+  `).get(input.partyId, input.sectionCode, startOfYear, input.date) as { ytd_base: number; ytd_tds: number };
+
+  const prefs = getCompanyPrefs(db);
+  let entityType: string | undefined;
+  try {
+    entityType = (db.prepare('SELECT entity_type FROM company_profile LIMIT 1').get() as { entity_type?: string } | undefined)?.entity_type;
+  } catch {
+    entityType = undefined;
   }
+  const hasValidPan = Boolean(party.pan && party.pan.trim().length === 10 && party.pan_status === 'valid');
 
-  // 3. Threshold Check (Single invoice threshold vs Cumulative Annual threshold)
-  let exceedsThreshold = false;
-  let reason = '';
+  const appRes = checkTdsTcsApplicability({
+    sectionCode: input.sectionCode,
+    voucherDate: input.date,
+    billAmountPaise: basePaise,
+    partyYtdPaise: ytd?.ytd_base || 0,
+    deducteeType: party.deductee_type || undefined,
+    panValid: hasValidPan,
+    deductorEntityType: entityType,
+    deductorTurnoverBand: prefs.turnoverBand as any,
+    taxAuditPrevYear: typeof prefs.taxAuditPrevYear === 'boolean' ? prefs.taxAuditPrevYear : undefined,
+    overrideVersion: dbSection
+      ? {
+          rateBpCompany: dbSection.rate_bp_company,
+          rateBpIndividual: dbSection.rate_bp_individual,
+          rateBpNoPan: dbSection.rate_bp_no_pan,
+          thresholdSinglePaise: dbSection.threshold_single_paise,
+          thresholdAnnualPaise: dbSection.threshold_annual_paise
+        }
+      : undefined
+  });
 
-  if (section.threshold_single_paise > 0 && basePaise >= section.threshold_single_paise) {
-    exceedsThreshold = true;
-    reason = `Single bill threshold of Rs ${(section.threshold_single_paise / 100).toLocaleString('en-IN')} exceeded`;
-  } else if (section.threshold_annual_paise > 0) {
-    // Check YTD cumulative deductions and payments to this party under this section
-    const startOfYear = `${input.date.slice(0, 4)}-04-01`; // rough financial year start
-    const ytd = db.prepare(`
-      SELECT COALESCE(SUM(base_paise), 0) AS ytd_base
-      FROM tds_deductions
-      WHERE party_id = ? AND section_code = ? AND deducted_on >= ? AND deducted_on <= ? AND is_cancelled = 0
-    `).get(input.partyId, input.sectionCode, startOfYear, input.date) as { ytd_base: number };
-
-    const cumulative = (ytd?.ytd_base || 0) + basePaise;
-    if (cumulative >= section.threshold_annual_paise) {
-      exceedsThreshold = true;
-      reason = `Cumulative annual threshold of Rs ${(section.threshold_annual_paise / 100).toLocaleString('en-IN')} exceeded`;
-    }
-  } else {
-    // If threshold is 0 (e.g. 194Q or no threshold), always applies
-    exceedsThreshold = true;
-    reason = 'No threshold statutory deduction';
-  }
-
-  if (!exceedsThreshold) {
+  if (!appRes.applicable) {
     return {
       applicable: false,
       sectionCode: input.sectionCode,
       basePaise,
       rateBp: 0,
       tdsPaise: 0,
-      reason: 'Amount within statutory exemption threshold'
+      reason: appRes.message
     };
   }
 
-  // 4. Rate based on Deductee Type (Company vs Individual / HUF)
-  const isCompany = party.deductee_type === 'company';
-  const rateBp = isCompany ? section.rate_bp_company : section.rate_bp_individual;
-  const tdsPaise = Math.round((basePaise * rateBp) / 10000);
+  const taxableBase = appRes.taxableBasePaise;
+  const rateBp = appRes.rateBp;
+  const cumulativeBase = (ytd?.ytd_base || 0) + basePaise;
+  const currentBillTds = Math.round((taxableBase * rateBp) / 10000);
+  const cumulativeRequired = Math.round((cumulativeBase * rateBp) / 10000);
+  const cumulativeCatchUpPaise = Math.max(currentBillTds, cumulativeRequired - (ytd?.ytd_tds || 0));
+  const tdsPaise = input.includeCumulativeCatchUp ? cumulativeCatchUpPaise : currentBillTds;
 
   return {
     applicable: true,
     sectionCode: input.sectionCode,
-    basePaise,
+    basePaise: taxableBase,
     rateBp,
     tdsPaise,
-    reason
+    reason: appRes.message,
+    cumulativeCatchUpPaise
   };
 }
 
@@ -191,4 +199,47 @@ export function cancelTdsDeduction(
     loadAfter: () => true,
     context
   });
+}
+
+export interface TdsDeductionRegisterRow {
+  id: string;
+  voucherId: string;
+  voucherNo: string;
+  partyId: string;
+  partyName: string;
+  pan: string;
+  sectionCode: string;
+  basePaise: number;
+  rateBp: number;
+  tdsPaise: number;
+  deductedOn: string;
+  challanId: string | null;
+  challanNo: string | null;
+  filingQuarter: string | null;
+}
+
+export function listTdsDeductions(db: SqliteDatabase): TdsDeductionRegisterRow[] {
+  return db.prepare(`
+    SELECT
+      d.id,
+      d.voucher_id AS voucherId,
+      COALESCE(v.voucher_number, '') AS voucherNo,
+      d.party_id AS partyId,
+      COALESCE(l.name, 'Party') AS partyName,
+      COALESCE(l.pan, '') AS pan,
+      d.section_code AS sectionCode,
+      d.base_paise AS basePaise,
+      d.rate_bp AS rateBp,
+      d.total_tds_paise AS tdsPaise,
+      d.deducted_on AS deductedOn,
+      d.challan_id AS challanId,
+      c.challan_no AS challanNo,
+      c.filing_quarter AS filingQuarter
+    FROM tds_deductions d
+    LEFT JOIN vouchers v ON v.id = d.voucher_id
+    LEFT JOIN ledgers l ON l.id = d.party_id
+    LEFT JOIN tds_challans c ON c.id = d.challan_id
+    WHERE d.is_cancelled = 0 AND COALESCE(v.is_cancelled, 0) = 0
+    ORDER BY d.deducted_on DESC, d.created_at DESC
+  `).all() as TdsDeductionRegisterRow[];
 }

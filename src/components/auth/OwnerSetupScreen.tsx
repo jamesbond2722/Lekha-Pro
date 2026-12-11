@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Shield, AlertCircle, KeyRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { PasswordInput } from '../common/PasswordInput';
 
 /**
  * First run: the Owner chooses a password, then sees the one-time recovery key
@@ -97,7 +98,7 @@ export const OwnerSetupScreen: React.FC = () => {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 className="mt-1 w-full bg-app border border-line rounded px-3 py-2 text-sm text-fg"
-                placeholder="For example, Ramesh Patel"
+                placeholder="For example, Demo Owner"
               />
             </label>
             <label className="block text-xs text-fg-secondary">
@@ -106,25 +107,25 @@ export const OwnerSetupScreen: React.FC = () => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className="mt-1 w-full bg-app border border-line rounded px-3 py-2 text-sm text-fg"
-                placeholder="For example, ramesh"
+                placeholder="For example, admin"
               />
             </label>
             <label className="block text-xs text-fg-secondary">
               Password (at least 8 characters)
-              <input
-                type="password"
+              <PasswordInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 w-full bg-app border border-line rounded px-3 py-2 text-sm text-fg"
+                wrapperClassName="mt-1"
+                className="w-full bg-app border border-line rounded px-3 py-2 text-sm text-fg"
               />
             </label>
             <label className="block text-xs text-fg-secondary">
               Type the password again
-              <input
-                type="password"
+              <PasswordInput
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                className="mt-1 w-full bg-app border border-line rounded px-3 py-2 text-sm text-fg"
+                wrapperClassName="mt-1"
+                className="w-full bg-app border border-line rounded px-3 py-2 text-sm text-fg"
               />
             </label>
 

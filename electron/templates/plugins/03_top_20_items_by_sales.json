@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.1",
+  "name": "Top 20 Items by Sales Value",
+  "version": "1.0.0",
+  "author": "LekhaPro Library",
+  "description": "Ranks your 20 highest-revenue stock items.",
+  "whatItDoes": "Sums taxable sales value and quantity sold per stock item.",
+  "dataItReads": "Stock items, stock movements, and Sales vouchers",
+  "capability": "custom_report",
+  "payload": {
+    "capability": "custom_report",
+    "sql": "SELECT si.name AS item_name, si.hsn_code AS hsn, SUM(sm.qty_milli) AS sold_qty_milli, SUM(sm.amount_paise) AS sales_paise FROM stock_movements sm JOIN vouchers v ON v.id = sm.voucher_id JOIN stock_items si ON si.id = sm.item_id WHERE v.voucher_type = 'Sales' AND v.is_cancelled = 0 AND v.is_optional = 0 GROUP BY si.id, si.name, si.hsn_code ORDER BY sales_paise DESC LIMIT 20",
+    "columns": [
+      {
+        "key": "item_name",
+        "label": "Item Name",
+        "align": "left",
+        "format": "text"
+      },
+      {
+        "key": "hsn",
+        "label": "HSN",
+        "align": "left",
+        "format": "text"
+      },
+      {
+        "key": "sold_qty_milli",
+        "label": "Qty (x1000)",
+        "align": "right",
+        "format": "number"
+      },
+      {
+        "key": "sales_paise",
+        "label": "Taxable Sales",
+        "align": "right",
+        "format": "paise"
+      }
+    ]
+  }
+}

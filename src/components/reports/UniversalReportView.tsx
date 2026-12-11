@@ -11,7 +11,14 @@ import {
 import { parseFilterQuery, matchRowWithFilter } from '../../services/reportFilterService';
 import { exportToCsv, exportToXlsxXml, exportToJson, printReport } from '../../services/exportService';
 import { UniversalReportHeader } from './UniversalReportHeader';
+import { openLedger } from '../../utils/openLedger';
 import { ReportGrid } from './ReportGrid';
+import {
+  OutstandingControlsBar,
+  OutstandingReminderModal,
+  extractReminderCandidates,
+  filterAndSortUniversalRows
+} from './OutstandingReminderModal';
 
 export interface UniversalReportViewProps {
   reportId?: string;
@@ -20,11 +27,12 @@ export interface UniversalReportViewProps {
 }
 
 export const UniversalReportView: React.FC<UniversalReportViewProps> = (props) => {
-  const { activeTab, openTab, closeTab, openVoucherModal, activeCompany } = useApp();
+  const { activeTab, openTab, closeTab, openVoucherModal, vouchers, activeCompany, currentDate, periodFrom, periodTo } = useApp();
 
   const reportId = props.reportId || activeTab?.metadata?.reportId || 'day_book';
   const breadcrumb = props.breadcrumb || activeTab?.metadata?.breadcrumb || [];
-  const initialParams = props.initialParams || activeTab?.metadata?.params || {};
+  const rawInitialParams = props.initialParams ?? activeTab?.metadata?.params;
+  const initialParams = useMemo(() => rawInitialParams || {}, [rawInitialParams]);
 
   const [def, setDef] = useState<ReportDef | null>(null);
   const [reportResult, setReportResult] = useState<ReportResult | null>(null);
@@ -32,11 +40,21 @@ export const UniversalReportView: React.FC<UniversalReportViewProps> = (props) =
   const [error, setError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [fromDate, setFromDate] = useState<string>(initialParams.fromDate || '2024-04-01');
-  const [toDate, setToDate] = useState<string>(initialParams.toDate || '2025-03-31');
+  const defaultFrom = initialParams.fromDate || periodFrom || activeCompany?.financialYearStart || currentDate;
+  const defaultTo = initialParams.toDate || periodTo || currentDate;
+  const [fromDate, setFromDate] = useState<string>(defaultFrom);
+  const [toDate, setToDate] = useState<string>(defaultTo);
+
+  useEffect(() => {
+    if (periodFrom) setFromDate(periodFrom);
+    if (periodTo) setToDate(periodTo);
+  }, [periodFrom, periodTo]);
   const [sortColumn, setSortColumn] = useState<string | undefined>(undefined);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [savedViews, setSavedViews] = useState<any[]>([]);
+  const [billTypeFilter, setBillTypeFilter] = useState<'all' | 'Dr' | 'Cr'>('all');
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  const [showReminderModal, setShowReminderModal] = useState(false);
 
   // Load report definition & saved views
   useEffect(() => {
@@ -91,26 +109,29 @@ export const UniversalReportView: React.FC<UniversalReportViewProps> = (props) =
   // Filter & sort rows
   const parsedFilter = useMemo(() => parseFilterQuery(searchQuery), [searchQuery]);
 
-  const filteredRows = useMemo(() => {
-    if (!reportResult) return [];
-    let rows = reportResult.rows.filter((row: Record<string, any>) => matchRowWithFilter(row, parsedFilter));
+  const isOutstandingReport =
+    reportId === 'bills_outstanding' || reportId === 'receivables_ageing' || reportId === 'payables_ageing';
 
-    if (sortColumn) {
-      rows = [...rows].sort((a: Record<string, any>, b: Record<string, any>) => {
-        const valA = a[sortColumn];
-        const valB = b[sortColumn];
-        if (valA === valB) return 0;
-        if (valA === undefined || valA === null) return 1;
-        if (valB === undefined || valB === null) return -1;
-        const res = typeof valA === 'number' && typeof valB === 'number'
-          ? valA - valB
-          : String(valA).localeCompare(String(valB));
-        return sortDirection === 'asc' ? res : -res;
-      });
-    }
+  const filteredRows = useMemo(
+    () =>
+      reportResult
+        ? filterAndSortUniversalRows(reportResult.rows, {
+            reportId,
+            isOutstandingReport,
+            billTypeFilter,
+            overdueOnly,
+            sortColumn,
+            sortDirection,
+            matchRow: (row) => matchRowWithFilter(row, parsedFilter)
+          })
+        : [],
+    [reportResult, parsedFilter, reportId, billTypeFilter, overdueOnly, isOutstandingReport, sortColumn, sortDirection]
+  );
 
-    return rows;
-  }, [reportResult, parsedFilter, sortColumn, sortDirection]);
+  const reminderCandidates = useMemo(
+    () => extractReminderCandidates(filteredRows, reportId, isOutstandingReport),
+    [filteredRows, isOutstandingReport, reportId]
+  );
 
   // Calculate totals on filtered rows
   const totals = useMemo(() => {
@@ -136,10 +157,23 @@ export const UniversalReportView: React.FC<UniversalReportViewProps> = (props) =
     }
 
     if (targetReport === 'voucher') {
-      const vchType = (row.voucherType as VoucherType) || 'Payment';
+      const matched = vouchers.find((v) => v.id === (mappedParams.voucherId || row.id));
+      const vchType = (matched?.voucherType || row.voucherType as VoucherType) || 'Payment';
       if (openVoucherModal) {
-        openVoucherModal(vchType);
+        openVoucherModal(vchType, matched);
       }
+      return;
+    }
+
+    if (targetReport === 'ledger_statement') {
+      const title = row.partyName || row.particulars || row.ledgerName || 'Ledger Vouchers';
+      openLedger(mappedParams.ledgerId || '', {
+        openTab,
+        ledgerName: mappedParams.ledgerName || title,
+        fromDate: periodFrom || undefined,
+        toDate: periodTo || currentDate,
+        trail: [...breadcrumb, def.title]
+      });
       return;
     }
 
@@ -164,14 +198,8 @@ export const UniversalReportView: React.FC<UniversalReportViewProps> = (props) =
   };
 
   const handleSaveView = async (name: string) => {
-    await saveReportView({
-      reportId,
-      name,
-      filtersJson: JSON.stringify({ fromDate, toDate, searchQuery }),
-      columnsJson: JSON.stringify(def?.columns)
-    });
-    const updated = await fetchReportViews(reportId);
-    setSavedViews(updated);
+    await saveReportView({ reportId, name, filtersJson: JSON.stringify({ fromDate, toDate, searchQuery }), columnsJson: JSON.stringify(def?.columns) });
+    setSavedViews(await fetchReportViews(reportId));
   };
 
   const handleSelectView = (viewId: string) => {
@@ -200,10 +228,10 @@ export const UniversalReportView: React.FC<UniversalReportViewProps> = (props) =
 
   if (error) {
     return (
-      <div className="flex-1 p-6 bg-[#0A192F] text-rose-400">
+      <div className="flex-1 p-6 bg-app text-danger">
         <p className="font-semibold">Error loading report:</p>
         <p className="font-mono text-sm">{error}</p>
-        <button onClick={handleBack} className="mt-4 px-3 py-1.5 bg-[#1E3A5F] text-slate-100 rounded text-xs">
+        <button onClick={handleBack} className="mt-4 px-3 py-1.5 bg-surface text-fg rounded text-xs">
           Go Back
         </button>
       </div>
@@ -211,7 +239,7 @@ export const UniversalReportView: React.FC<UniversalReportViewProps> = (props) =
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#0A192F] overflow-hidden">
+    <div className="flex-1 flex flex-col h-full bg-app overflow-hidden">
       <UniversalReportHeader
         title={def?.title || 'Report'}
         breadcrumb={breadcrumb}
@@ -231,6 +259,17 @@ export const UniversalReportView: React.FC<UniversalReportViewProps> = (props) =
       />
 
       <div className="flex-1 p-4 overflow-hidden flex flex-col">
+        {isOutstandingReport && (
+          <OutstandingControlsBar
+            isBillsOutstanding={reportId === 'bills_outstanding'}
+            billTypeFilter={billTypeFilter}
+            setBillTypeFilter={setBillTypeFilter}
+            overdueOnly={overdueOnly}
+            setOverdueOnly={setOverdueOnly}
+            reminderCount={reminderCandidates.length}
+            onOpenReminder={() => setShowReminderModal(true)}
+          />
+        )}
         <ReportGrid
           columns={def?.columns || []}
           rows={filteredRows}
@@ -245,8 +284,18 @@ export const UniversalReportView: React.FC<UniversalReportViewProps> = (props) =
             setSortDirection(dir);
           }}
           isLoading={isLoading}
+          memoryKey={activeTab?.id}
         />
       </div>
+
+      {showReminderModal && (
+        <OutstandingReminderModal
+          company={activeCompany}
+          asOnDate={toDate}
+          candidates={reminderCandidates}
+          onClose={() => setShowReminderModal(false)}
+        />
+      )}
     </div>
   );
 };

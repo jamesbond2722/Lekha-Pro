@@ -71,8 +71,11 @@ export function recordTdsChallan(
 
 export function getTdsChallansByQuarter(
   db: SqliteDatabase,
-  quarter: string
+  quarter?: string
 ): TdsChallanRecord[] {
+  if (!quarter || quarter.toUpperCase() === 'ALL') {
+    return db.prepare('SELECT * FROM tds_challans ORDER BY date DESC, created_at DESC').all() as TdsChallanRecord[];
+  }
   return db.prepare(`
     SELECT * FROM tds_challans
     WHERE filing_quarter = ?
@@ -93,13 +96,24 @@ export interface Form26QRow {
   challanDate: string;
 }
 
+function quarterMonths(quarter: string): string[] | null {
+  const q = (quarter || '').toUpperCase();
+  if (q === 'Q1') return ['04', '05', '06'];
+  if (q === 'Q2') return ['07', '08', '09'];
+  if (q === 'Q3') return ['10', '11', '12'];
+  if (q === 'Q4') return ['01', '02', '03'];
+  return null;
+}
+
 export function generateForm26QData(
   db: SqliteDatabase,
   options: { quarter: string; fy?: string }
 ): { rows: Form26QRow[]; totalAmountPaise: number; totalTdsPaise: number } {
+  const qUpper = (options.quarter || '').toUpperCase();
+  const months = quarterMonths(qUpper);
   const query = `
     SELECT
-      l.pan AS deducteePan,
+      COALESCE(l.pan, '') AS deducteePan,
       l.name AS deducteeName,
       d.section_code AS sectionCode,
       d.deducted_on AS paymentDate,
@@ -113,11 +127,16 @@ export function generateForm26QData(
     JOIN ledgers l ON d.party_id = l.id
     LEFT JOIN tds_challans c ON d.challan_id = c.id
     WHERE d.is_cancelled = 0
-      AND (c.filing_quarter = ? OR (? = '' AND d.challan_id IS NOT NULL))
     ORDER BY d.deducted_on ASC
   `;
 
-  const rows = db.prepare(query).all(options.quarter.toUpperCase(), options.quarter.toUpperCase()) as Form26QRow[];
+  const allRows = db.prepare(query).all() as Form26QRow[];
+  const rows = !months || qUpper === 'ALL'
+    ? allRows
+    : allRows.filter((r) => {
+        const mo = (r.paymentDate || '').slice(5, 7);
+        return months.includes(mo);
+      });
 
   let totalAmountPaise = 0;
   let totalTdsPaise = 0;
@@ -175,6 +194,7 @@ export interface Form16ACertificate {
   totalGrossPaidPaise: number;
   totalTdsDeductedPaise: number;
   items: {
+    sectionCode?: string;
     deductedOn: string;
     grossPaise: number;
     rateBp: number;
@@ -194,6 +214,8 @@ export function generateForm16AData(
     throw new Error(`Party ${partyId} not found`);
   }
 
+  const qUpper = (quarter || '').toUpperCase();
+  const months = quarterMonths(qUpper);
   const query = `
     SELECT
       d.section_code AS sectionCode,
@@ -202,16 +224,22 @@ export function generateForm16AData(
       d.rate_bp AS rateBp,
       d.total_tds_paise AS tdsPaise,
       c.challan_no AS challanNo,
-      c.bsr_code AS bsrCode
+      c.bsr_code AS bsrCode,
+      c.filing_quarter AS filingQuarter
     FROM tds_deductions d
     LEFT JOIN tds_challans c ON d.challan_id = c.id
     WHERE d.party_id = ?
       AND d.is_cancelled = 0
-      AND (c.filing_quarter = ? OR ? = '')
     ORDER BY d.deducted_on ASC
   `;
 
-  const items = db.prepare(query).all(partyId, quarter.toUpperCase(), quarter.toUpperCase()) as any[];
+  const allItems = db.prepare(query).all(partyId) as any[];
+  const items = !months || qUpper === 'ALL'
+    ? allItems
+    : allItems.filter((it) => {
+        if (it.filingQuarter) return it.filingQuarter.toUpperCase() === qUpper;
+        return months.includes((it.deductedOn || '').slice(5, 7));
+      });
 
   let totalGrossPaidPaise = 0;
   let totalTdsDeductedPaise = 0;

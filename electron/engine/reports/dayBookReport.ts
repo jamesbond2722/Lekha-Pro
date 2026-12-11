@@ -5,48 +5,74 @@ export interface DayBookFilter {
   fromDate?: string;
   toDate?: string;
   voucherType?: string;
+  sortOrder?: 'date_asc' | 'date_desc';
+  limit?: number;
 }
+
+const SQLITE_IN_BATCH = 400;
 
 export function generateDayBookReport(
   db: SqliteDatabase,
   filter?: DayBookFilter
 ): DayBookReport {
-  let query = 'SELECT * FROM vouchers WHERE 1=1';
+  let query = `
+    SELECT v.*, pl.name as explicit_party_name
+    FROM vouchers v
+    LEFT JOIN ledgers pl ON v.party_ledger_id = pl.id
+    WHERE 1=1
+  `;
   const params: any[] = [];
 
   if (filter?.fromDate) {
-    query += ' AND date >= ?';
+    query += ' AND v.date >= ?';
     params.push(filter.fromDate);
   }
   if (filter?.toDate) {
-    query += ' AND date <= ?';
+    query += ' AND v.date <= ?';
     params.push(filter.toDate);
   }
   if (filter?.voucherType) {
-    query += ' AND voucher_type = ?';
+    query += ' AND v.voucher_type = ?';
     params.push(filter.voucherType);
   }
 
-  query += ' ORDER BY date DESC, voucher_number DESC';
+  // Option A default: chronological ascending (1st -> 31st), with optional Newest-first toggle
+  const dir = filter?.sortOrder === 'date_desc' ? 'DESC' : 'ASC';
+  query += ` ORDER BY v.date ${dir}, v.voucher_number ${dir}, v.id ${dir}`;
+  if (filter?.limit && filter.limit > 0) {
+    query += ' LIMIT ?';
+    params.push(Math.trunc(filter.limit));
+  }
 
   const vouchers = db.prepare(query).all(...params) as any[];
+  const entriesByVoucher = new Map<string, any[]>();
 
-  const entriesStmt = db.prepare(`
-    SELECT ve.*, l.name as ledger_name
-    FROM voucher_entries ve
-    LEFT JOIN ledgers l ON ve.ledger_id = l.id
-    WHERE ve.voucher_id = ?
-    ORDER BY ve.entry_index ASC
-  `);
+  for (let i = 0; i < vouchers.length; i += SQLITE_IN_BATCH) {
+    const slice = vouchers.slice(i, i + SQLITE_IN_BATCH);
+    const ids = slice.map((v) => v.id);
+    const placeholders = ids.map(() => '?').join(',');
+    const batchRows = db
+      .prepare(
+        `SELECT ve.*, l.name as ledger_name
+         FROM voucher_entries ve
+         LEFT JOIN ledgers l ON ve.ledger_id = l.id
+         WHERE ve.voucher_id IN (${placeholders})
+         ORDER BY ve.entry_index ASC`
+      )
+      .all(...ids) as any[];
 
-  const partyNameStmt = db.prepare('SELECT name FROM ledgers WHERE id = ?');
+    for (const row of batchRows) {
+      const list = entriesByVoucher.get(row.voucher_id);
+      if (list) list.push(row);
+      else entriesByVoucher.set(row.voucher_id, [row]);
+    }
+  }
 
   let totalDebitPaise = 0;
   let totalCreditPaise = 0;
 
   const items: DayBookEntryItem[] = vouchers.map((v) => {
-    const rawEntries = entriesStmt.all(v.id) as any[];
-
+    const rawEntries = entriesByVoucher.get(v.id) || [];
     let debitPaise = 0;
     let creditPaise = 0;
 
@@ -63,15 +89,9 @@ export function generateDayBookReport(
       };
     });
 
-    let partyName = 'Direct';
-    if (v.party_ledger_id) {
-      const partyRow = partyNameStmt.get(v.party_ledger_id) as any;
-      if (partyRow) partyName = partyRow.name;
-    } else if (entries.length > 0) {
-      partyName = entries[0].ledgerName;
-    }
+    const partyName = v.explicit_party_name || (entries.length > 0 ? entries[0].ledgerName : 'Direct');
 
-    if (!v.is_cancelled) {
+    if (!v.isCancelled && v.is_cancelled !== 1) {
       totalDebitPaise += debitPaise;
       totalCreditPaise += creditPaise;
     }

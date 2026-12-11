@@ -16,8 +16,18 @@
     "dependsOn": [],
     "menuEntries": ["Gateway > Masters > Cost Centres", "Gateway > Reports > Cost Centre Summary"],
     "voucherTypes": [],
-    "reports": ["cost_centre_breakup", "project_pl"],
+    "reports": ["cost_centre_summary"],
     "widgets": ["cost_centre_widget"]
+  },
+  {
+    "key": "bill_wise",
+    "label": "Bill-by-Bill Tracking (Receivables & Payables)",
+    "group": "Accounting",
+    "dependsOn": [],
+    "menuEntries": ["Gateway > Reports > Bills Outstanding"],
+    "voucherTypes": [],
+    "reports": ["bills_outstanding"],
+    "widgets": []
   },
   {
     "key": "student_fees",

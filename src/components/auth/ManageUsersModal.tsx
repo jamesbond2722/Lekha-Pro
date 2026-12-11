@@ -1,13 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Users, X, Plus, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { authClient, type UserAccount, type UserRole } from '../../services/authClient';
+import { getDbBridge } from '../../services/dbBridge';
+import type { UserAccount, UserRole } from '../../services/authClient';
 import { UserDetailsPanel } from './UserDetailsPanel';
-import { useShortcut } from '../../shortcuts/useShortcut';
+import { PasswordInput } from '../common/PasswordInput';
+import { ModalShell } from '../common/ModalShell';
 
 const ROLES: UserRole[] = ['Owner', 'Accountant', 'Auditor', 'DataEntry'];
 
-/** Owner-only screen: add people, set their role, reset a password, switch off. */
+/**
+ * Pure per-company user manager: accounts created here belong exclusively
+ * inside the currently open .lekha company file, never system-wide.
+ */
 export const ManageUsersModal: React.FC = () => {
   const { isManageUsersOpen, closeManageUsers, user: signedIn } = useAuth();
   const [users, setUsers] = useState<UserAccount[]>([]);
@@ -18,7 +23,7 @@ export const ManageUsersModal: React.FC = () => {
   const [showAdd, setShowAdd] = useState(false);
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
-  const [role, setRole] = useState<UserRole>('DataEntry');
+  const [role, setRole] = useState<UserRole>('Owner');
   const [tempPassword, setTempPassword] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -26,11 +31,20 @@ export const ManageUsersModal: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const list = await authClient.listUsers();
+      const db = getDbBridge();
+      const res = await db?.listCompanyUsers?.();
+      if (!res?.success) throw new Error(res?.error || 'Could not read users for this company.');
+      const list = (res.data || []) as UserAccount[];
       setUsers(list);
       setSelectedId((current) => current || list[0]?.id || null);
+      if (list.length === 0) {
+        setRole('Owner');
+        setShowAdd(true);
+      } else {
+        setRole('DataEntry');
+      }
     } catch (err: any) {
-      setError(err?.message || 'The user list could not be read.');
+      setError(err?.message || 'Open a company first to manage its login credentials.');
     } finally {
       setLoading(false);
     }
@@ -42,26 +56,24 @@ export const ManageUsersModal: React.FC = () => {
     void load();
   }, [isManageUsersOpen, load]);
 
-  useShortcut({
-    scope: 'dialog',
-    includeGlobal: false,
-    enabled: isManageUsersOpen && !showAdd,
-    handlers: { dialog_dismiss: () => closeManageUsers() }
-  });
-
   if (!isManageUsersOpen) return null;
 
-  // Cosmetic only: the main process refuses user management to everyone else.
   if (signedIn?.role !== 'Owner') {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-        <div className="bg-surface border border-danger rounded-xl p-5 max-w-sm text-xs text-danger">
-          Only the Owner can manage users.
+      <ModalShell
+        isOpen={isManageUsersOpen}
+        onDismiss={closeManageUsers}
+        ariaLabel="Owner Permission Required"
+        maxWidthClass="max-w-sm"
+        panelClassName="border-danger"
+      >
+        <div className="p-5 text-xs text-danger">
+          Only this company&apos;s Owner can manage company logins.
           <button type="button" onClick={closeManageUsers} className="ml-2 underline">
             Close
           </button>
         </div>
-      </div>
+      </ModalShell>
     );
   }
 
@@ -71,18 +83,22 @@ export const ManageUsersModal: React.FC = () => {
     setNotice(null);
     setSaving(true);
     try {
-      const created = await authClient.addUser({
-        fullName: fullName.trim(),
+      const db = getDbBridge();
+      const res = await db?.addCompanyUser?.({
+        fullName: fullName.trim() || username.trim(),
         username: username.trim(),
-        role,
+        role: users.length === 0 ? 'Owner' : role,
         password: tempPassword
       });
+      if (!res?.success) throw new Error(res?.error || 'The user could not be added.');
+      const created = res.data as UserAccount;
       setFullName('');
       setUsername('');
       setTempPassword('');
       setRole('DataEntry');
       setShowAdd(false);
-      setNotice(`${created.displayName} added. They must choose a new password at sign-in.`);
+      setNotice(`Added "${created.username}" (${created.role}) to this company file.`);
+      window.dispatchEvent(new CustomEvent('lekhapro_refresh_session'));
       await load();
       setSelectedId(created.id);
     } catch (err: any) {
@@ -95,17 +111,29 @@ export const ManageUsersModal: React.FC = () => {
   const selected = users.find((u) => u.id === selectedId) || null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" data-modal-root="true">
-      <div className="bg-surface border border-line rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col text-fg">
-        <div className="bg-app px-4 py-3 border-b border-line flex items-center justify-between">
+    <ModalShell
+      isOpen={isManageUsersOpen}
+      onDismiss={closeManageUsers}
+      ariaLabel="Company Login Credentials & Users"
+      maxWidthClass="max-w-3xl"
+      bodyClassName="flex-1 min-h-0 flex flex-col overflow-hidden"
+      header={
+        <div className="bg-app px-4 py-3 flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Users className="w-5 h-5 text-accent" />
-            <h2 className="text-sm font-bold">People who can use these books</h2>
+            <div>
+              <h2 className="text-sm font-bold">Company Login Credentials &amp; Users</h2>
+              <p className="text-[11px] text-fg-muted">
+                Saved strictly inside this open company file — separate from all other companies.
+              </p>
+            </div>
           </div>
           <button type="button" onClick={closeManageUsers} className="text-fg-muted hover:text-fg">
             <X className="w-5 h-5" />
           </button>
         </div>
+      }
+    >
 
         {(error || notice) && (
           <div
@@ -121,7 +149,12 @@ export const ManageUsersModal: React.FC = () => {
 
         <div className="flex-1 overflow-hidden flex">
           <div className="w-1/2 border-r border-line p-4 overflow-y-auto space-y-2">
-            {loading && <p className="text-xs text-fg-muted">Reading the user list…</p>}
+            {loading && <p className="text-xs text-fg-muted">Reading company users…</p>}
+            {!loading && users.length === 0 && (
+              <div className="p-2.5 rounded border border-line bg-app text-xs text-fg-secondary">
+                This company currently has Open Access. Add an Owner username &amp; password below to lock it.
+              </div>
+            )}
             {!loading &&
               users.map((person) => (
                 <button
@@ -148,7 +181,7 @@ export const ManageUsersModal: React.FC = () => {
               className="w-full h-9 rounded bg-accent text-accent-fg font-bold text-sm flex items-center justify-center space-x-1"
             >
               <Plus className="w-4 h-4" />
-              <span>Add a person</span>
+              <span>{users.length === 0 ? 'Set Company Owner Login' : 'Add User to This Company'}</span>
             </button>
 
             {showAdd && (
@@ -159,21 +192,25 @@ export const ManageUsersModal: React.FC = () => {
                     autoFocus
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g. Demo Owner"
                     className="mt-1 w-full bg-app border border-line rounded px-2 py-1.5 text-fg"
                   />
                 </label>
                 <label className="block text-xs text-fg-secondary">
-                  Username
+                  Company Username *
                   <input
+                    required
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
+                    placeholder="e.g. admin"
                     className="mt-1 w-full bg-app border border-line rounded px-2 py-1.5 text-fg"
                   />
                 </label>
                 <label className="block text-xs text-fg-secondary">
                   Role
                   <select
-                    value={role}
+                    value={users.length === 0 ? 'Owner' : role}
+                    disabled={users.length === 0}
                     onChange={(e) => setRole(e.target.value as UserRole)}
                     className="mt-1 w-full bg-app border border-line rounded px-2 py-1.5 text-fg"
                   >
@@ -185,12 +222,12 @@ export const ManageUsersModal: React.FC = () => {
                   </select>
                 </label>
                 <label className="block text-xs text-fg-secondary">
-                  Temporary password (at least 8 characters)
-                  <input
-                    type="password"
+                  Password (min 4 characters) *
+                  <PasswordInput
                     value={tempPassword}
                     onChange={(e) => setTempPassword(e.target.value)}
-                    className="mt-1 w-full bg-app border border-line rounded px-2 py-1.5 text-fg"
+                    wrapperClassName="mt-1"
+                    className="w-full bg-app border border-line rounded px-2 py-1.5 text-fg"
                   />
                 </label>
                 <button
@@ -198,7 +235,7 @@ export const ManageUsersModal: React.FC = () => {
                   disabled={saving}
                   className="w-full h-8 rounded bg-accent text-accent-fg font-bold text-xs disabled:opacity-60"
                 >
-                  {saving ? 'Adding…' : 'Add this person'}
+                  {saving ? 'Saving…' : 'Save Login to This Company'}
                 </button>
               </form>
             )}
@@ -212,16 +249,10 @@ export const ManageUsersModal: React.FC = () => {
                 onChanged={() => void load()}
               />
             ) : (
-              <p className="text-xs text-fg-muted">Choose a person on the left.</p>
+              <p className="text-xs text-fg-muted">Select a company user on the left to update role or password.</p>
             )}
           </div>
         </div>
-
-        <div className="px-4 py-3 border-t border-line text-xs text-fg-muted">
-          Nobody is ever deleted, so old vouchers keep the right name. Switch an account off
-          instead.
-        </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

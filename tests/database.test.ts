@@ -11,7 +11,7 @@ import { executeNamedQuery } from '../electron/db/queries';
 import { CompanySettingsRecord, LedgerRecord } from '../electron/db/types';
 
 describe('SQLite Database Layer (better-sqlite3)', () => {
-  const testDir = path.resolve(__dirname, '../temp_test_db');
+  const testDir = path.resolve(__dirname, '../temp_test_db_database');
   const testDbPath = path.join(testDir, 'Apex_Test_Company.lekha');
   const migrationsDir = path.resolve(__dirname, '../electron/migrations');
 

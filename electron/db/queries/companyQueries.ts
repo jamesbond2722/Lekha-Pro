@@ -55,3 +55,21 @@ export function saveCompanySettingsQuery(
 
   return getCompanySettingsQuery(db)!;
 }
+
+export function saveInventoryPolicyQuery(
+  db: SqliteDatabase,
+  policy: { defaultValuationMethod?: string; negativeStockMode?: string }
+): CompanySettingsRecord {
+  const existing = getCompanySettingsQuery(db);
+  if (!existing) {
+    throw new Error('Company settings record not found.');
+  }
+  const nextMethod = policy.defaultValuationMethod || existing.default_valuation_method || 'FIFO';
+  const nextNeg = policy.negativeStockMode || existing.negative_stock_mode || 'WARN';
+  db.prepare(
+    `UPDATE settings
+     SET default_valuation_method = ?, negative_stock_mode = ?, updated_at = CURRENT_TIMESTAMP
+     WHERE id = ?`
+  ).run(nextMethod, nextNeg, existing.id);
+  return getCompanySettingsQuery(db)!;
+}

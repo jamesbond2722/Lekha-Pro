@@ -1,0 +1,96 @@
+import type { ShortcutDef } from './shortcutTypes';
+
+/**
+ * Extracted from shortcutDefinitions.ts (F8.1) so shortcutDefinitions.ts
+ * remains well below the 300-line ceiling.
+ */
+export const WORKSPACE_TAB_SHORTCUTS: ShortcutDef[] = [
+  {
+    id: 'tab_next',
+    action: 'tab_next',
+    keyCombo: 'Ctrl+Tab',
+    label: 'Next Tab',
+    description: 'Switch to next open workspace tab',
+    category: 'Tabs',
+    scope: 'global',
+    key: 'Tab',
+    ctrlKey: true,
+    shiftKey: false,
+    allowInInputs: true,
+  },
+  {
+    id: 'tab_prev',
+    action: 'tab_prev',
+    keyCombo: 'Ctrl+Shift+Tab',
+    label: 'Previous Tab',
+    description: 'Switch to previous workspace tab',
+    category: 'Tabs',
+    scope: 'global',
+    key: 'Tab',
+    ctrlKey: true,
+    shiftKey: true,
+    allowInInputs: true,
+  },
+  {
+    id: 'tab_close',
+    action: 'tab_close',
+    keyCombo: 'Ctrl+W',
+    label: 'Close Tab',
+    description: 'Close the currently active tab',
+    category: 'Tabs',
+    scope: 'global',
+    key: 'w',
+    ctrlKey: true,
+    allowInInputs: true,
+  },
+  {
+    id: 'tab_home',
+    action: 'tab_home',
+    keyCombo: 'Alt+0',
+    label: 'Jump to Home',
+    description: 'Focus the pinned Home tab',
+    category: 'Tabs',
+    scope: 'global',
+    key: '0',
+    altKey: true,
+    allowInInputs: true,
+  },
+];
+
+export const LIST_MARKING_SHORTCUTS: ShortcutDef[] = [
+  {
+    id: 'list_mark_space',
+    action: 'toggle_row_mark',
+    keyCombo: 'Space',
+    label: 'Mark / Unmark Row',
+    description: 'Highlight current row with a colour bar and move to next row',
+    category: 'List',
+    scope: 'list',
+    key: ' ',
+    allowInInputs: false,
+  },
+  {
+    id: 'list_mark_range',
+    action: 'mark_row_range',
+    keyCombo: 'Shift+Space',
+    label: 'Mark Range',
+    description: 'Mark all rows between the anchor row and the active row',
+    category: 'List',
+    scope: 'list',
+    key: ' ',
+    shiftKey: true,
+    allowInInputs: false,
+  },
+  {
+    id: 'list_mark_all',
+    action: 'mark_all_rows',
+    keyCombo: 'Ctrl+Space',
+    label: 'Mark / Unmark All Rows',
+    description: 'Toggle marks across all visible rows in the active list',
+    category: 'List',
+    scope: 'list',
+    key: ' ',
+    ctrlKey: true,
+    allowInInputs: false,
+  },
+];

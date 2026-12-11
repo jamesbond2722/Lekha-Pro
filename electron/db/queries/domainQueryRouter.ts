@@ -1,4 +1,5 @@
 import type { SqliteDatabase } from '../types';
+import { saveScanItemAlias, listScanItemAliases } from '../../engine/scanAliasEngine';
 import {
   insertEditLogRowQuery,
   getEditLogsByEntityQuery,
@@ -11,7 +12,8 @@ import {
   getLedgerFyOpeningQuery,
   preCheckYearEndQuery,
   closeFinancialYearQuery,
-  reopenFinancialYearQuery
+  reopenFinancialYearQuery,
+  syncAndListFinancialYearsQuery
 } from './financialYearQueries';
 import {
   getLockSettingsQuery,
@@ -64,6 +66,21 @@ import { executeInventoryDomainQuery } from './inventoryDomainRouter';
 import { executeGstDomainQuery } from './gstDomainRouter';
 import { executeTaxDomainQuery } from './taxDomainRouter';
 import { executeBackupDomainQuery } from './backupDomainRouter';
+import { executeInstitutionDomainQuery } from './institutionDomainRouter';
+import {
+  buildCompanyContextForScan,
+  analyzeOcrDocumentForCompany,
+  listScanDocuments,
+  markScanDocumentPosted,
+  saveSupplierTemplateFromCorrection,
+  answerVoiceQuery
+} from '../../engine/scanBridgeEngine';
+import { getSession } from '../../engine/auth/session';
+import * as gstr2bHandlers from './gstr2bDomainHandlers';
+import { sanitizeCsvCell } from '../../../src/shared/csvSanitizer';
+import { executeStatutoryDomainQuery } from './statutoryDomainRouter';
+import { executePluginDomainQuery } from './pluginDomainRouter';
+import { executeProposalDomainQuery } from './proposalDomainRouter';
 
 export function executeDomainQuery(db: SqliteDatabase, queryName: string, params?: any): any {
   switch (queryName) {
@@ -80,6 +97,8 @@ export function executeDomainQuery(db: SqliteDatabase, queryName: string, params
     // Financial Year
     case 'fy:getAll':
       return getAllFinancialYearsQuery(db);
+    case 'fy:sync':
+      return syncAndListFinancialYearsQuery(db);
     case 'fy:getActive':
       return getActiveFinancialYearQuery(db);
     case 'fy:getOpening':
@@ -173,6 +192,81 @@ export function executeDomainQuery(db: SqliteDatabase, queryName: string, params
     case 'reportSchedule:updateLastRun':
       return updateScheduleLastRunQuery(db, params?.id, params?.lastRunAt);
 
+    // Scan Bill & Voice Assistant
+    case 'scan:analyze':
+      return analyzeOcrDocumentForCompany(db, params);
+    case 'scan:list':
+      return listScanDocuments(db);
+    case 'scan:markPosted':
+      return markScanDocumentPosted(db, params?.scanId, params?.voucherId);
+    case 'scan:saveTemplate':
+      return saveSupplierTemplateFromCorrection(db, params);
+    case 'scan:saveAlias':
+      return saveScanItemAlias(db, params);
+    case 'scan:listAliases':
+      return listScanItemAliases(db, params?.supplierGstin);
+    case 'voice:context':
+      return buildCompanyContextForScan(db, params?.today);
+    case 'voice:query':
+      return answerVoiceQuery(db, params || {});
+
+    // Batch 3: GSTR-2B & ITC Reversal Handlers
+    case 'gstr2bLoadRows':
+      return gstr2bHandlers.loadGstr2bRows({ db, performedBy: getSession()?.username ?? 'owner' }, params?.period ?? '');
+    case 'gstr2bLoadBooks':
+      return gstr2bHandlers.loadBooksFor2b({ db, performedBy: getSession()?.username ?? 'owner' }, params?.period ?? '');
+    case 'gstr2bSaveImport':
+      return gstr2bHandlers.saveGstr2bImport({ db, performedBy: getSession()?.username ?? 'owner' }, params?.period ?? '', params?.records ?? []);
+    case 'gstr2bRunMatch':
+      return gstr2bHandlers.runGstr2bMatch({ db, performedBy: getSession()?.username ?? 'owner' }, params?.period ?? '', params?.booksRecords ?? []);
+    case 'gstr2bSetAction':
+      return gstr2bHandlers.setGstr2bAction({ db, performedBy: getSession()?.username ?? 'owner' }, params?.row, params?.action ?? null);
+    case 'gstr2bExportCsv':
+      return gstr2bHandlers.exportGstr2bCsv({ db, performedBy: getSession()?.username ?? 'owner' }, params?.period ?? '', sanitizeCsvCell);
+    case 'itcReversalLoadPeriod':
+      return gstr2bHandlers.loadItcReversalPeriod({ db, performedBy: getSession()?.username ?? 'owner' }, params?.period ?? '');
+    case 'itcReversalPostJournal':
+      return gstr2bHandlers.postItcReversalJournal(
+        { db, performedBy: getSession()?.username ?? 'owner' },
+        params?.period ?? '',
+        params?.ruleCode ?? 'RULE_42',
+        params?.reversal ?? { igstPaise: 0, cgstPaise: 0, sgstPaise: 0, cessPaise: 0 },
+        params?.narration ?? 'ITC Reversal Journal',
+        params?.mapping,
+      );
+
+    // Batch 4: HSN Directory & Statutory Packs
+    case 'hsnSearch':
+    case 'hsnGetByCode':
+    case 'hsnUpsertMany':
+    case 'hsnMarkOverride':
+    case 'statutoryPackPreview':
+    case 'statutoryPackCommit':
+    case 'statutoryPackHistory':
+      return executeStatutoryDomainQuery({ db, performedBy: getSession()?.username ?? 'owner' }, queryName, params);
+
+    // Phase P8: Proposed Entries Inbox
+    case 'proposal:create':
+    case 'proposal:list':
+    case 'proposal:countPending':
+    case 'proposal:edit':
+    case 'proposal:reject':
+    case 'proposal:post':
+    case 'proposal:undo':
+      return executeProposalDomainQuery(db, queryName, params, getSession()?.username ?? 'owner');
+
+    // Batch 5: Offline AI Plugin Studio
+    case 'pluginList':
+    case 'pluginValidate':
+    case 'pluginInstall':
+    case 'pluginUninstall':
+    case 'pluginToggle':
+    case 'pluginRun':
+    case 'pluginRunHistory':
+    case 'pluginBuildPrompt':
+    case 'pluginSavePrompt':
+      return executePluginDomainQuery({ db, dbPath: (db as { name?: string }).name ?? '', performedBy: getSession()?.username ?? 'owner' }, queryName, params);
+
     default: {
       const vchResult = executeVoucherDomainQuery(db, queryName, params);
       if (vchResult !== undefined && vchResult !== null) return vchResult;
@@ -186,6 +280,8 @@ export function executeDomainQuery(db: SqliteDatabase, queryName: string, params
       if (taxResult !== undefined && taxResult !== null) return taxResult;
       const backupResult = executeBackupDomainQuery(db, queryName, params);
       if (backupResult !== undefined && backupResult !== null) return backupResult;
+      const instResult = executeInstitutionDomainQuery(db, queryName, params);
+      if (instResult !== undefined && instResult !== null) return instResult;
       return undefined;
     }
   }

@@ -1,68 +1,104 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { TopBar } from './TopBar';
 import { TabBar } from './TabBar';
-import { GatewayMenu } from './GatewayMenu';
-import { FunctionStrip } from './FunctionStrip';
+import { SidebarNav } from './SidebarNav';
+import { WorkspaceFooter } from './WorkspaceFooter';
+import { GatewayViewRouter } from './GatewayViewRouter';
 import { KeyboardManager } from '../common/KeyboardManager';
-
-// Views
-import { DashboardView } from '../dashboard/DashboardView';
-import { VoucherView } from '../vouchers/VoucherView';
-import { DayBookView } from '../reports/DayBookView';
-import { TrialBalanceView } from '../reports/TrialBalanceView';
-import { ProfitAndLossView } from '../reports/ProfitAndLossView';
-import { BalanceSheetView } from '../reports/BalanceSheetView';
-import { StockSummaryView } from '../reports/StockSummaryView';
-import { GstSummaryView } from '../reports/GstSummaryView';
-import { MastersView } from '../masters/MastersView';
-import { PartnersView } from '../partners/PartnersView';
-import { PartnersCapitalNote } from '../reports/PartnersCapitalNote';
-import { TallyMigrationView } from '../utilities/TallyMigrationView';
-import { PluginsView } from '../plugins/PluginsView';
-import { FeaturesView } from '../features/FeaturesView';
-import { EditLogView } from '../audit/EditLogView';
-import { YearEndClosingWizard } from '../modals/YearEndClosingWizard';
-import { UniversalReportView } from '../reports/UniversalReportView';
-import { SystemCheckView } from '../utilities/SystemCheckView';
-import { BankingBrsView } from '../banking/BankingBrsView';
-import { GstHubView } from '../gst/GstHubView';
-import { TaxCenterView } from '../tax/TaxCenterView';
-import { BackupRestoreView } from '../utilities/BackupRestoreView';
-import { ComplianceCalendarView } from '../compliance/ComplianceCalendarView';
-import { AdvancedInventoryView } from '../inventory/AdvancedInventoryView';
-import { TrustSchoolView } from '../institution/TrustSchoolView';
-
-// Modals
-import { InlineMasterModal } from '../masters/InlineMasterModal';
-import { GoToModal } from '../modals/GoToModal';
-import { DateModal } from '../modals/DateModal';
-import { PeriodModal } from '../modals/PeriodModal';
-import { ShortcutsModal } from '../modals/ShortcutsModal';
+import { CalculatorBar } from '../common/CalculatorBar';
+import { OnboardingGateModal } from '../onboarding/OnboardingGateModal';
+import { FloatingVoiceBarModal } from '../voice/FloatingVoiceBarModal';
+import { loadAppearanceSettings } from '../../services/appSettingsService';
+import { useOptionalAuth } from '../../context/AuthContext';
 import { CompanyModal } from '../modals/CompanyModal';
-import { LockDateModal } from '../modals/LockDateModal';
-import { TaxInvoicePrint } from '../print/TaxInvoicePrint';
-import { ThermalReceiptPrint } from '../print/ThermalReceiptPrint';
+import { SwitchCompanyLoginModal } from '../modals/SwitchCompanyLoginModal';
+import { ExitConfirmModal } from '../modals/ExitConfirmModal';
+import { GatewayGlobalModals } from './GatewayGlobalModals';
 import { WelcomeScreen } from '../onboarding/WelcomeScreen';
 import { BackendError } from '../common/BackendError';
-import { OutOfScopeView } from './OutOfScopeView';
-import { isViewEnabled } from '../../config/releaseScope';
+import { ToastContainer } from '../ui/ToastContainer';
+import { HelpCenterView } from '../help/HelpCenterView';
+import { GuidanceOverlayHost } from '../guide/GuidanceOverlayHost';
+import { ModalShell } from '../common/ModalShell';
+import { confirmImmediateAppClose, registerWorkspaceCloseHandler } from '../../utils/appCloseBridge';
 
 export const GatewayLayout: React.FC = () => {
-  const { 
-    activeCompany, 
-    activeView, 
-    loading, 
-    backendError, 
+  const [isQuickVoiceOpen, setIsQuickVoiceOpen] = React.useState(false);
+  const [isHelpCenterOpen, setIsHelpCenterOpen] = React.useState(false);
+  useEffect(() => {
+    const onOpenHelp = () => setIsHelpCenterOpen(true);
+    window.addEventListener('lekhapro_open_help_center', onOpenHelp);
+    return () => window.removeEventListener('lekhapro_open_help_center', onOpenHelp);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        setIsQuickVoiceOpen((v) => !v);
+      }
+    };
+    // eslint-disable-next-line no-restricted-syntax
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  const {
+    activeCompany,
+    activeView,
+    setActiveView,
+    loading,
+    backendError,
     refreshData,
-    isVisualMode,
-    isCompanyModalOpen, 
-    setIsCompanyModalOpen,
-    masterModalCallback, 
-    closeMasterModal, 
-    isLockDateModalOpen, 
-    setIsLockDateModalOpen 
+    pluginSettings,
+    masterModalCallback,
+    closeMasterModal,
+    isLockDateModalOpen,
+    setIsLockDateModalOpen,
+    isAppearanceModalOpen,
+    setIsAppearanceModalOpen,
+    isGlossaryModalOpen,
+    setIsGlossaryModalOpen,
+    isExitConfirmOpen,
+    setIsExitConfirmOpen,
+    isCalculatorOpen,
+    setIsCalculatorOpen,
+    lastCalcTargetInput,
+    voucherDraft,
+    pendingCompanyAuth,
+    switchAuthBusy,
+    submitCompanyAuth,
+    cancelCompanyAuth,
   } = useApp();
+  const optionalAuth = useOptionalAuth();
+  const isDashboardHome = (pluginSettings?.homeLayoutMode || 'gateway') === 'dashboard';
+
+  const handleCompanyAuthSubmit = async (username: string, password: string) => {
+    const ok = await submitCompanyAuth?.(username, password);
+    if (ok) await optionalAuth?.refresh?.();
+  };
+
+  const handleQuitApp = () => {
+    confirmImmediateAppClose();
+  };
+
+  useEffect(() => {
+    return registerWorkspaceCloseHandler(() => setIsExitConfirmOpen(true));
+  }, [setIsExitConfirmOpen]);
+
+  useEffect(() => {
+    loadAppearanceSettings().catch(() => {
+      // Defaults already applied in main.tsx before first paint.
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!activeCompany?.id) return;
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  }, [activeCompany?.id]);
 
   if (backendError) {
     return <BackendError errorMessage={backendError} onRetry={refreshData} />;
@@ -70,10 +106,10 @@ export const GatewayLayout: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="h-screen w-screen bg-[#0A192F] flex flex-col items-center justify-center text-white font-mono space-y-3">
-        <div className="w-12 h-12 border-4 border-[#F7B500] border-t-transparent rounded-full animate-spin"></div>
-        <div className="text-sm font-bold tracking-wider uppercase text-amber-300">
-          Loading LekhaPro 100% Offline Database...
+      <div className="h-screen w-screen bg-app flex flex-col items-center justify-center text-fg font-mono space-y-3">
+        <div className="w-10 h-10 border-4 border-accent border-t-transparent rounded-full animate-spin" />
+        <div className="text-sm font-semibold tracking-wide text-accent">
+          Loading LekhaPro Offline Database...
         </div>
       </div>
     );
@@ -81,121 +117,86 @@ export const GatewayLayout: React.FC = () => {
 
   if (!activeCompany) {
     return (
-      <div className="h-screen w-screen bg-[#081526] overflow-auto">
+      <div className="h-screen w-screen bg-app overflow-auto">
         <WelcomeScreen />
         <CompanyModal />
+        <SwitchCompanyLoginModal
+          pending={pendingCompanyAuth || null}
+          busy={switchAuthBusy}
+          onSubmit={handleCompanyAuthSubmit}
+          onCancel={() => cancelCompanyAuth?.()}
+        />
+        <ExitConfirmModal
+          isOpen={isExitConfirmOpen}
+          onStay={() => setIsExitConfirmOpen(false)}
+          onQuit={handleQuitApp}
+        />
       </div>
     );
   }
 
-  const renderActiveView = () => {
-    // Release gate: a view disabled in src/config/releaseScope.ts is never
-    // rendered, even if a restored tab or shortcut points at it.
-    if (!isViewEnabled(activeView)) {
-      return <OutOfScopeView view={activeView} />;
-    }
-
-    switch (activeView) {
-      case 'dashboard':
-        return isVisualMode ? (
-          <DashboardView />
-        ) : (
-          <div className="flex-1 overflow-auto p-4 flex justify-center items-start">
-            <GatewayMenu />
-          </div>
-        );
-      case 'systemCheck':
-        return <SystemCheckView />;
-      case 'vouchers':
-        return <VoucherView />;
-      case 'daybook':
-        return <DayBookView />;
-      case 'trialBalance':
-        return <TrialBalanceView />;
-      case 'pnl':
-        return <ProfitAndLossView />;
-      case 'balanceSheet':
-        return <BalanceSheetView />;
-      case 'stockSummary':
-        return <StockSummaryView />;
-      case 'gstSummary':
-        return <GstSummaryView />;
-      case 'masters':
-        return <MastersView />;
-      case 'partners':
-        return <PartnersView />;
-      case 'capitalNote':
-        return <PartnersCapitalNote />;
-      case 'xmlMigration':
-        return <TallyMigrationView />;
-      case 'plugins':
-        return <PluginsView />;
-      case 'features':
-        return <FeaturesView />;
-      case 'editLog':
-        return <EditLogView />;
-      case 'yearEndClosing':
-        return <YearEndClosingWizard />;
-      case 'universalReport':
-        return <UniversalReportView />;
-      case 'banking':
-        return <BankingBrsView />;
-      case 'gstHub':
-        return <GstHubView />;
-      case 'taxCenter':
-        return <TaxCenterView />;
-      case 'backupRestore':
-        return <BackupRestoreView />;
-      case 'compliance':
-        return <ComplianceCalendarView />;
-      case 'inventoryHub':
-        return <AdvancedInventoryView />;
-      case 'institution':
-        return <TrustSchoolView />;
-      default:
-        return <DashboardView />;
-    }
-  };
-
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#0A192F] text-slate-100 overflow-hidden font-sans">
-      {/* Global Keyboard Shortcuts Listener */}
+    <div data-workspace-shell="true" className="h-screen w-screen flex flex-col bg-app text-fg overflow-hidden font-sans">
       <KeyboardManager />
-
-      {/* Top Bar Navigation */}
       <TopBar />
-
-      {/* Workspace Tab Bar */}
       <TabBar />
 
-      {/* Split-Screen Gateway Layout */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Workspace */}
-        <main className="flex-1 flex flex-col overflow-hidden bg-app text-fg">
-          {renderActiveView()}
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        {isDashboardHome && <SidebarNav />}
+        <main className="flex-1 min-h-0 flex flex-col overflow-hidden bg-app text-fg">
+          <GatewayViewRouter
+            activeView={activeView}
+            isDashboardHome={isDashboardHome}
+            onResetToHome={() => setActiveView('dashboard')}
+          />
         </main>
       </div>
 
-      {/* Slim function-key strip (Design D2.1) */}
-      <FunctionStrip />
-
-      {/* Global Interactive Modals */}
-      <InlineMasterModal
-        onSuccess={(id, name, type) => {
-          if (masterModalCallback) {
-            masterModalCallback(id, name, type);
-          }
-          closeMasterModal();
-        }}
+      <CalculatorBar
+        isOpen={Boolean(isCalculatorOpen)}
+        lastFocusedInput={lastCalcTargetInput || null}
+        onClose={() => setIsCalculatorOpen?.(false)}
       />
-      <GoToModal />
-      <DateModal />
-      <PeriodModal />
-      <ShortcutsModal />
-      <CompanyModal />
-      <LockDateModal isOpen={isLockDateModalOpen} onClose={() => setIsLockDateModalOpen(false)} />
-      <TaxInvoicePrint />
-      <ThermalReceiptPrint />
+      <WorkspaceFooter />
+      <ToastContainer />
+      <GuidanceOverlayHost
+        anyModalOpen={Boolean(isHelpCenterOpen || isLockDateModalOpen || isAppearanceModalOpen || isGlossaryModalOpen || isExitConfirmOpen || pendingCompanyAuth)}
+        isVoucherDirty={Boolean(voucherDraft?.draft?.isDirty)}
+      />
+      <ModalShell isOpen={isHelpCenterOpen} onDismiss={() => setIsHelpCenterOpen(false)} ariaLabel="LekhaPro Help Center" maxWidthClass="max-w-5xl">
+        <div className="h-[80vh]">
+          <HelpCenterView activeScreenId={activeView} onClose={() => setIsHelpCenterOpen(false)} onStartTour={() => { setIsHelpCenterOpen(false); window.dispatchEvent(new CustomEvent('lekhapro_start_tour')); }} />
+        </div>
+      </ModalShell>
+
+      <FloatingVoiceBarModal isOpen={isQuickVoiceOpen} onClose={() => setIsQuickVoiceOpen(false)} />
+      <GatewayGlobalModals
+        masterModalCallback={masterModalCallback}
+        closeMasterModal={closeMasterModal}
+        pendingCompanyAuth={pendingCompanyAuth}
+        switchAuthBusy={switchAuthBusy}
+        onCompanyAuthSubmit={handleCompanyAuthSubmit}
+        onCancelCompanyAuth={() => cancelCompanyAuth?.()}
+        isLockDateModalOpen={isLockDateModalOpen}
+        setIsLockDateModalOpen={setIsLockDateModalOpen}
+        isAppearanceModalOpen={isAppearanceModalOpen}
+        setIsAppearanceModalOpen={setIsAppearanceModalOpen}
+        isGlossaryModalOpen={isGlossaryModalOpen}
+        setIsGlossaryModalOpen={setIsGlossaryModalOpen}
+        isExitConfirmOpen={isExitConfirmOpen}
+        setIsExitConfirmOpen={setIsExitConfirmOpen}
+        hasUnsavedDraft={voucherDraft?.draft?.isDirty}
+        onQuitApp={handleQuitApp}
+      />
+      <OnboardingGateModal
+        anyModalOpen={Boolean(
+          isLockDateModalOpen ||
+            isAppearanceModalOpen ||
+            isGlossaryModalOpen ||
+            isExitConfirmOpen ||
+            pendingCompanyAuth
+        )}
+      />
     </div>
   );
 };

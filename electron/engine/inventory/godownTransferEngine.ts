@@ -37,14 +37,24 @@ export function dispatchGodownTransfer(
     action: 'CREATE',
     loadBefore: () => null,
     operation: () => {
+      // 0. Ensure Stock Journal voucher type exists before referencing FK
+      const existingSj = db.prepare("SELECT id FROM voucher_types WHERE id = 'vtype_stock_journal' OR name = 'Stock Journal'").get() as { id: string } | undefined;
+      const stockJournalTypeId = existingSj?.id || 'vtype_stock_journal';
+      if (!existingSj) {
+        db.prepare(`
+          INSERT OR IGNORE INTO voucher_types (id, name, category, numbering_method, next_number, is_default, affects_stock, affects_accounts, is_order)
+          VALUES (?, 'Stock Journal', 'Journal', 'Auto', 1, 1, 1, 0, 0)
+        `).run(stockJournalTypeId);
+      }
+
       // 1. Create Dispatch Voucher & Stock Movements (Material Out from Source)
       db.prepare(`
         INSERT INTO vouchers (
           id, voucher_type_id, voucher_type, voucher_number, date,
           narration, total_paise, is_cancelled, created_at, updated_at
-        ) VALUES (?, 'vtype_stock_journal', 'Stock Journal', ?, ?, ?, 0, 0, ?, ?)
+        ) VALUES (?, ?, 'Stock Journal', ?, ?, ?, 0, 0, ?, ?)
       `).run(
-        dispatchVoucherId, `DSP-${transferNo}`, input.dispatchDate,
+        dispatchVoucherId, stockJournalTypeId, `DSP-${transferNo}`, input.dispatchDate,
         `Material Out transfer to godown ${input.toGodownId}`, now, now
       );
 
@@ -113,14 +123,24 @@ export function receiveGodownTransfer(
     action: 'ALTER',
     loadBefore: () => getGodownTransferById(db, input.transferId),
     operation: () => {
+      // 0. Ensure Stock Journal voucher type exists before referencing FK
+      const existingSj = db.prepare("SELECT id FROM voucher_types WHERE id = 'vtype_stock_journal' OR name = 'Stock Journal'").get() as { id: string } | undefined;
+      const stockJournalTypeId = existingSj?.id || 'vtype_stock_journal';
+      if (!existingSj) {
+        db.prepare(`
+          INSERT OR IGNORE INTO voucher_types (id, name, category, numbering_method, next_number, is_default, affects_stock, affects_accounts, is_order)
+          VALUES (?, 'Stock Journal', 'Journal', 'Auto', 1, 1, 1, 0, 0)
+        `).run(stockJournalTypeId);
+      }
+
       // 1. Create Receipt Voucher (Material In at Destination)
       db.prepare(`
         INSERT INTO vouchers (
           id, voucher_type_id, voucher_type, voucher_number, date,
           narration, total_paise, is_cancelled, created_at, updated_at
-        ) VALUES (?, 'vtype_stock_journal', 'Stock Journal', ?, ?, ?, 0, 0, ?, ?)
+        ) VALUES (?, ?, 'Stock Journal', ?, ?, ?, 0, 0, ?, ?)
       `).run(
-        receiptVoucherId, `RCV-${trf.transfer_no}`, input.receiveDate,
+        receiptVoucherId, stockJournalTypeId, `RCV-${trf.transfer_no}`, input.receiveDate,
         `Material In transfer from godown ${trf.from_godown_id}`, now, now
       );
 

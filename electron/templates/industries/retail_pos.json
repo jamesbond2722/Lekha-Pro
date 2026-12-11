@@ -1,7 +1,7 @@
 {
   "key": "retail_pos",
   "label": "Retail Store / POS Billing",
-  "entity": ["PROPRIETORSHIP", "PARTNERSHIP", "PVT_LTD"],
+  "entity": ["PROPRIETORSHIP", "PARTNERSHIP", "PVT_LTD", "ONE_PERSON_COMPANY", "HUF"],
   "coaPack": "coa/trader_wholesale.json",
   "features": ["gst", "inventory", "pos_billing", "bank_reconciliation"],
   "voucherTypes": ["POS Invoice", "Sales", "Purchase", "Receipt", "Payment", "Physical Stock"],

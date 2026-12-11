@@ -8,10 +8,9 @@ import Database from 'better-sqlite3';
 import * as path from 'path';
 import * as fs from 'fs';
 import type { SqliteDatabase } from './types';
-import { countUsers } from './queries/userQueries';
+import { getAssetPath } from './assetPaths';
 import {
   PLACEHOLDER_OWNER,
-  endSession,
   getSession,
   startSession
 } from '../engine/auth/session';
@@ -75,27 +74,19 @@ export function getAppDatabase(userDataPath: string, migrationsDir?: string): Sq
   if (activeDb) return activeDb;
 
   const resolvedMigrations =
-    migrationsDir || path.resolve(__dirname, '../migrations');
+    migrationsDir || getAssetPath('migrations');
   activeDb = openAppDatabaseFile(path.join(userDataPath, 'app.db'), resolvedMigrations);
   syncSessionWithUsers(activeDb);
   return activeDb;
 }
 
 /**
- * No users yet -> the app may be used as an unprotected local Owner.
- * Users exist -> nobody is signed in until the password is checked.
+ * Always keep an active local session on startup; authentication is enforced
+ * per-company when opening or switching into any protected .lekha file.
  */
-export function syncSessionWithUsers(db: SqliteDatabase): void {
-  const users = countUsers(db);
-  const session = getSession();
-
-  if (users === 0) {
-    if (!session) startSession(PLACEHOLDER_OWNER);
-    return;
-  }
-
-  if (!session || session.isPlaceholder) {
-    endSession();
+export function syncSessionWithUsers(_db: SqliteDatabase): void {
+  if (!getSession()) {
+    startSession(PLACEHOLDER_OWNER);
   }
 }
 

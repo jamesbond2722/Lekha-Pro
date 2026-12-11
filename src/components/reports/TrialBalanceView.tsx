@@ -1,42 +1,88 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FileSpreadsheet } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { formatPaise, formatDateToDisplay } from '../../utils/formatters';
-import { TrialBalanceItem } from '../../services/accounting';
+import { triggerReportPrint } from '../../utils/printHelper';
+import { getTabMemory, setTabMemory } from '../../shared/tabViewMemory';
+import { useReportExpansion } from '../../hooks/useReportExpansion';
+import { useReportEvents } from '../../hooks/useTabState';
+import { useTabScrollMemory } from '../../hooks/useTabScrollMemory';
+import { useReportConfig } from '../../context/ReportConfigContext';
+import { useShortcut } from '../../shortcuts/useShortcut';
+import type { TrialBalanceItem, TrialBalanceReport } from '../../types/reportTypes';
 import { exportToCsv } from '../../services/tallyXml';
-import { KeyboardList } from '../common/KeyboardList';
-import { FileSpreadsheet, Download, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
+import { buildTrialBalanceExportData } from '../../shared/reportExportBuilders';
+import { buildReportFilterSummary } from '../../shared/exportFilterSummary';
+import { buildVoucherVersionKey } from '../../shared/voucherVersionKey';
+import { buildTrialBalanceTree, collectTrialBalanceGroupKeys } from '../../shared/trialBalanceGrouping';
+import { isStockLedgerOrGroup } from '../../shared/stockDrillHelper';
+import { ReportHeadingBar } from './ReportHeadingBar';
+import { ReportRangeFilterBar } from './ReportRangeFilterBar';
+import { MultiFilterModal } from './MultiFilterModal';
+import { TrialBalanceTable } from './TrialBalanceTable';
+import { TrialBalanceDiffModal } from './TrialBalanceDiffModal';
+import { TrialBalanceStatusBar } from './TrialBalanceStatusBar';
+import { EMPTY_REPORT_CRITERIA, filterTrialBalanceItems, type ReportRangeCriteria } from '../../shared/reportFilterUtils';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { openLedger } from '../../utils/openLedger';
+import { countActiveMultiFilters, EMPTY_MULTI_FILTER, matchesMultiFilter, type MultiFilterSpec } from '../../shared/reportMultiFilter';
 
 export const TrialBalanceView: React.FC = () => {
-  const { 
-    activeCompany, 
-    setActiveView, 
-    currentDate, 
+  const {
+    activeCompany,
+    activeTab,
+    closeActiveTab,
+    currentDate,
     openTab,
     periodFrom,
     periodTo,
+    vouchers,
+    setPeriod,
     setIsPeriodModalOpen
   } = useApp();
+  const { config, openF12, updateSection } = useReportConfig();
+  const { t, tr, tm } = useTranslation();
+  const cfg = config.trialBalance;
 
-  // The period comes from the one shared store (Ctrl+F2). Before a period is
-  // set, a position report is "as on" the working date.
   const fromDate = periodFrom || activeCompany?.financialYearStart || '';
   const toDate = periodTo || currentDate;
 
-  const empty = {
-    items: [] as TrialBalanceItem[],
-    totalOpeningDrPaise: 0,
-    totalOpeningCrPaise: 0,
-    totalDebitPaise: 0,
-    totalCreditPaise: 0,
-    totalClosingDrPaise: 0,
-    totalClosingCrPaise: 0,
-    isBalanced: true
-  };
+  const empty: TrialBalanceReport = { items: [] as TrialBalanceItem[], totalOpeningDrPaise: 0, totalOpeningCrPaise: 0, totalDebitPaise: 0, totalCreditPaise: 0, totalClosingDrPaise: 0, totalClosingCrPaise: 0, isBalanced: true };
 
-  // The Trial Balance is calculated by the database engine, never in the screen.
   const [data, setData] = useState<typeof empty | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [filterCriteria, setFilterCriteria] = useState<ReportRangeCriteria>(() =>
+    getTabMemory(activeTab?.id, 'filterCriteria', EMPTY_REPORT_CRITERIA)
+  );
+  const [multiFilter, setMultiFilter] = useState<MultiFilterSpec>(() =>
+    getTabMemory(activeTab?.id, 'multiFilter', EMPTY_MULTI_FILTER)
+  );
+  const [isMultiOpen, setIsMultiOpen] = useState(false);
+  const [isDiffOpen, setIsDiffOpen] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const {
+    expandedKeys: expandedGroups,
+    toggleKey: toggleGroupKey,
+    collapseOneFromDetailed
+  } = useReportExpansion(activeTab?.id, 'expandedGroups', cfg.isDetailed);
+  const [selectedIdx, setSelectedIdx] = useState<number>(() => getTabMemory(activeTab?.id, 'selectedIdx', 0));
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useTabScrollMemory(scrollRef, activeTab?.id, !loading && Boolean(data));
+
+  useShortcut({
+    scope: 'report',
+    handlers: {
+      toggle_report_detailed: () => updateSection('trialBalance', { isDetailed: !cfg.isDetailed }),
+      open_report_multi_filter: () => setIsMultiOpen(true)
+    }
+  });
+  useReportEvents({
+    onToggleDetailed: () => updateSection('trialBalance', { isDetailed: !cfg.isDetailed }),
+    onChangeView: () => updateSection('trialBalance', { viewMode: cfg.viewMode === 'group' ? 'ledger' : 'group' }),
+    onGroupMode: () => updateSection('trialBalance', { viewMode: 'group' }),
+    onLedgerMode: () => updateSection('trialBalance', { viewMode: 'ledger' }),
+    onOpenMultiFilter: () => setIsMultiOpen(true)
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +96,7 @@ export const TrialBalanceView: React.FC = () => {
 
     setLoading(true);
     db.reports
-      .trialBalance({ fromDate: fromDate || undefined, toDate })
+      .trialBalance({ fromDate: fromDate || undefined, toDate, includeZero: cfg.showZeroBalances })
       .then((res: any) => {
         if (cancelled) return;
         if (!res?.success) throw new Error(res?.error || 'The database could not calculate the Trial Balance.');
@@ -67,199 +113,186 @@ export const TrialBalanceView: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [fromDate, toDate]);
+  }, [fromDate, toDate, cfg.showZeroBalances, reloadNonce, buildVoucherVersionKey(vouchers)]);
 
   const report = data || empty;
+  const distinctGroups = useMemo(
+    () => Array.from(new Set(report.items.map((i) => i.groupName))).sort(),
+    [report.items]
+  );
+
+  const filteredItems = useMemo(() => {
+    const basicFiltered = filterTrialBalanceItems(report.items, filterCriteria, (n) => [tm(n)]);
+    return basicFiltered.filter((item) =>
+      matchesMultiFilter(item, multiFilter, (i) => ({
+        particulars: i.ledgerName,
+        group: i.groupName,
+        drCr: i.closingDrPaise > 0 ? 'Dr' : i.closingCrPaise > 0 ? 'Cr' : '',
+        amountPaise: Math.max(i.closingDrPaise, i.closingCrPaise, i.debitPaise, i.creditPaise),
+        isZero: i.closingDrPaise === 0 && i.closingCrPaise === 0 && i.debitPaise === 0 && i.creditPaise === 0
+      }))
+    );
+  }, [report.items, filterCriteria, multiFilter, tm]);
 
   const handleDrillDown = (item: TrialBalanceItem) => {
-    openTab('daybook', `${item.ledgerName} (Ledger)`);
+    if (isStockLedgerOrGroup(item.ledgerName, item.groupName)) {
+      openTab('stockSummary', 'Stock Summary');
+      return;
+    }
+    openLedger(item.ledgerId, {
+      openTab,
+      ledgerName: item.ledgerName,
+      fromDate,
+      toDate,
+      trail: ['Trial Balance', item.groupName]
+    });
+  };
+
+  const hasActiveSearchFilter = Boolean(
+    filterCriteria.query.trim() ||
+    filterCriteria.groupName !== 'ALL' ||
+    filterCriteria.drCr !== 'ALL' ||
+    filterCriteria.amountOp !== 'any' ||
+    countActiveMultiFilters(multiFilter) > 0
+  );
+
+  const toggleGroup = (grpKey: string) => {
+    if (cfg.isDetailed) {
+      const treeRoots = buildTrialBalanceTree(filteredItems, report.groups || [], cfg.sortBy);
+      const allKeys = collectTrialBalanceGroupKeys(treeRoots).filter((k) => k !== grpKey);
+      collapseOneFromDetailed(allKeys, () => updateSection('trialBalance', { isDetailed: false }));
+      return;
+    }
+    toggleGroupKey(grpKey);
   };
 
   const handleExportCsv = () => {
-    const headers = ['Ledger Name', 'Group', 'Opening Dr (Rs)', 'Opening Cr (Rs)', 'Debit Movement (Rs)', 'Credit Movement (Rs)', 'Closing Dr (Rs)', 'Closing Cr (Rs)'];
-    const rows = report.items.map(item => [
-      item.ledgerName,
-      item.groupName,
-      item.openingType === 'Dr' ? (item.openingPaise / 100).toFixed(2) : '0.00',
-      item.openingType === 'Cr' ? (item.openingPaise / 100).toFixed(2) : '0.00',
-      (item.debitPaise / 100).toFixed(2),
-      (item.creditPaise / 100).toFixed(2),
-      (item.closingDrPaise / 100).toFixed(2),
-      (item.closingCrPaise / 100).toFixed(2)
-    ]);
-
-    // Total row
-    rows.push([
-      'TOTAL',
-      '',
-      (report.totalOpeningDrPaise / 100).toFixed(2),
-      (report.totalOpeningCrPaise / 100).toFixed(2),
-      (report.totalDebitPaise / 100).toFixed(2),
-      (report.totalCreditPaise / 100).toFixed(2),
-      (report.totalClosingDrPaise / 100).toFixed(2),
-      (report.totalClosingCrPaise / 100).toFixed(2)
-    ]);
-
+    const { headers, rows } = buildTrialBalanceExportData({
+      items: filteredItems,
+      groups: report.groups,
+      cfg,
+      expandedGroups,
+      showOpeningDiffRow: !hasActiveSearchFilter,
+      totals: report
+    });
     exportToCsv(`TrialBalance_${activeCompany?.name}_${fromDate}_to_${toDate}.csv`, headers, rows);
   };
 
+  const vSum = report.diagnostics?.voucherDateSummary;
+  const hasAlertBanner = !report.isBalanced || Boolean(
+    vSum && vSum.totalVouchers > 0 && vSum.inPeriodVouchers === 0 && vSum.minDate && vSum.maxDate
+  );
+
   return (
-    <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 bg-[#0A192F] text-slate-100">
-      {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#1E3A5F] gap-2">
-        <div className="flex items-center space-x-3">
-          <button
-            onClick={() => setActiveView('dashboard')}
-            className="p-1.5 rounded bg-[#132A44] hover:bg-[#1C3E60] text-slate-300"
-            title="Back to Dashboard (Esc)"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div>
-            <h1 className="text-xl font-bold text-white flex items-center gap-2">
-              <FileSpreadsheet className="w-5 h-5 text-[#F7B500]" />
-              <span>Trial Balance</span>
-            </h1>
-            <p className="text-xs text-slate-400 font-mono">
-              {activeCompany?.name} • {fromDate
-                ? `From ${formatDateToDisplay(fromDate)} to ${formatDateToDisplay(toDate)}`
-                : `As on ${formatDateToDisplay(toDate)}`} • ↑↓ navigate, Enter to drill down, Esc to go back
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-2">
-          <button
-            type="button"
-            onClick={() => setIsPeriodModalOpen(true)}
-            className="flex items-center space-x-1.5 bg-surface hover:bg-app px-2.5 py-1 rounded border border-line text-xs font-mono text-fg"
-            title="Change the reporting period (Ctrl+F2)"
-          >
-            <span className="text-fg-muted">Period:</span>
-            <span>
-              {fromDate
-                ? `${formatDateToDisplay(fromDate)} to ${formatDateToDisplay(toDate)}`
-                : `As on ${formatDateToDisplay(toDate)}`}
-            </span>
-            <span className="text-xs bg-app text-fg-muted px-1 rounded">Ctrl+F2</span>
-          </button>
-
-          <button
-            onClick={handleExportCsv}
-            className="flex items-center space-x-1.5 bg-[#122A46] hover:bg-[#16385F] text-slate-200 hover:text-white px-3 py-1.5 rounded text-xs font-medium border border-[#2C4F76]"
-          >
-            <Download className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Export CSV</span>
-          </button>
-        </div>
-      </div>
+    <div ref={scrollRef} className="flex-1 min-h-0 flex flex-col overflow-hidden p-3 md:p-4 gap-2.5 bg-app text-fg print:overflow-visible">
+      <ReportHeadingBar
+        title={`${t('navTrialBalance')} (${tr(cfg.viewMode === 'group' ? 'Group-wise' : 'Ledger-wise')})`}
+        companyName={activeCompany?.name}
+        gstin={activeCompany?.gstin}
+        icon={<FileSpreadsheet className="w-5 h-5 text-accent" />}
+        fromDate={fromDate}
+        toDate={toDate}
+        onBack={() => closeActiveTab()}
+        onChangePeriod={() => setIsPeriodModalOpen(true)}
+        isDetailed={cfg.isDetailed}
+        onToggleDetailed={() => updateSection('trialBalance', { isDetailed: !cfg.isDetailed })}
+        scale={cfg.scale}
+        activeFilterCount={countActiveMultiFilters(multiFilter)}
+        onOpenMultiFilter={() => setIsMultiOpen(true)}
+        onOpenF12={() => openF12('trialBalance')}
+        onExportCsv={handleExportCsv}
+        onPrint={triggerReportPrint}
+        filterSummary={buildReportFilterSummary({ viewMode: cfg.viewMode, isDetailed: cfg.isDetailed, scale: cfg.scale, criteria: filterCriteria, multiFilter, extra: [!cfg.showZeroBalances ? 'Hide ₹0: Yes' : ''] })}
+        extraControls={[
+          {
+            label: cfg.viewMode === 'group' ? 'Ledger-wise' : 'Group-wise',
+            active: cfg.viewMode === 'ledger',
+            onClick: () => updateSection('trialBalance', { viewMode: cfg.viewMode === 'group' ? 'ledger' : 'group' }),
+            title: 'Toggle Group-wise Summary vs Flat Ledger-wise'
+          },
+          {
+            label: 'Bills & Ageing',
+            onClick: () => openTab('billsOutstanding', 'Bills Outstanding')
+          }
+        ]}
+      />
 
       {error && (
-        <div role="alert" className="p-3 rounded-lg border border-danger bg-surface text-danger text-xs font-semibold">
+        <div role="alert" className="p-2.5 rounded-lg border border-danger bg-surface text-danger text-xs font-semibold">
           {error}
         </div>
       )}
       {loading && !error && (
-        <div className="p-2 text-xs text-fg-muted font-mono">Calculating the Trial Balance from the database...</div>
+        <div className="px-1 text-xs text-fg-muted font-mono">{tr('Calculating the Trial Balance from the database...')}</div>
       )}
 
-      {/* Verification status banner */}
-      <div className={`p-3 rounded-lg border flex items-center justify-between text-xs font-mono font-semibold ${
-        report.isBalanced
-          ? 'bg-emerald-950/40 border-emerald-800 text-emerald-300'
-          : 'bg-red-950/40 border-red-800 text-red-300'
-      }`}>
-        <div className="flex items-center space-x-2">
-          {report.isBalanced ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          ) : (
-            <AlertCircle className="w-4 h-4 text-red-400" />
-          )}
-          <span>
-            {report.isBalanced
-              ? `✓ Trial Balance is 100% Balanced: Total Debits (${formatPaise(report.totalClosingDrPaise)}) = Total Credits (${formatPaise(report.totalClosingCrPaise)})`
-              : `✗ Trial Balance is Unbalanced: Debits (${formatPaise(report.totalClosingDrPaise)}) ≠ Credits (${formatPaise(report.totalClosingCrPaise)})`
-            }
-          </span>
-        </div>
-        <span className="text-slate-400">Total Ledgers: {report.items.length}</span>
-      </div>
+      {hasAlertBanner && (
+        <TrialBalanceStatusBar
+          report={report}
+          filteredCount={filteredItems.length}
+          onOpenDiagnose={() => setIsDiffOpen(true)}
+          onSwitchPeriod={(minD, maxD) => setPeriod?.(minD, maxD)}
+        />
+      )}
 
-      {/* Trial Balance Table */}
-      <div className="bg-[#10243C] border border-[#23456C] rounded-lg overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-[#183556] border-b border-[#23456C] text-xs font-mono text-slate-300 uppercase">
-                <th className="py-2.5 px-3">Particulars (Ledger)</th>
-                <th className="py-2.5 px-2">Group</th>
-                <th className="py-2.5 px-2 text-right">Debit Movement</th>
-                <th className="py-2.5 px-2 text-right">Credit Movement</th>
-                <th className="py-2.5 px-3 text-right bg-[#142D4A] text-amber-300">Closing Debit (₹)</th>
-                <th className="py-2.5 px-3 text-right bg-[#142D4A] text-amber-300">Closing Credit (₹)</th>
-              </tr>
-            </thead>
-            <KeyboardList
-              as="tbody"
-              className="divide-y divide-[#17304D]"
-              items={report.items}
-              getKey={(item) => item.ledgerId}
-              getText={(item) => item.ledgerName}
-              onEnter={handleDrillDown}
-              onEsc={() => setActiveView('dashboard')}
-              renderItem={(item, idx, isSelected) => (
-                <tr
-                  key={item.ledgerId}
-                  className={`cursor-pointer transition ${
-                    isSelected
-                      ? 'bg-[#1D4573] ring-1 ring-[#F7B500] font-semibold text-white'
-                      : 'hover:bg-[#142C48]'
-                  }`}
-                >
-                  <td className="py-2 px-3 text-white flex items-center gap-1.5">
-                    {isSelected && <span className="text-[#F7B500] font-bold">▶</span>}
-                    <span>{item.ledgerName}</span>
-                  </td>
-                  <td className="py-2 px-2 text-slate-400 text-xs">
-                    {item.groupName}
-                  </td>
-                  <td className="py-2 px-2 text-right font-mono text-slate-300">
-                    {item.debitPaise > 0 ? formatPaise(item.debitPaise, false) : '-'}
-                  </td>
-                  <td className="py-2 px-2 text-right font-mono text-slate-300">
-                    {item.creditPaise > 0 ? formatPaise(item.creditPaise, false) : '-'}
-                  </td>
-                  <td className="py-2 px-3 text-right font-mono font-bold text-sky-300 bg-[#0F2236]/60">
-                    {item.closingDrPaise > 0 ? formatPaise(item.closingDrPaise, false) : '-'}
-                  </td>
-                  <td className="py-2 px-3 text-right font-mono font-bold text-emerald-300 bg-[#0F2236]/60">
-                    {item.closingCrPaise > 0 ? formatPaise(item.closingCrPaise, false) : '-'}
-                  </td>
-                </tr>
-              )}
+      <ReportRangeFilterBar
+        criteria={filterCriteria}
+        onChange={(next) => {
+          setFilterCriteria(next);
+          setTabMemory(activeTab?.id, 'filterCriteria', next);
+        }}
+        placeholder={tr('Filter ledger or group... (Ctrl+F)')}
+        groups={distinctGroups}
+        showDrCr={true}
+        showAmountFilter={true}
+        rightSlot={
+          !hasAlertBanner ? (
+            <TrialBalanceStatusBar
+              compact={true}
+              report={report}
+              filteredCount={filteredItems.length}
+              onOpenDiagnose={() => setIsDiffOpen(true)}
+              onSwitchPeriod={(minD, maxD) => setPeriod?.(minD, maxD)}
             />
-            <tfoot>
-              <tr className="bg-[#16385F] border-t-2 border-[#F7B500] font-mono font-bold text-xs text-white">
-                <td className="py-3 px-3 uppercase text-amber-400" colSpan={2}>
-                  Total
-                </td>
-                <td className="py-3 px-2 text-right text-slate-200">
-                  {formatPaise(report.totalDebitPaise, false)}
-                </td>
-                <td className="py-3 px-2 text-right text-slate-200">
-                  {formatPaise(report.totalCreditPaise, false)}
-                </td>
-                <td className="py-3 px-3 text-right text-sky-300 bg-[#142D4A]">
-                  {formatPaise(report.totalClosingDrPaise)}
-                </td>
-                <td className="py-3 px-3 text-right text-emerald-300 bg-[#142D4A]">
-                  {formatPaise(report.totalClosingCrPaise)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
+
+      <TrialBalanceTable
+        items={filteredItems}
+        groups={report.groups}
+        cfg={cfg}
+        expandedGroups={expandedGroups}
+        forceExpandAll={cfg.isDetailed || hasActiveSearchFilter}
+        selectedIndex={selectedIdx}
+        onSelectIndex={(idx) => { setSelectedIdx(idx); setTabMemory(activeTab?.id, 'selectedIdx', idx); }}
+        onToggleGroup={toggleGroup}
+        onDrillLedger={handleDrillDown}
+        onBack={() => closeActiveTab()}
+        showOpeningDiffRow={!hasActiveSearchFilter}
+        totals={report}
+      />
+
+      <MultiFilterModal
+        isOpen={isMultiOpen}
+        spec={multiFilter}
+        onApply={(next) => { setMultiFilter(next); setTabMemory(activeTab?.id, 'multiFilter', next); }}
+        onClose={() => setIsMultiOpen(false)}
+      />
+
+      {report.diagnostics && (
+        <TrialBalanceDiffModal
+          isOpen={isDiffOpen}
+          diagnostics={report.diagnostics}
+          onClose={() => setIsDiffOpen(false)}
+          onSwitchPeriod={(minD, maxD) => setPeriod?.(minD, maxD)}
+          onRepairStockOpening={() => {
+            const db = (window as any).lekhaDb;
+            if (!db?.query) return;
+            void db.query('reports:repairStockOpening', {}).then(() => setReloadNonce((n) => n + 1));
+          }}
+        />
+      )}
     </div>
   );
 };

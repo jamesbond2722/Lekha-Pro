@@ -1,3 +1,4 @@
+import { saveTextFileWithPicker } from '../utils/fileSaveHelper';
 import { FullBackupData } from '../types';
 
 export function exportBackupFile(data: FullBackupData): void {
@@ -7,16 +8,14 @@ export function exportBackupFile(data: FullBackupData): void {
   const filename = `LekhaPro_Backup_${safeName}_${dateStr}.json`;
 
   const jsonString = JSON.stringify(data, null, 2);
-  const blob = new Blob([jsonString], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  void saveTextFileWithPicker({
+    suggestedFileName: filename,
+    content: jsonString,
+    category: 'backups',
+    mimeType: 'application/json',
+    title: 'Save Company Backup JSON',
+    filters: [{ name: 'JSON Files (*.json)', extensions: ['json'] }],
+  });
 }
 
 export async function importBackupFile(file: File): Promise<FullBackupData> {

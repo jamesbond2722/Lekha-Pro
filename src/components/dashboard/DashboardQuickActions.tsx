@@ -1,101 +1,179 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { VoucherType } from '../../types';
-import { 
-  Zap, 
-  ShoppingBag, 
-  FileText, 
-  ShoppingCart, 
-  ArrowDownLeft, 
-  ArrowUpRight 
+import { comboFor } from '../../shortcuts/shortcutHints';
+import {
+  ShoppingBag,
+  FileText,
+  ShoppingCart,
+  ArrowDownLeft,
+  ArrowUpRight,
+  ArrowLeftRight,
+  BookOpen,
+  FileMinus,
+  FilePlus,
+  PackageOpen,
+  CalendarClock,
+  ChevronDown
 } from 'lucide-react';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 interface DashboardQuickActionsProps {
-  openVoucherModal: (type: VoucherType) => void;
+  openVoucherModal: (type: VoucherType, voucherToEdit?: any, preset?: { partyLedgerId?: string }) => void;
+  cashLedgerId?: string;
+  onOpenRecurring?: () => void;
 }
 
 interface ActionItem {
   id: string;
   label: string;
   voucherType: VoucherType;
-  /** Only set when this card's own key really does something. */
+  preset?: { partyLedgerId?: string };
   hotkey?: string;
   desc: string;
   icon: React.ElementType;
-  colorClass: string;
-  badgeClass: string;
-  borderHoverClass: string;
 }
 
 export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
-  openVoucherModal
+  openVoucherModal,
+  cashLedgerId,
+  onOpenRecurring
 }) => {
+  const { t, tr } = useTranslation();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [moreOpen]);
   const actions: ActionItem[] = [
     {
       id: 'cash_sale',
-      label: 'Cash Sale',
+      label: t('dashCashSale'),
       voucherType: 'Sales',
-      desc: 'Instant counter cash bill with GST',
-      icon: ShoppingBag,
-      colorClass: 'text-emerald-400 bg-emerald-950/80 border-emerald-800',
-      badgeClass: 'text-emerald-300 border-emerald-700/60',
-      borderHoverClass: 'hover:border-emerald-400 focus:border-emerald-400'
+      preset: cashLedgerId ? { partyLedgerId: cashLedgerId } : undefined,
+      desc: t('dashCashSaleDesc'),
+      icon: ShoppingBag
     },
     {
       id: 'credit_invoice',
-      label: 'Credit Invoice',
+      label: t('dashCreditInvoice'),
       voucherType: 'Sales',
-      hotkey: 'F8',
-      desc: 'Credit tax invoice to customer ledger',
-      icon: FileText,
-      colorClass: 'text-teal-400 bg-teal-950/80 border-teal-800',
-      badgeClass: 'text-teal-300 border-teal-700/60',
-      borderHoverClass: 'hover:border-teal-400 focus:border-teal-400'
+      hotkey: comboFor('f8_sales') || 'F8',
+      desc: t('dashCreditInvoiceDesc'),
+      icon: FileText
     },
     {
       id: 'purchase_bill',
-      label: 'Purchase',
+      label: t('keyPurchase'),
       voucherType: 'Purchase',
-      hotkey: 'F9',
-      desc: 'Supplier bill entry & stock inwards',
-      icon: ShoppingCart,
-      colorClass: 'text-orange-400 bg-orange-950/80 border-orange-800',
-      badgeClass: 'text-orange-300 border-orange-700/60',
-      borderHoverClass: 'hover:border-orange-400 focus:border-orange-400'
+      hotkey: comboFor('f9_purchase') || 'F9',
+      desc: t('dashPurchaseDesc'),
+      icon: ShoppingCart
     },
     {
       id: 'receive_money',
-      label: 'Receive Money',
+      label: t('navReceiveMoney'),
       voucherType: 'Receipt',
-      hotkey: 'F6',
-      desc: 'Bank or cash receipt against invoice',
-      icon: ArrowDownLeft,
-      colorClass: 'text-sky-400 bg-sky-950/80 border-sky-800',
-      badgeClass: 'text-sky-300 border-sky-700/60',
-      borderHoverClass: 'hover:border-sky-400 focus:border-sky-400'
+      hotkey: comboFor('f6_receipt') || 'F6',
+      desc: t('dashReceiveMoneyDesc'),
+      icon: ArrowDownLeft
     },
     {
       id: 'pay_supplier',
-      label: 'Pay Supplier',
+      label: t('dashPaySupplier'),
       voucherType: 'Payment',
-      hotkey: 'F5',
-      desc: 'Vendor settlement or business expense',
-      icon: ArrowUpRight,
-      colorClass: 'text-rose-400 bg-rose-950/80 border-rose-800',
-      badgeClass: 'text-rose-300 border-rose-700/60',
-      borderHoverClass: 'hover:border-rose-400 focus:border-rose-400'
+      hotkey: comboFor('f5_payment') || 'F5',
+      desc: t('dashPaySupplierDesc'),
+      icon: ArrowUpRight
     }
   ];
 
+  const secondaryActions: Array<{
+    id: string;
+    label: string;
+    voucherType: VoucherType;
+    hotkey: string;
+    icon: React.ElementType;
+  }> = [
+    { id: 'contra', label: t('dashContraBankCash'), voucherType: 'Contra', hotkey: comboFor('f4_contra') || 'F4', icon: ArrowLeftRight },
+    { id: 'journal', label: t('keyJournal'), voucherType: 'Journal', hotkey: comboFor('f7_journal') || 'F7', icon: BookOpen },
+    { id: 'credit_note', label: t('dashCreditNote'), voucherType: 'Credit Note', hotkey: comboFor('alt_f6_credit_note') || 'Alt+F6', icon: FileMinus },
+    { id: 'debit_note', label: t('dashDebitNote'), voucherType: 'Debit Note', hotkey: comboFor('alt_f5_debit_note') || 'Alt+F5', icon: FilePlus },
+    { id: 'stock_journal', label: t('dashStockJournal'), voucherType: 'Stock Journal', hotkey: 'Alt+F7', icon: PackageOpen }
+  ];
+
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#F7B500] font-mono flex items-center gap-1.5">
-          <Zap className="w-4 h-4 fill-amber-400 text-amber-400" />
-          <span>Quick Actions</span>
-        </h2>
-        <span className="text-xs text-slate-400 font-mono hidden sm:inline">
-          Tab / Enter or press Hotkey
-        </span>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="text-sm font-semibold text-fg">{t('dashQuickActions')}</h2>
+          <span className="text-xs text-fg-muted hidden sm:inline">{t('dashQuickActionsDesc')}</span>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {onOpenRecurring && (
+            <button
+              type="button"
+              onClick={onOpenRecurring}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface hover:bg-surface-subtle border border-line hover:border-accent text-xs text-fg-secondary hover:text-accent font-medium transition"
+            >
+              <CalendarClock className="w-3.5 h-3.5 text-accent" />
+              <span>{t('dashRecurringBills')}</span>
+            </button>
+          )}
+
+          <div className="relative" ref={moreRef}>
+            <button
+              type="button"
+              onClick={() => setMoreOpen((o) => !o)}
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface hover:bg-surface-subtle border border-line hover:border-accent text-xs font-medium text-fg-secondary hover:text-fg transition"
+            >
+              <span>{tr('More Vouchers')}</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+
+            {moreOpen && (
+              <div
+                role="menu"
+                onKeyDown={(e) => e.key === 'Escape' && setMoreOpen(false)}
+                className="absolute right-0 top-full mt-1 w-56 bg-surface border border-line rounded-xl shadow-xl z-40 py-1.5 text-fg"
+              >
+                {secondaryActions.map((sa) => {
+                  const Icon = sa.icon;
+                  return (
+                    <button
+                      key={sa.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        openVoucherModal(sa.voucherType);
+                      }}
+                      className="w-full px-3 py-2 text-left text-xs hover:bg-surface-subtle flex items-center justify-between gap-2 transition"
+                    >
+                      <span className="inline-flex items-center gap-2 font-medium">
+                        <Icon className="w-3.5 h-3.5 text-accent" />
+                        <span>{sa.label}</span>
+                      </span>
+                      <kbd className="text-[11px] px-1.5 py-0.5 rounded bg-app border border-line text-fg-muted">
+                        {sa.hotkey}
+                      </kbd>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -105,32 +183,33 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
             <button
               key={act.id}
               type="button"
-              onClick={() => openVoucherModal(act.voucherType)}
+              data-dash-focusable="true"
+              onClick={() => openVoucherModal(act.voucherType, undefined, act.preset)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  openVoucherModal(act.voucherType);
+                  openVoucherModal(act.voucherType, undefined, act.preset);
                 }
               }}
               tabIndex={0}
-              className={`bg-[#0D2137] hover:bg-[#122A46] border border-[#1F4166] ${act.borderHoverClass} focus:outline-none focus:ring-2 focus:ring-amber-400/50 rounded-xl p-3.5 text-left transition shadow-sm group flex flex-col justify-between`}
+              className="bg-surface hover:bg-surface-subtle border border-line hover:border-accent shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-accent rounded-xl p-4 text-left transition group flex flex-col justify-between"
             >
               <div className="flex items-center justify-between w-full">
-                <div className={`p-2 rounded-lg border ${act.colorClass} group-hover:scale-105 transition-transform`}>
+                <div className="p-2 rounded-lg bg-accent-soft text-accent">
                   <Icon className="w-4 h-4" />
                 </div>
                 {act.hotkey && (
-                  <kbd className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-[#091828] border ${act.badgeClass}`}>
+                  <kbd className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-surface-subtle border border-line text-fg-muted">
                     {act.hotkey}
                   </kbd>
                 )}
               </div>
 
               <div className="mt-3">
-                <div className="text-sm font-bold text-white group-hover:text-amber-300 transition-colors">
+                <div className="text-sm font-semibold text-fg group-hover:text-accent transition-colors">
                   {act.label}
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-fg-muted mt-0.5 leading-snug">
                   {act.desc}
                 </p>
               </div>

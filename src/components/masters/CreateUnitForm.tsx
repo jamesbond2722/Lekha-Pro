@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { Unit } from '../../types';
 import { generateId } from '../../utils/formatters';
 import { Check, AlertCircle } from 'lucide-react';
+import { NumericTextInput } from '../common/inputs';
 
 interface CreateUnitFormProps {
   initialUnit?: Unit | null;
@@ -130,23 +131,23 @@ export const CreateUnitForm: React.FC<CreateUnitFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div className="p-2.5 bg-rose-950/80 border border-rose-500 rounded text-rose-200 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+        <div className="p-2.5 bg-app border border-danger rounded text-danger text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-danger shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Type Toggle */}
       <div>
-        <label className="block text-xs font-semibold text-slate-300 mb-1">
+        <label className="block text-xs font-semibold text-fg-muted mb-1">
           Unit Type
         </label>
-        <div className="flex bg-[#0B1A2C] p-1 rounded border border-[#2C4F76]">
+        <div className="flex bg-app p-1 rounded border border-line">
           <button
             type="button"
             onClick={() => setUnitType('Simple')}
             className={`flex-1 py-1.5 rounded text-xs font-bold transition ${
-              unitType === 'Simple' ? 'bg-[#F7B500] text-slate-950 shadow' : 'text-slate-300 hover:text-white'
+              unitType === 'Simple' ? 'bg-accent text-accent-fg shadow' : 'text-fg-muted hover:text-accent-fg'
             }`}
           >
             Simple (e.g. Nos, Kg, Pcs)
@@ -155,7 +156,7 @@ export const CreateUnitForm: React.FC<CreateUnitFormProps> = ({
             type="button"
             onClick={() => setUnitType('Compound')}
             className={`flex-1 py-1.5 rounded text-xs font-bold transition ${
-              unitType === 'Compound' ? 'bg-[#F7B500] text-slate-950 shadow' : 'text-slate-300 hover:text-white'
+              unitType === 'Compound' ? 'bg-accent text-accent-fg shadow' : 'text-fg-muted hover:text-accent-fg'
             }`}
           >
             Compound (e.g. 1 Box = 12 Nos)
@@ -164,17 +165,17 @@ export const CreateUnitForm: React.FC<CreateUnitFormProps> = ({
       </div>
 
       {unitType === 'Compound' ? (
-        <div className="p-3 bg-[#091524] rounded-lg border border-[#1E3B5C] space-y-3">
-          <p className="text-xs text-amber-300 font-mono font-semibold">
+        <div className="p-3 bg-app rounded-lg border border-line space-y-3">
+          <p className="text-xs text-accent font-mono font-semibold">
             Compound Unit Definition (1 First Unit = Factor * Second Unit)
           </p>
           <div className="grid grid-cols-3 gap-2 items-center">
             <div>
-              <label className="block text-xs text-slate-300 mb-1">First Unit</label>
+              <label className="block text-xs text-fg-muted mb-1">First Unit</label>
               <select
                 value={firstUnitId}
                 onChange={(e) => handleFirstUnitChange(e.target.value)}
-                className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2 py-1.5 text-xs text-white focus:outline-none"
+                className="w-full bg-app border border-line rounded px-2 py-1.5 text-xs text-fg focus:outline-none"
               >
                 {simpleUnits.map((u) => (
                   <option key={u.id} value={u.id}>{u.symbol} ({u.name})</option>
@@ -183,23 +184,22 @@ export const CreateUnitForm: React.FC<CreateUnitFormProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs text-slate-300 mb-1">Conversion of</label>
-              <input
-                type="number"
-                min="2"
+              <label className="block text-xs text-fg-muted mb-1">Conversion of</label>
+              <NumericTextInput
+                allowDecimal={false}
                 value={conversionFactor}
                 onChange={(e) => handleFactorChange(e.target.value)}
                 placeholder="12"
-                className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2 py-1.5 text-xs font-mono font-bold text-amber-300 text-center focus:outline-none"
+                className="w-full bg-app border border-line rounded px-2 py-1.5 text-xs font-mono font-bold text-accent text-center focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs text-slate-300 mb-1">Second Unit</label>
+              <label className="block text-xs text-fg-muted mb-1">Second Unit</label>
               <select
                 value={secondUnitId}
                 onChange={(e) => handleSecondUnitChange(e.target.value)}
-                className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-2 py-1.5 text-xs text-white focus:outline-none"
+                className="w-full bg-app border border-line rounded px-2 py-1.5 text-xs text-fg focus:outline-none"
               >
                 {simpleUnits.map((u) => (
                   <option key={u.id} value={u.id}>{u.symbol} ({u.name})</option>
@@ -209,13 +209,13 @@ export const CreateUnitForm: React.FC<CreateUnitFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Compound Symbol</label>
+            <label className="block text-xs font-semibold text-fg-muted mb-1">Compound Symbol</label>
             <input
               type="text"
               value={symbol}
               onChange={(e) => setSymbol(e.target.value)}
               placeholder="e.g. Box of 12 Nos"
-              className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-xs font-mono text-white focus:outline-none"
+              className="w-full bg-app border border-line rounded px-3 py-1.5 text-xs font-mono text-fg focus:outline-none"
             />
           </div>
         </div>
@@ -223,7 +223,7 @@ export const CreateUnitForm: React.FC<CreateUnitFormProps> = ({
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold uppercase text-amber-300 font-mono mb-1">Symbol *</label>
+              <label className="block text-xs font-bold uppercase text-accent font-mono mb-1">Symbol *</label>
               <input
                 type="text"
                 required
@@ -231,12 +231,12 @@ export const CreateUnitForm: React.FC<CreateUnitFormProps> = ({
                 value={symbol}
                 onChange={(e) => setSymbol(e.target.value)}
                 placeholder="e.g. Pcs, Kg, Mtr"
-                className="w-full bg-[#0B1A2C] border border-[#2C4F76] focus:border-[#F7B500] rounded px-3 py-2 text-xs font-mono text-white focus:outline-none"
+                className="w-full bg-app border border-line focus:border-accent rounded px-3 py-2 text-xs font-mono text-fg focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Formal Name *</label>
+              <label className="block text-xs font-semibold text-fg-muted mb-1">Formal Name *</label>
               <input
                 type="text"
                 required
@@ -246,36 +246,34 @@ export const CreateUnitForm: React.FC<CreateUnitFormProps> = ({
                   if (!name) setName(e.target.value);
                 }}
                 placeholder="e.g. PIECES, KILOGRAMS"
-                className="w-full bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-2 text-xs text-white focus:outline-none"
+                className="w-full bg-app border border-line rounded px-3 py-2 text-xs text-fg focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Number of Decimal Places (0 - 4)</label>
-            <input
-              type="number"
-              min="0"
-              max="4"
+            <label className="block text-xs font-semibold text-fg-muted mb-1">Number of Decimal Places (0 - 4)</label>
+            <NumericTextInput
+              allowDecimal={false}
               value={decimalPlaces}
               onChange={(e) => setDecimalPlaces(parseInt(e.target.value, 10) || 0)}
-              className="w-32 bg-[#0B1A2C] border border-[#2C4F76] rounded px-3 py-1.5 text-xs font-mono text-white focus:outline-none"
+              className="w-32 bg-app border border-line rounded px-3 py-1.5 text-xs font-mono text-fg focus:outline-none"
             />
           </div>
         </div>
       )}
 
-      <div className="flex justify-end space-x-2 pt-3 border-t border-[#1C3E60]">
+      <div className="flex justify-end space-x-2 pt-3 border-t border-line">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+          className="px-4 py-2 rounded bg-surface hover:bg-surface text-fg-muted text-xs font-semibold"
         >
           Cancel (Esc)
         </button>
         <button
           type="submit"
-          className="px-5 py-2 rounded bg-[#107C41] hover:bg-[#149950] text-white text-xs font-bold flex items-center space-x-1.5 shadow-md"
+          className="px-5 py-2 rounded bg-surface hover:bg-surface text-fg text-xs font-bold flex items-center space-x-1.5 shadow-md"
         >
           <Check className="w-3.5 h-3.5" />
           <span>{initialUnit ? 'Update Unit' : 'Save Unit'}</span>

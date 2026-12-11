@@ -4,52 +4,247 @@
 
 @layer base {
   :root {
-    --ui-font-size: 16px;
+    --ui-font-size: 15px;
   }
 
   html {
-    font-size: var(--ui-font-size, 16px);
+    font-size: var(--ui-font-size, 15px);
+  }
+
+  html[data-lang]:not([data-lang="en"]) {
+    font-size: calc(var(--ui-font-size, 16px) + 1px);
+  }
+
+  html[lang]:not([lang="en"]) body,
+  html[data-lang]:not([data-lang="en"]) body {
+    line-height: 1.65;
+    letter-spacing: 0.005em;
+    font-synthesis: weight;
+  }
+
+  html[lang]:not([lang="en"]) :where(button, th, td, label, input, select, p, span),
+  html[data-lang]:not([data-lang="en"]) :where(button, th, td, label, input, select, p, span) {
+    line-height: 1.62;
   }
 
   body {
     background-color: var(--app-bg);
     color: var(--fg);
-    font-family: "Inter Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
-    font-size: 1rem;
-    line-height: 1.5;
+    font-family: var(
+      --ui-font-family,
+      "Inter Variable",
+      "Anek Kannada Variable",
+      "Anek Devanagari Variable",
+      "Anek Tamil Variable",
+      "Anek Telugu Variable",
+      "Anek Gujarati Variable",
+      "Anek Bangla Variable",
+      "Anek Malayalam Variable",
+      "Segoe UI",
+      -apple-system,
+      BlinkMacSystemFont,
+      Roboto,
+      sans-serif
+    );
+    font-size: var(--text-base, 15px);
+    line-height: 1.4;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--fg);
+  }
+
+  ::placeholder {
+    color: var(--fg-muted);
+    opacity: 0.85;
+  }
+
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
 }
 
-/* Custom scrollbar for Tally classic tables */
+@layer components {
+  .lp-num {
+    font-family: "Inter Variable", var(--ui-font-family), sans-serif;
+    font-variant-numeric: tabular-nums slashed-zero;
+    font-feature-settings: "tnum" 1, "zero" 1, "cv05" 1;
+  }
+
+  .lp-drcr {
+    display: inline-block;
+    min-width: 1.5rem;
+    margin-left: 0.25rem;
+    font-size: var(--text-xs, 13px);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--fg-muted);
+  }
+
+  .lp-dr {
+    color: var(--debit);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lp-cr {
+    color: var(--credit);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lp-table-row {
+    min-height: var(--row-height-active);
+    font-size: var(--text-base, 15px);
+  }
+
+  .lp-table-row:nth-child(even) {
+    background-color: var(--surface-alt);
+  }
+
+  .lp-card {
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-card);
+  }
+
+  .lp-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.4375rem 0.875rem;
+    border-radius: var(--radius-control);
+    background-color: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: opacity 120ms ease;
+  }
+
+  .lp-btn-primary:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+
+  .lp-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.4375rem 0.8125rem;
+    border-radius: var(--radius-control);
+    background-color: var(--surface);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+
+  .lp-btn-secondary:hover:not(:disabled) {
+    background-color: var(--surface-subtle);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  }
+
+  .lp-input {
+    width: 100%;
+    padding: 0.375rem 0.625rem;
+    border-radius: var(--radius-control);
+    background-color: var(--surface);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    font-size: 0.8125rem;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+
+  .lp-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--fg-muted) 45%, transparent) transparent;
+}
+
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 14px;
+  height: 14px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0d1e34;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #25476a;
-  border-radius: 3px;
+  background-color: color-mix(in srgb, var(--fg-muted) 42%, transparent);
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 9999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b6b9d;
+  background-color: var(--accent);
 }
 
-/* Print styling for GST Invoice and Thermal Receipt */
 @media print {
-  body * {
+  @page {
+    margin: 10mm;
+  }
+
+  html,
+  body,
+  #root {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .h-screen,
+  .flex-1,
+  main,
+  .overflow-hidden,
+  .overflow-y-auto,
+  .overflow-x-auto {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  body:has(#print-area) #root {
+    display: none !important;
+  }
+  body:has(#print-area) * {
     visibility: hidden;
   }
-  #print-area, #print-area * {
+  body:has(#print-area) #print-area,
+  body:has(#print-area) #print-area * {
     visibility: visible;
   }
-  #print-area {
+  body:has(#print-area) #print-area {
     position: absolute;
     left: 0;
     top: 0;
@@ -57,4 +252,42 @@
     background: white !important;
     color: black !important;
   }
+
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+  }
+}
+
+/* Phase 2 Polish: Clean, lean PDF & Print rules (hide background modals, keep active #print-area modal visible) */
+body.lekhapro-pdf-capturing [role="dialog"]:not(:has(#print-area)),
+body.lekhapro-pdf-capturing [aria-modal="true"]:not(:has(#print-area)),
+body.lekhapro-pdf-capturing [data-testid="custom-export-modal"],
+body.lekhapro-pdf-capturing .print\:hidden {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+@media print {
+  [role="dialog"]:not(:has(#print-area)),
+  [aria-modal="true"]:not(:has(#print-area)),
+  [data-testid="custom-export-modal"],
+  .lp-no-print {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  html, body, #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+  thead { display: table-header-group; }
+  tfoot { display: table-footer-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
 }

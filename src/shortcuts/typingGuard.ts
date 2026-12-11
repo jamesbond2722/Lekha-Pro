@@ -9,6 +9,11 @@
  * to the screen behind it.
  */
 
+import {
+  hasOpenModal as stackHasOpenModal,
+  topModal as stackTopModal
+} from './modalStack';
+
 const TEXT_INPUT_TYPES = new Set([
   'text',
   'search',
@@ -29,7 +34,7 @@ export const MODAL_ROOT_ATTRIBUTE = 'data-modal-root';
 
 /** True when the element is a place where the user types text. */
 export function isTextEntryElement(el: Element | null | undefined): boolean {
-  if (!el) return false;
+  if (!el || typeof (el as Element).getAttribute !== 'function') return false;
 
   const tag = el.tagName;
   if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
@@ -99,10 +104,14 @@ export function isTypingSensitiveKey(e: KeyboardEvent): boolean {
   return isPlainCharacterKey(e) || isNavigationKey(e);
 }
 
-/** True when any element marked as a dialog root is on screen. */
+/** Returns the topmost open modal element from the priority modal stack (with legacy DOM fallback). */
+export function topModal(): Element | null {
+  return stackTopModal();
+}
+
+/** True when any modal is open on screen. */
 export function hasOpenModal(): boolean {
-  if (typeof document === 'undefined') return false;
-  return document.querySelector(`[${MODAL_ROOT_ATTRIBUTE}="true"]`) !== null;
+  return stackHasOpenModal();
 }
 
 /**
@@ -111,11 +120,30 @@ export function hasOpenModal(): boolean {
  */
 export function canRunShortcut(
   e: KeyboardEvent,
-  options: { allowInInputs?: boolean; allowInModalOpen?: boolean } = {}
+  options: {
+    allowInInputs?: boolean;
+    allowInModalOpen?: boolean;
+    ownerModal?: Element | null;
+    requireTopModalMatch?: boolean;
+  } = {}
 ): boolean {
-  const { allowInInputs = false, allowInModalOpen = false } = options;
+  const {
+    allowInInputs = false,
+    allowInModalOpen = false,
+    ownerModal,
+    requireTopModalMatch = ownerModal !== undefined
+  } = options;
 
+  // 1. Typing always wins.
   if (isTypingTarget(e) && !allowInInputs) return false;
-  if (hasOpenModal() && isTypingSensitiveKey(e) && !allowInModalOpen) return false;
+
+  // 2. While a window is open, gate strictly by topmost dialog ownership / allowInModalOpen.
+  const top = topModal();
+  if (top) {
+    if (requireTopModalMatch && (!ownerModal || ownerModal !== top)) {
+      return false;
+    }
+    return allowInModalOpen;
+  }
   return true;
 }

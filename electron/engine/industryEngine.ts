@@ -1,4 +1,5 @@
 import type { SqliteDatabase } from '../db/types';
+import { getAssetPath } from '../db/assetPaths';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
@@ -25,7 +26,7 @@ export interface IndustryManifest {
 }
 
 export function loadIndustryManifests(templatesDir?: string): Record<string, IndustryManifest> {
-  const baseDir = templatesDir || path.resolve(__dirname, '../templates');
+  const baseDir = templatesDir || getAssetPath('templates');
   const industriesDir = path.join(baseDir, 'industries');
   if (!fs.existsSync(industriesDir)) {
     throw new Error(`Industries directory not found at: ${industriesDir}`);
@@ -97,7 +98,7 @@ export function applyIndustryToCompany(
   const now = new Date().toISOString();
 
   // 1. Resolve and apply feature flags with source='industry'
-  let featureDefs = [];
+  let featureDefs: any[] = [];
   try {
     featureDefs = loadFeatureDefinitions(options.templatesDir);
   } catch {

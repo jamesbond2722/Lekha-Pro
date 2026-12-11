@@ -7,7 +7,8 @@ import {
   isTypingSensitiveKey,
   hasOpenModal,
   canRunShortcut,
-  MODAL_ROOT_ATTRIBUTE
+  MODAL_ROOT_ATTRIBUTE,
+  topModal
 } from '../src/shortcuts/typingGuard';
 
 /**
@@ -140,6 +141,32 @@ describe('typingGuard', () => {
 
     expect(canRunShortcut(keyEvent('Escape', { target: document.body }), {
       allowInModalOpen: true
+    })).toBe(true);
+  });
+
+  it('blocks F-keys, arrows, Ctrl combos and underlying modal handlers when a dialog is stacked', () => {
+    const bottom = document.createElement('div');
+    bottom.setAttribute(MODAL_ROOT_ATTRIBUTE, 'true');
+    const top = document.createElement('div');
+    top.setAttribute(MODAL_ROOT_ATTRIBUTE, 'true');
+    document.body.append(bottom, top);
+
+    expect(topModal()).toBe(top);
+
+    // Background F-keys and Ctrl combos (like F2, F3, Ctrl+F2, F12) must not leak behind a modal
+    expect(canRunShortcut(keyEvent('F2', { target: document.body }))).toBe(false);
+    expect(canRunShortcut(keyEvent('F3', { target: document.body }))).toBe(false);
+    expect(canRunShortcut(keyEvent('F2', { target: document.body, ctrlKey: true }))).toBe(false);
+    expect(canRunShortcut(keyEvent('F12', { target: document.body }))).toBe(false);
+
+    // Underlying stacked dialog must not run even with allowInModalOpen; only top modal owns it
+    expect(canRunShortcut(keyEvent('Escape', { target: document.body }), {
+      allowInModalOpen: true,
+      ownerModal: bottom
+    })).toBe(false);
+    expect(canRunShortcut(keyEvent('Escape', { target: document.body }), {
+      allowInModalOpen: true,
+      ownerModal: top
     })).toBe(true);
   });
 });

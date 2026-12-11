@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.1",
+  "name": "Party-wise Outstanding Aging",
+  "version": "1.0.0",
+  "author": "LekhaPro Library",
+  "description": "Lists active customers and suppliers with their current debit/credit balance.",
+  "whatItDoes": "Calculates net closing balance per party ledger from opening balances and posted entries.",
+  "dataItReads": "Ledgers, account groups, and posted voucher entries",
+  "capability": "custom_report",
+  "payload": {
+    "capability": "custom_report",
+    "sql": "SELECT l.name AS party_name, g.name AS group_name, ((CASE WHEN l.opening_balance_type = 'Cr' THEN -COALESCE(l.opening_balance_paise, 0) ELSE COALESCE(l.opening_balance_paise, 0) END) + COALESCE((SELECT SUM(CASE WHEN ve.type = 'Dr' THEN ve.amount_paise ELSE -ve.amount_paise END) FROM voucher_entries ve JOIN vouchers v ON v.id = ve.voucher_id WHERE ve.ledger_id = l.id AND v.is_cancelled = 0 AND v.is_optional = 0), 0)) AS balance_paise FROM ledgers l JOIN account_groups g ON g.id = l.group_id WHERE g.name IN ('Sundry Debtors', 'Sundry Creditors') AND l.is_active = 1 ORDER BY ABS(balance_paise) DESC",
+    "columns": [
+      {
+        "key": "party_name",
+        "label": "Party Name",
+        "align": "left",
+        "format": "text"
+      },
+      {
+        "key": "group_name",
+        "label": "Group",
+        "align": "left",
+        "format": "text"
+      },
+      {
+        "key": "balance_paise",
+        "label": "Net Balance (Dr + / Cr -)",
+        "align": "right",
+        "format": "paise"
+      }
+    ]
+  }
+}

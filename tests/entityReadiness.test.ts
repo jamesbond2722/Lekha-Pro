@@ -51,10 +51,10 @@ describe('The wizard list comes from the registry', () => {
     expect(shown).toContain('HOUSING_SOCIETY');
   });
 
-  it('marks a type with no template as coming soon and not creatable', () => {
-    const opc = registry['ONE_PERSON_COMPANY'];
-    expect(readinessLabel(opc.status).text).toBe('Coming soon');
-    expect(isEntityCreatable(opc)).toBe(false);
+  it('marks a type with coming_soon status as coming soon and not creatable', () => {
+    const synthetic = { ...registry['ONE_PERSON_COMPANY'], status: 'coming_soon' as const };
+    expect(readinessLabel(synthetic.status).text).toBe('Coming soon');
+    expect(isEntityCreatable(synthetic)).toBe(false);
   });
 
   it('starts the wizard on a type that can really be created', () => {
@@ -143,22 +143,29 @@ describe('Every type marked Ready or Partly ready really creates a company', () 
 });
 
 describe('A type marked Coming soon cannot be created from the wizard', () => {
-  it('refuses the one-person company and leaves no file behind', () => {
-    const filePath = path.join(testDir, `opc_refused_${Date.now()}.lekha`);
+  it('refuses a coming_soon entity type and leaves no file behind', () => {
+    const filePath = path.join(testDir, `cs_refused_${Date.now()}.lekha`);
+    const tmpTemplates = path.join(testDir, 'templates_cs');
+    fs.cpSync(templatesDir, tmpTemplates, { recursive: true });
+    const regPath = path.join(tmpTemplates, 'entity_registry.json');
+    const reg = JSON.parse(fs.readFileSync(regPath, 'utf8'));
+    reg.FUTURE_ENTITY = { ...reg.ONE_PERSON_COMPANY, id: 'FUTURE_ENTITY', status: 'coming_soon' };
+    fs.writeFileSync(regPath, JSON.stringify(reg, null, 2));
+
     expect(() =>
       seedCompanyDatabase({
         filePath,
-        companyName: 'Future OPC',
+        companyName: 'Future Entity',
         state: 'Maharashtra',
         stateCode: '27',
         financialYearStart: '2025-04-01',
         financialYearEnd: '2026-03-31',
         booksBeginningFrom: '2025-04-01',
-        entityType: 'ONE_PERSON_COMPANY' as any,
+        entityType: 'FUTURE_ENTITY' as any,
         businessType: 'SERVICE',
         icaiLevel: 'LEVEL_IV',
         gstScheme: 'REGULAR',
-        templatesDir,
+        templatesDir: tmpTemplates,
         migrationsDir
       })
     ).toThrow(/coming soon/i);

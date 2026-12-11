@@ -19,6 +19,8 @@ export function formatVoucherNumber(
   voucherDate?: string,
   explicitFyCode?: string
 ): string {
+  const isPlainNumeric = !series.prefix && !series.suffix && series.width === 0 && series.restart === 'never';
+  if (isPlainNumeric) return String(sequence);
   const padded = String(sequence).padStart(series.width || 4, '0');
   const prefix = series.prefix || '';
   const prefixPart = prefix && !prefix.endsWith('/') ? `${prefix}/` : prefix;

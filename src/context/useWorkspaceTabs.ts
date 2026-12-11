@@ -1,6 +1,22 @@
 import { useState } from 'react';
 import { AppView, WorkspaceTab } from '../types';
 import { SCREEN_TITLES } from '../labels';
+import { clearTabMemory } from '../shared/tabViewMemory';
+
+export function buildWorkspaceTabKey(view: AppView, metadata?: any): string {
+  if (view === 'universalReport' && metadata?.reportId) {
+    return `${view}_${String(metadata.reportId)}`;
+  }
+  if (view === 'ledgerStatement') {
+    const ledgerKey = metadata?.ledgerId || metadata?.ledgerName;
+    if (ledgerKey) return `${view}_${String(ledgerKey)}`;
+  }
+  if (view === 'stockSummary') {
+    const stockKey = metadata?.itemId || metadata?.groupKey;
+    if (stockKey) return `${view}_${String(stockKey)}`;
+  }
+  return view;
+}
 
 const INITIAL_TABS: WorkspaceTab[] = [
   {
@@ -27,14 +43,17 @@ export function useWorkspaceTabs() {
       return;
     }
 
-    const tabKey = metadata?.reportId ? `${view}_${metadata.reportId}` : view;
-    const existing = tabs.find((t) => t.id === `tab_${tabKey}` || (t.view === view && view !== 'universalReport'));
+    const tabKey = buildWorkspaceTabKey(view, metadata);
+    const existing = tabs.find((t) => t.id === `tab_${tabKey}`);
     if (existing) {
-      if (metadata) {
-        existing.metadata = metadata;
-      }
-      if (customTitle) {
-        existing.title = customTitle;
+      if (metadata || customTitle) {
+        setTabs((prev) =>
+          prev.map((t) =>
+            t.id === existing.id
+              ? { ...t, metadata: metadata ?? t.metadata, title: customTitle || t.title }
+              : t
+          )
+        );
       }
       setActiveTabId(existing.id);
       setTabHistory((prev) => [...prev.filter((id) => id !== existing.id), existing.id]);
@@ -57,6 +76,7 @@ export function useWorkspaceTabs() {
 
   const closeTab = (tabId: string) => {
     if (tabId === 'home') return;
+    clearTabMemory(tabId);
 
     const remainingTabs = tabs.filter((t) => t.id !== tabId);
     const updatedHistory = tabHistory.filter((id) => id !== tabId);
@@ -112,6 +132,15 @@ export function useWorkspaceTabs() {
     switchTab('home');
   };
 
+  const renameTab = (tabId: string, title: string) =>
+    setTabs((prev) => prev.map((t) => (t.id === tabId && t.title !== title ? { ...t, title } : t)));
+
+  const resetTabs = () => {
+    setTabs(INITIAL_TABS);
+    setActiveTabId('home');
+    setTabHistory(['home']);
+  };
+
   return {
     tabs,
     activeTabId,
@@ -119,12 +148,14 @@ export function useWorkspaceTabs() {
     activeView,
     openTab,
     closeTab,
+    renameTab,
     switchTab,
     nextTab,
     previousTab,
     closeActiveTab,
     jumpToTabIndex,
     jumpToHome,
+    resetTabs,
     setActiveView: openTab
   };
 }

@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
-import { 
-  DashboardPeriod, 
-  getReferenceDate, 
-  calculateDashboardMetrics 
+import { useDashboardKeyboardNav } from '../../hooks/useDashboardKeyboardNav';
+import {
+  DashboardPeriod,
+  getReferenceDate,
+  calculateDashboardMetrics,
 } from './dashboardUtils';
 import { DashboardPeriodSelector } from './DashboardPeriodSelector';
 import { DashboardQuickActions } from './DashboardQuickActions';
@@ -11,36 +12,45 @@ import { DashboardCashBankWidget } from './DashboardCashBankWidget';
 import { DashboardReceivablesPayables } from './DashboardReceivablesPayables';
 import { DashboardGstWidget } from './DashboardGstWidget';
 import { DashboardSalesPurchasesChart } from './DashboardSalesPurchasesChart';
+import { MonthlyChart } from '../common/charts/MonthlyChart';
+import { buildSalesVsPurchasesMonthlyChart } from '../../shared/monthlyChartBuilders';
 import { DashboardTopParties } from './DashboardTopParties';
 import { DashboardLowStock } from './DashboardLowStock';
 import { DashboardRecentActivity } from './DashboardRecentActivity';
-import { Building2, Calendar, Keyboard } from 'lucide-react';
+import { DashboardGettingStarted } from './DashboardGettingStarted';
+import { RecurringVouchersModal } from '../vouchers/RecurringVouchersModal';
+import { useEntityRegistry } from '../modals/wizardSteps/useEntityRegistry';
+import { Building2 } from 'lucide-react';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { getCompanyDisplayName } from '../../utils/companyDisplay';
 
 export const DashboardView: React.FC = () => {
+  const { t, tr } = useTranslation();
   const {
     activeCompany,
+    activeTab,
     vouchers,
     stockItems,
     ledgers,
     currentDate,
     openVoucherModal,
     openTab,
-    setIsShortcutsModalOpen
   } = useApp();
 
-  // Period filter state: default to 'month'
+  const { registry } = useEntityRegistry();
   const [period, setPeriod] = useState<DashboardPeriod>('month');
+  const [isRecurringOpen, setIsRecurringOpen] = useState(false);
+  const [hideGuide, setHideGuide] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  useDashboardKeyboardNav(containerRef, true, activeTab?.id);
 
-  // Compute effective reference date and metrics
-  const refDate = useMemo(() => {
-    return getReferenceDate(currentDate, vouchers);
-  }, [currentDate, vouchers]);
+  const refDate = useMemo(() => getReferenceDate(currentDate, vouchers), [currentDate, vouchers]);
+  const monthlySalesPurchases = useMemo(() => buildSalesVsPurchasesMonthlyChart(vouchers), [vouchers]);
+  const metrics = useMemo(
+    () => calculateDashboardMetrics(ledgers, vouchers, stockItems, period, refDate),
+    [ledgers, vouchers, stockItems, period, refDate],
+  );
 
-  const metrics = useMemo(() => {
-    return calculateDashboardMetrics(ledgers, vouchers, stockItems, period, refDate);
-  }, [ledgers, vouchers, stockItems, period, refDate]);
-
-  // One financial year, taken from the open company. Never a guessed year.
   const fyLabel = useMemo(() => {
     const start = activeCompany?.financialYearStart;
     const end = activeCompany?.financialYearEnd;
@@ -48,126 +58,155 @@ export const DashboardView: React.FC = () => {
     return `FY ${start.slice(0, 4)}-${end.slice(2, 4)}`;
   }, [activeCompany?.financialYearStart, activeCompany?.financialYearEnd]);
 
+  const entityLabel = useMemo(() => {
+    const type = activeCompany?.entityType;
+    if (!type) return null;
+    return registry?.[type]?.label || type.replace(/_/g, ' ');
+  }, [activeCompany?.entityType, registry]);
+
   const periodLabels: Record<DashboardPeriod, string> = {
-    month: 'This Month',
-    quarter: 'This Quarter',
-    fy: fyLabel || 'This Financial Year',
-    all: 'All Time'
+    month: t('dashThisMonth'),
+    quarter: t('dashThisQuarter'),
+    fy: fyLabel || t('dashThisFy'),
+    all: t('dashAllTime'),
   };
 
-  const bankAndCashLedgers = useMemo(() => {
-    return ledgers.filter((l) => l.isBankOrCash);
-  }, [ledgers]);
+  const bankAndCashLedgers = useMemo(() => ledgers.filter((l) => l.isBankOrCash), [ledgers]);
+  const cashLedgerId = useMemo(
+    () => bankAndCashLedgers.find((l) => /cash/i.test(l.name))?.id,
+    [bankAndCashLedgers],
+  );
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-6 bg-[#0A192F] text-slate-100 select-none">
-      {/* 1. Dashboard Header & Period Selector */}
-      <div className="bg-gradient-to-r from-[#0F2643] via-[#143254] to-[#0D2038] border border-[#21436B] rounded-2xl p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
+    <div
+      ref={containerRef}
+      tabIndex={-1}
+      className="flex-1 overflow-y-auto p-4 md:p-5 space-y-4 bg-app text-fg select-none focus:outline-none"
+    >
+      {/* 1. Company Header & Period Focus Zone */}
+      <div className="bg-surface border border-line rounded-lg px-4 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-sm min-w-0">
+          <span className="p-1.5 rounded-md bg-accent-soft text-accent shrink-0">
+            <Building2 className="w-4 h-4" />
+          </span>
           {activeCompany?.name && (
-            <div className="flex items-center space-x-1.5 text-xs font-mono bg-[#091A2E] text-emerald-300 border border-emerald-800/80 px-2.5 py-0.5 rounded-full w-fit">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span className="font-semibold">{activeCompany.name}</span>
-            </div>
+            <span className="font-semibold text-fg truncate">{getCompanyDisplayName(activeCompany)}</span>
           )}
-
-          {(activeCompany?.gstin || fyLabel) && (
-            <div className="flex flex-wrap items-center gap-2 mt-2">
-              <Building2 className="w-4 h-4 text-slate-400 hidden sm:inline" />
-              {activeCompany?.gstin && (
-                <span className="text-xs text-slate-300 font-mono">
-                  GSTIN: <span className="text-white font-bold">{activeCompany.gstin}</span>
-                </span>
-              )}
-              {activeCompany?.gstin && fyLabel && <span className="text-slate-500">•</span>}
-              {fyLabel && (
-                <span className="text-xs text-slate-400 font-mono">{fyLabel}</span>
-              )}
-            </div>
+          {entityLabel && (
+            <>
+              <span className="text-fg-muted">·</span>
+              <span className="text-fg-secondary">{entityLabel}</span>
+            </>
+          )}
+          {fyLabel && (
+            <>
+              <span className="text-fg-muted">·</span>
+              <span className="text-fg-secondary lp-num">{fyLabel}</span>
+            </>
+          )}
+          {activeCompany?.gstin && (
+            <>
+              <span className="text-fg-muted">·</span>
+              <span className="text-fg-secondary lp-num">
+                GSTIN: <span className="text-fg font-medium">{activeCompany.gstin}</span>
+              </span>
+            </>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Period Selector */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <DashboardPeriodSelector period={period} setPeriod={setPeriod} />
-
-          {/* Shortcuts Help */}
-          <button
-            type="button"
-            onClick={() => setIsShortcutsModalOpen(true)}
-            tabIndex={0}
-            className="flex items-center space-x-1 px-3 py-1.5 rounded-xl border border-[#23456C] bg-[#0E2034] text-xs font-mono text-slate-300 hover:text-white hover:bg-[#153150] transition focus:outline-none focus:ring-2 focus:ring-amber-400"
-            title="Open Keyboard Shortcuts (Alt+S or ?)"
-          >
-            <Keyboard className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden sm:inline">Shortcuts</span>
-            <kbd className="text-xs bg-[#091524] px-1 py-0.5 rounded border border-[#1A3756]">?</kbd>
-          </button>
         </div>
       </div>
 
-      {/* 2. Quick Actions Cards (g) */}
-      <DashboardQuickActions openVoucherModal={openVoucherModal} />
-
-      {/* 3. Primary Metrics Grid (a, b, f) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* (a) Cash & Bank Balances */}
-        <DashboardCashBankWidget
-          totalLiquidPaise={metrics.totalLiquidPaise}
-          bankAndCashLedgers={bankAndCashLedgers}
-          openTab={openTab}
+      {vouchers.length === 0 && !hideGuide && (
+        <DashboardGettingStarted
+          onOpenView={(view, title) => openTab(view, title)}
+          onOpenVoucher={(type) => openVoucherModal(type)}
+          onDismiss={() => setHideGuide(true)}
         />
+      )}
 
-        {/* (b) Receivables & Payables with Oldest Overdue Hint */}
-        <DashboardReceivablesPayables
-          receivablesPaise={metrics.receivablesPaise}
-          payablesPaise={metrics.payablesPaise}
-          oldestOverdueHint={metrics.oldestOverdueHint}
-          openTab={openTab}
-        />
-
-        {/* (f) GST Liability Widget */}
-        <DashboardGstWidget
-          gstOutputPaise={metrics.periodGstOutputPaise}
-          gstInputPaise={metrics.periodGstInputPaise}
-          netGstPayablePaise={metrics.netGstPayablePaise}
-          periodLabel={periodLabels[period]}
-          openTab={openTab}
+      {/* 2. Quick Actions Focus Zone */}
+      <div data-focus-zone="quick-actions">
+        <DashboardQuickActions
+          openVoucherModal={openVoucherModal}
+          cashLedgerId={cashLedgerId}
+          onOpenRecurring={() => setIsRecurringOpen(true)}
         />
       </div>
 
-      {/* 4. Analytics & Positions (c, d) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* (c) Sales vs Purchases Bar Chart */}
-        <DashboardSalesPurchasesChart
-          salesPaise={metrics.periodSalesPaise}
-          purchasesPaise={metrics.periodPurchasesPaise}
-          periodLabel={periodLabels[period]}
-          openTab={openTab}
-        />
-
-        {/* (d) Top 5 Debtors & Top 5 Creditors */}
-        <DashboardTopParties
-          topDebtors={metrics.topDebtors}
-          topCreditors={metrics.topCreditors}
-          openTab={openTab}
-        />
+      {/* 3. Financial Summary Cards Focus Zone */}
+      <div className="space-y-2.5" data-focus-zone="summary-cards">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-fg">{t('dashFinancialOverview')}</h2>
+            <p className="text-xs text-fg-muted">{t('dashBalancesSnapshot')} {periodLabels[period]}</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 items-stretch">
+          <DashboardCashBankWidget
+            totalLiquidPaise={metrics.totalLiquidPaise}
+            bankAndCashLedgers={bankAndCashLedgers}
+            ledgerBalances={metrics.ledgerBalances}
+            openTab={openTab}
+          />
+          <DashboardReceivablesPayables
+            receivablesPaise={metrics.receivablesPaise}
+            payablesPaise={metrics.payablesPaise}
+            oldestOverdueHint={metrics.oldestOverdueHint}
+            openTab={openTab}
+          />
+          <DashboardGstWidget
+            gstOutputPaise={metrics.periodGstOutputPaise}
+            gstInputPaise={metrics.periodGstInputPaise}
+            netGstPayablePaise={metrics.netGstPayablePaise}
+            periodLabel={periodLabels[period]}
+            openTab={openTab}
+          />
+          <DashboardSalesPurchasesChart
+            salesPaise={metrics.periodSalesPaise}
+            purchasesPaise={metrics.periodPurchasesPaise}
+            periodLabel={periodLabels[period]}
+            openTab={openTab}
+          />
+        </div>
       </div>
 
-      {/* 5. Inventory Alerts & Recent Activity (e, activity) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* (e) Low Stock Alerts */}
-        <DashboardLowStock
-          lowStockItems={metrics.lowStockItems}
-          openTab={openTab}
-        />
-
-        {/* Recent Transactions Feed */}
-        <DashboardRecentActivity
-          vouchers={vouchers}
-          openTab={openTab}
-        />
+      {/* 4. Party, Stock & Recent Activity Focus Zone */}
+      <div className="space-y-2.5" data-focus-zone="activity-lists">
+        <div>
+          <h2 className="text-sm font-semibold text-fg">{t('dashPartiesStockTitle')}</h2>
+          <p className="text-xs text-fg-muted">{t('dashPartiesStockDesc')}</p>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch">
+          <DashboardTopParties
+            topDebtors={metrics.topDebtors}
+            topCreditors={metrics.topCreditors}
+            openTab={openTab}
+          />
+          <DashboardLowStock
+            lowStockItems={metrics.lowStockItems}
+            hasStockItems={stockItems.length > 0}
+            openTab={openTab}
+          />
+          {monthlySalesPurchases.length > 0 && (
+            <MonthlyChart
+              title={tr('Monthly Sales vs Purchases')}
+              data={monthlySalesPurchases}
+              debitLabel={tr('Sales')}
+              creditLabel={tr('Purchases')}
+              showClosingLine={false}
+              height={265}
+              fileNamePrefix="Dashboard_Sales_vs_Purchases"
+              onSelectMonth={() => openTab('pnl', 'Profit and Loss')}
+            />
+          )}
+        </div>
+        <DashboardRecentActivity vouchers={vouchers} openTab={openTab} />
       </div>
+
+      <RecurringVouchersModal isOpen={isRecurringOpen} onClose={() => setIsRecurringOpen(false)} />
     </div>
   );
 };

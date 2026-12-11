@@ -2,6 +2,7 @@ import React from 'react';
 import { formatPaise } from '../../utils/formatters';
 import { BarChart3, ArrowUpRight, TrendingUp, TrendingDown } from 'lucide-react';
 import { AppView } from '../../context/AppContext';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 interface DashboardSalesPurchasesChartProps {
   salesPaise: number;
@@ -16,13 +17,16 @@ export const DashboardSalesPurchasesChart: React.FC<DashboardSalesPurchasesChart
   periodLabel,
   openTab
 }) => {
+  const { tr } = useTranslation();
   const handleClick = () => {
-    openTab('pnl', 'Profit & Loss A/c');
+    openTab('pnl', 'Profit and Loss');
   };
 
+  const hasActivity = salesPaise > 0 || purchasesPaise > 0;
   const maxVal = Math.max(salesPaise, purchasesPaise, 1);
-  const salesPct = Math.round((salesPaise / maxVal) * 100);
-  const purchasesPct = Math.round((purchasesPaise / maxVal) * 100);
+  const salesPct = salesPaise > 0 ? Math.max(Math.round((salesPaise / maxVal) * 100), 4) : 0;
+  const purchasesPct =
+    purchasesPaise > 0 ? Math.max(Math.round((purchasesPaise / maxVal) * 100), 4) : 0;
   const grossMarginPaise = salesPaise - purchasesPaise;
   const isPositiveMargin = grossMarginPaise >= 0;
 
@@ -30,6 +34,7 @@ export const DashboardSalesPurchasesChart: React.FC<DashboardSalesPurchasesChart
     <div
       role="button"
       tabIndex={0}
+      data-focus-item="true"
       onClick={handleClick}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -37,66 +42,67 @@ export const DashboardSalesPurchasesChart: React.FC<DashboardSalesPurchasesChart
           handleClick();
         }
       }}
-      className="group cursor-pointer bg-[#0D2137] hover:bg-[#122A46] border border-[#1F4166] hover:border-emerald-400 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 rounded-2xl p-5 shadow-sm transition flex flex-col justify-between"
-      title="Click or press Enter to view Profit & Loss in a new tab"
+      className="group cursor-pointer bg-surface hover:bg-surface-subtle border border-line hover:border-accent shadow-sm hover:shadow-md focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent rounded-xl p-5 transition flex flex-col justify-between"
+      title={tr('Click or press Enter to view Profit and Loss')}
     >
       <div>
-        <div className="flex items-center justify-between pb-2 border-b border-[#183454]">
+        <div className="flex items-center justify-between pb-2.5 border-b border-line">
           <div className="flex items-center space-x-2">
-            <div className="p-1.5 rounded-lg bg-emerald-950 text-emerald-400 border border-emerald-800">
+            <span className="p-1.5 rounded-lg bg-accent-soft text-accent">
               <BarChart3 className="w-4 h-4" />
-            </div>
+            </span>
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-200 font-mono">
-                Sales vs Purchases
-              </span>
-              <span className="text-xs text-slate-400 font-mono ml-2">({periodLabel})</span>
+              <span className="text-sm font-semibold text-fg">{tr('Sales vs purchases')}</span>
+              <span className="text-xs text-fg-muted ml-1.5">({periodLabel})</span>
             </div>
           </div>
-          <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+          <ArrowUpRight className="w-4 h-4 text-fg-muted group-hover:text-accent transition-colors" />
         </div>
 
-        {/* Small Responsive Bar Chart (Pure SVG) */}
         <div className="mt-4 space-y-3">
-          {/* Sales Bar */}
           <div>
-            <div className="flex justify-between items-center text-xs font-mono mb-1">
-              <span className="text-emerald-300 font-semibold flex items-center gap-1">
-                <TrendingUp className="w-3.5 h-3.5" /> Sales
+            <div className="flex justify-between items-center text-xs mb-1">
+              <span className="text-success font-medium flex items-center gap-1">
+                <TrendingUp className="w-3.5 h-3.5" /> {tr('Sales')}
               </span>
-              <span className="text-white font-bold">{formatPaise(salesPaise)}</span>
+              <span className="text-fg font-semibold tabular-nums">
+                {formatPaise(salesPaise)}
+              </span>
             </div>
-            <div className="w-full bg-[#081726] h-4 rounded-full overflow-hidden p-0.5 border border-[#1A385C]">
+            <div className="w-full bg-app h-3 rounded-full overflow-hidden border border-line">
               <div
-                className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-500 ease-out"
-                style={{ width: `${Math.max(salesPct, 4)}%` }}
+                className="bg-accent h-full rounded-full transition-all duration-300"
+                style={{ width: `${salesPct}%` }}
               />
             </div>
           </div>
 
-          {/* Purchases Bar */}
           <div>
-            <div className="flex justify-between items-center text-xs font-mono mb-1">
-              <span className="text-orange-300 font-semibold flex items-center gap-1">
-                <TrendingDown className="w-3.5 h-3.5" /> Purchases
+            <div className="flex justify-between items-center text-xs mb-1">
+              <span className="text-fg-muted font-medium flex items-center gap-1">
+                <TrendingDown className="w-3.5 h-3.5" /> {tr('Purchases')}
               </span>
-              <span className="text-white font-bold">{formatPaise(purchasesPaise)}</span>
+              <span className="text-fg font-semibold tabular-nums">
+                {formatPaise(purchasesPaise)}
+              </span>
             </div>
-            <div className="w-full bg-[#081726] h-4 rounded-full overflow-hidden p-0.5 border border-[#1A385C]">
+            <div className="w-full bg-app h-3 rounded-full overflow-hidden border border-line">
               <div
-                className="bg-gradient-to-r from-orange-500 to-amber-400 h-full rounded-full transition-all duration-500 ease-out"
-                style={{ width: `${Math.max(purchasesPct, 4)}%` }}
+                className="bg-fg-muted h-full rounded-full transition-all duration-300"
+                style={{ width: `${purchasesPct}%` }}
               />
             </div>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 pt-2.5 border-t border-[#183454] text-xs font-mono flex items-center justify-between">
-        <span className={isPositiveMargin ? 'text-emerald-400' : 'text-rose-400'}>
-          Gross Margin: {isPositiveMargin ? '+' : ''}{formatPaise(grossMarginPaise)}
+      <div className="mt-4 pt-2.5 border-t border-line text-xs flex flex-wrap items-center justify-between gap-2">
+        <span className={`tabular-nums ${!hasActivity ? 'text-fg-muted' : isPositiveMargin ? 'text-success' : 'text-danger'}`}>
+          {!hasActivity
+            ? tr('No entries yet')
+            : `${tr('Difference')}: ${isPositiveMargin ? '+' : ''}${formatPaise(grossMarginPaise)}`}
         </span>
-        <span className="text-emerald-400">View P&L ↵</span>
+        <span className="text-accent whitespace-nowrap shrink-0">{tr('View Profit and Loss')}</span>
       </div>
     </div>
   );

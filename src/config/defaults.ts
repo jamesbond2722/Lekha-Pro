@@ -12,6 +12,16 @@ export const DEFAULT_PLUGIN_SETTINGS: PluginSettings = {
   eWayBillFields: true,
   multiCurrency: false,
   auditTrail: true,
-  defaultVisualMode: true,
-  theme: 'tally'
+  defaultVisualMode: false,
+  homeLayoutMode: 'gateway',
+  theme: 'tally',
+  autoNarration: true,
+  drCrLabelMode: 'DrCr',
+  defaultPrintFormat: 'a4',
+  defaultRoundOffMethod: 'nearest',
+  showBankOnInvoice: true,
+  showGstBreakup: false,
+  warnNegativeBalance: true,
+  enforceCreditLimit: true,
+  blockCreditLimit: false
 };

@@ -3,67 +3,19 @@ import { GATEWAY_SHORTCUTS } from './gatewayShortcuts';
 import { RIBBON_SHORTCUTS } from './ribbonShortcuts';
 import { ONBOARDING_SHORTCUTS } from './onboardingShortcuts';
 import { DIALOG_SHORTCUTS } from './dialogShortcuts';
+import { UTILITY_SHORTCUT_DEFS } from './utilityShortcutDefs';
+import { WORKSPACE_TAB_SHORTCUTS, LIST_MARKING_SHORTCUTS } from './tabShortcuts';
 
 export * from './shortcutTypes';
 export * from './gatewayShortcuts';
 export * from './ribbonShortcuts';
 export * from './onboardingShortcuts';
 export * from './dialogShortcuts';
+export * from './tabShortcuts';
 
 export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
-  // Workspace Tab Navigation (Global)
-  {
-    id: 'tab_next',
-    action: 'tab_next',
-    keyCombo: 'Ctrl+Tab',
-    label: 'Next Tab',
-    description: 'Switch to next open workspace tab',
-    category: 'Tabs',
-    scope: 'global',
-    key: 'Tab',
-    ctrlKey: true,
-    shiftKey: false,
-    allowInInputs: true
-  },
-  {
-    id: 'tab_prev',
-    action: 'tab_prev',
-    keyCombo: 'Ctrl+Shift+Tab',
-    label: 'Previous Tab',
-    description: 'Switch to previous workspace tab',
-    category: 'Tabs',
-    scope: 'global',
-    key: 'Tab',
-    ctrlKey: true,
-    shiftKey: true,
-    allowInInputs: true
-  },
-  {
-    id: 'tab_close',
-    action: 'tab_close',
-    keyCombo: 'Ctrl+W',
-    label: 'Close Tab',
-    description: 'Close the currently active tab',
-    category: 'Tabs',
-    scope: 'global',
-    key: 'w',
-    ctrlKey: true,
-    allowInInputs: true
-  },
-  {
-    id: 'tab_home',
-    action: 'tab_home',
-    keyCombo: 'Alt+0',
-    label: 'Jump to Home',
-    description: 'Focus the pinned Home dashboard tab',
-    category: 'Tabs',
-    scope: 'global',
-    key: '0',
-    altKey: true,
-    allowInInputs: true
-  },
-
-  // Function Ribbon Keys (F1 to F12)
+  ...WORKSPACE_TAB_SHORTCUTS,
+  ...LIST_MARKING_SHORTCUTS,
   ...RIBBON_SHORTCUTS,
 
   // Voucher Shortcuts (Scope: voucher)
@@ -77,7 +29,31 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     scope: 'voucher',
     key: 'a',
     ctrlKey: true,
-    allowInInputs: true
+    allowInInputs: true,
+  },
+  {
+    id: 'voucher_alter',
+    action: 'alter_voucher',
+    keyCombo: 'Ctrl+E',
+    label: 'Alter Voucher',
+    description: 'Unlock read-only Display voucher for editing',
+    category: 'Voucher',
+    scope: 'voucher',
+    key: 'e',
+    ctrlKey: true,
+    allowInInputs: true,
+  },
+  {
+    id: 'report_alter_selected',
+    action: 'alter_selected',
+    keyCombo: 'Ctrl+Enter',
+    label: 'Alter Selected Master',
+    description: 'Alter the highlighted item or ledger in a report',
+    category: 'Report',
+    scope: 'report',
+    key: 'Enter',
+    ctrlKey: true,
+    allowInInputs: false,
   },
   {
     id: 'ctrl_h_mode',
@@ -89,7 +65,7 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     scope: 'global',
     key: 'h',
     ctrlKey: true,
-    allowInInputs: true
+    allowInInputs: true,
   },
   {
     id: 'open_tools',
@@ -102,7 +78,6 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     key: 't',
     altKey: true,
     allowInInputs: true,
-    allowInModalOpen: true
   },
   {
     id: 'backup_now',
@@ -114,7 +89,7 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     scope: 'global',
     key: 'b',
     ctrlKey: true,
-    allowInInputs: true
+    allowInInputs: true,
   },
   {
     id: 'ledger_show_all',
@@ -126,7 +101,7 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     scope: 'voucher',
     key: 'f',
     altKey: true,
-    allowInInputs: true
+    allowInInputs: true,
   },
   {
     id: 'alt_2_duplicate',
@@ -138,7 +113,19 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     scope: 'voucher',
     key: '2',
     altKey: true,
-    allowInInputs: true
+    allowInInputs: true,
+  },
+  {
+    id: 'report_duplicate_voucher',
+    action: 'duplicate_voucher',
+    keyCombo: 'Alt+2',
+    label: 'Duplicate Selected Voucher',
+    description: 'Duplicate highlighted voucher in register into a new transaction',
+    category: 'Report',
+    scope: 'report',
+    key: '2',
+    altKey: true,
+    allowInInputs: true,
   },
   {
     id: 'alt_x_cancel',
@@ -150,7 +137,19 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     scope: 'voucher',
     key: 'x',
     altKey: true,
-    allowInInputs: true
+    allowInInputs: true,
+  },
+  {
+    id: 'report_cancel_voucher',
+    action: 'cancel_voucher',
+    keyCombo: 'Alt+X',
+    label: 'Cancel Selected Voucher',
+    description: 'Void highlighted voucher in register with audit trail',
+    category: 'Report',
+    scope: 'report',
+    key: 'x',
+    altKey: true,
+    allowInInputs: true,
   },
 
   // Global Action Shortcuts
@@ -164,7 +163,19 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     scope: 'global',
     key: 'g',
     altKey: true,
-    allowInInputs: true
+    allowInInputs: true,
+  },
+  {
+    id: 'ctrl_k_goto',
+    action: 'open_goto',
+    keyCombo: 'Ctrl+K',
+    label: 'Quick Jump (Go To)',
+    description: 'Smart global search across screens, ledgers, items and vouchers',
+    category: 'Global',
+    scope: 'global',
+    key: 'k',
+    ctrlKey: true,
+    allowInInputs: true,
   },
   {
     id: 'master_create',
@@ -176,31 +187,19 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     scope: 'global',
     key: 'c',
     altKey: true,
-    allowInInputs: true
-  },
-  {
-    id: 'alt_p_print',
-    action: 'print_doc',
-    keyCombo: 'Alt+P',
-    label: 'Print',
-    description: 'Print active invoice, receipt, or report',
-    category: 'Global',
-    scope: 'global',
-    key: 'p',
-    altKey: true,
-    allowInInputs: true
+    allowInInputs: true,
   },
   {
     id: 'alt_e_export',
     action: 'export_doc',
     keyCombo: 'Alt+E',
     label: 'Export',
-    description: 'Export active report or transactions to CSV',
+    description: 'Export active report or transactions to CSV/Excel',
     category: 'Global',
     scope: 'global',
     key: 'e',
     altKey: true,
-    allowInInputs: true
+    allowInInputs: true,
   },
   {
     id: 'ctrl_q_quit',
@@ -212,18 +211,18 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     scope: 'global',
     key: 'q',
     ctrlKey: true,
-    allowInInputs: true
+    allowInInputs: true,
   },
   {
     id: 'modal_close_back',
     action: 'cancel_or_back',
     keyCombo: 'Esc',
     label: 'Cancel / Back',
-    description: 'Close active modal, cancel dialog or navigate back',
+    description: 'Clear active row marks, close modal, or navigate back',
     category: 'Global',
     scope: 'global',
     key: 'Escape',
-    allowInInputs: true
+    allowInInputs: true,
   },
   {
     id: 'lock_app',
@@ -235,7 +234,7 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     scope: 'global',
     key: 'l',
     ctrlKey: true,
-    allowInInputs: true
+    allowInInputs: true,
   },
   {
     id: 'shortcuts_help',
@@ -246,30 +245,10 @@ export const SHORTCUT_DEFINITIONS: ShortcutDef[] = [
     category: 'Global',
     scope: 'global',
     key: '?',
-    allowInInputs: false
+    allowInInputs: false,
   },
-
-  // Report shortcuts
-  {
-    id: 'report_search_focus',
-    action: 'focus_report_search',
-    keyCombo: 'Ctrl+F',
-    label: 'Search Report',
-    description: 'Focus the search box of the open report',
-    category: 'Report',
-    scope: 'report',
-    key: 'f',
-    ctrlKey: true,
-    allowInInputs: true,
-    allowInModalOpen: true
-  },
-
-  // Gateway Letter Hotkeys
+  ...UTILITY_SHORTCUT_DEFS,
   ...GATEWAY_SHORTCUTS,
-
-  // Welcome screen (only mounted when no company is open)
   ...ONBOARDING_SHORTCUTS,
-
-  // Dialog-owned keys (Esc, Ctrl+Enter, F12 detail toggle)
-  ...DIALOG_SHORTCUTS
+  ...DIALOG_SHORTCUTS,
 ];

@@ -1,23 +1,35 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { 
-  fetchActiveFinancialYear, 
-  preCheckYearEnd, 
-  executeYearEnd, 
+import {
+  fetchActiveFinancialYear,
+  syncFinancialYears,
+  preCheckYearEnd,
+  executeYearEnd,
   reopenYear,
-  FinancialYear, 
-  YearEndCheckResult 
+  FinancialYear,
+  YearEndCheckResult
 } from '../../services/financialYearService';
-import { Calendar, CheckCircle2, AlertTriangle, Lock, Unlock, ArrowRight, RefreshCw, X } from 'lucide-react';
+import { getDbBridge } from '../../services/dbBridge';
+import { Calendar, Lock, Scissors } from 'lucide-react';
 import { YearEndPreCheckStep } from './YearEndPreCheckStep';
+import { YearEndSuggestedEntriesStep } from './YearEndSuggestedEntriesStep';
 import { YearEndNextFyStep } from './YearEndNextFyStep';
+import { SplitCompanySection } from './SplitCompanySection';
+import { FinancialYearsBar } from './FinancialYearsBar';
+import type { SuggestedEntry } from '../../../electron/engine/yearEnd/suggestionEngine';
+import type { DepreciationComparisonSummary } from '../../../electron/engine/yearEnd/depreciationSuggestionProvider';
 
 export const YearEndClosingWizard: React.FC = () => {
-  const { setActiveView, ledgers } = useApp();
+  const { setActiveView, ledgers, setPeriod, switchCompany, currentDate } = useApp();
+  const [mode, setMode] = useState<'closing' | 'split'>('closing');
+  const [allFys, setAllFys] = useState<FinancialYear[]>([]);
   const [activeFy, setActiveFy] = useState<FinancialYear | null>(null);
   const [preCheck, setPreCheck] = useState<YearEndCheckResult | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [depBasis, setDepBasis] = useState<'books' | 'income_tax'>('books');
+  const [suggestions, setSuggestions] = useState<SuggestedEntry[]>([]);
+  const [depComparison, setDepComparison] = useState<DepreciationComparisonSummary | null>(null);
+  const [postingSuggestionId, setPostingSuggestionId] = useState<string | null>(null);
   const [selectedCapitalLedger, setSelectedCapitalLedger] = useState<string>('');
   const [closingReason, setClosingReason] = useState<string>('Standard financial year-end rollover');
   const [reopenReason, setReopenReason] = useState<string>('');
@@ -25,27 +37,62 @@ export const YearEndClosingWizard: React.FC = () => {
   const [executing, setExecuting] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadSuggestionsForFy = async (fyId: string, basis: 'books' | 'income_tax') => {
+    const db = getDbBridge();
+    if (!db) return;
     try {
-      const fy = await fetchActiveFinancialYear();
-      setActiveFy(fy);
-      if (fy) {
-        const checkRes = await preCheckYearEnd(fy.id);
+      const res = await db.query('fy:getSuggestions', { fyId, preferredBasis: basis });
+      if (res?.suggestions) setSuggestions(res.suggestions);
+      if (res?.comparison) setDepComparison(res.comparison);
+    } catch {
+      setSuggestions([]);
+    }
+  };
+
+  const loadData = async () => {
+    try {
+      const [fyList, fy] = await Promise.all([syncFinancialYears(), fetchActiveFinancialYear()]);
+      setAllFys(fyList);
+      const target = fy || fyList[0] || null;
+      setActiveFy(target);
+      if (target) {
+        const [checkRes] = await Promise.all([
+          preCheckYearEnd(target.id),
+          loadSuggestionsForFy(target.id, depBasis)
+        ]);
         setPreCheck(checkRes);
       }
       const capLedger = ledgers.find((l) => l.name.toLowerCase().includes('capital') || l.name.toLowerCase().includes('reserves'));
       if (capLedger) setSelectedCapitalLedger(capLedger.id);
     } catch (err: any) {
       console.error(err);
-    } finally {
-      setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, []);
+
+  const handlePostSuggestion = async (suggestion: SuggestedEntry) => {
+    if (!activeFy) return;
+    const db = getDbBridge();
+    if (!db) return;
+    setPostingSuggestionId(suggestion.id);
+    setMessage(null);
+    try {
+      const res = await db.query('fy:postDepreciationSuggestion', { fyId: activeFy.id, basis: depBasis });
+      if (res?.success) {
+        setMessage({ text: `Posted depreciation voucher ${res.voucherNumber || ''}.`, type: 'success' });
+        await loadData();
+      } else {
+        setMessage({ text: res?.error || 'Could not post suggested entry.', type: 'error' });
+      }
+    } catch (err: any) {
+      setMessage({ text: err?.message || 'Failed to post suggested entry.', type: 'error' });
+    } finally {
+      setPostingSuggestionId(null);
+    }
+  };
 
   const handleExecuteClosing = async () => {
     if (!activeFy) return;
@@ -56,19 +103,15 @@ export const YearEndClosingWizard: React.FC = () => {
       const nextEndYear = parseInt(activeFy.end_date.slice(0, 4), 10) + 1;
       const nextFyId = `fy_${nextStartYear}_${String(nextEndYear).slice(2)}`;
       const nextFyLabel = `FY ${nextStartYear}-${String(nextEndYear).slice(2)}`;
-      const nextFyStartDate = `${nextStartYear}-04-01`;
-      const nextFyEndDate = `${nextEndYear}-03-31`;
-
       const result = await executeYearEnd({
         currentFyId: activeFy.id,
         nextFyId,
         nextFyLabel,
-        nextFyStartDate,
-        nextFyEndDate,
+        nextFyStartDate: `${nextStartYear}-04-01`,
+        nextFyEndDate: `${nextEndYear}-03-31`,
         capitalLedgerId: selectedCapitalLedger || undefined,
         reason: closingReason
       });
-
       if (result.success) {
         setMessage({ text: `Financial year closed successfully! Rolled over to ${nextFyLabel}.`, type: 'success' });
         await loadData();
@@ -102,175 +145,64 @@ export const YearEndClosingWizard: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-[#0A1828] text-white p-6 overflow-y-auto">
+    <div className="flex-1 bg-app text-fg p-6 overflow-y-auto">
       <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#1C3E60] pb-4">
+        <div className="flex flex-wrap items-center justify-between border-b border-line pb-4 gap-3">
           <div className="flex items-center space-x-3">
-            <Calendar className="w-7 h-7 text-[#F7B500]" />
+            <Calendar className="w-7 h-7 text-accent" />
             <div>
-              <h1 className="text-xl font-bold font-mono tracking-wide">Year-End Closing Wizard</h1>
-              <p className="text-xs text-slate-400">P&L closing, Balance Sheet rollover, stock carry forward</p>
+              <h1 className="text-xl font-bold tracking-wide">Financial Years, Closing &amp; Split</h1>
+              <p className="text-xs text-fg-muted">Continue multi-year Running Books, review year-end entries, or close a Financial Year</p>
             </div>
           </div>
-          <button
-            onClick={() => setActiveView('dashboard')}
-            className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono"
-          >
-            Esc to Dashboard
-          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setMode('closing')} className={`px-3 py-1.5 rounded text-xs font-bold border ${mode === 'closing' ? 'bg-accent text-accent-fg border-accent' : 'bg-surface border-line text-fg-muted'}`}>Running Years &amp; Closing</button>
+            <button type="button" onClick={() => setMode('split')} className={`px-3 py-1.5 rounded text-xs font-bold border flex items-center gap-1.5 ${mode === 'split' ? 'bg-accent text-accent-fg border-accent' : 'bg-surface border-line text-fg-muted'}`}><Scissors className="w-3.5 h-3.5" /><span>Split Books</span></button>
+            <button type="button" onClick={() => setActiveView('dashboard')} className="px-3 py-1.5 rounded bg-surface border border-line text-fg-muted text-xs">Esc Home</button>
+          </div>
         </div>
 
         {message && (
-          <div className={`p-4 rounded-lg text-sm font-mono border ${
-            message.type === 'success' ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300' : 'bg-rose-950/60 border-rose-500/50 text-rose-300'
-          }`}>
-            {message.text}
-          </div>
+          <div className={`p-4 rounded-lg text-sm border ${message.type === 'success' ? 'bg-app border-success text-success' : 'bg-app border-danger text-danger'}`}>{message.text}</div>
         )}
 
-        {/* Current FY Card */}
-        {activeFy && (
-          <div className="bg-[#10243C] border border-[#2C4F76] rounded-xl p-5 flex items-center justify-between">
-            <div>
-              <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider font-mono">Current Financial Year</div>
-              <div className="text-2xl font-bold font-mono text-white mt-1">{activeFy.label}</div>
-              <div className="text-xs text-slate-300 font-mono mt-0.5">{activeFy.start_date} to {activeFy.end_date}</div>
-            </div>
-            <div className="flex items-center space-x-4">
-              <span className={`px-3 py-1 rounded text-xs font-bold font-mono uppercase tracking-wider ${
-                activeFy.status === 'open' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-              }`}>
-                {activeFy.status === 'open' ? 'OPEN' : 'CLOSED'}
-              </span>
-              {activeFy.status === 'closed' && (
-                <button
-                  onClick={() => setShowReopenPrompt(true)}
-                  className="px-3 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white text-xs font-mono font-bold flex items-center space-x-1"
-                >
-                  <Unlock className="w-3.5 h-3.5" />
-                  <span>Reopen Year</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
+        <FinancialYearsBar allFys={allFys} activeFy={mode === 'split' ? null : activeFy} showReopenPrompt={mode === 'closing' && showReopenPrompt} reopenReason={reopenReason} executing={executing} onSelectFy={(fy) => { setActiveFy(fy); void preCheckYearEnd(fy.id).then(setPreCheck); void loadSuggestionsForFy(fy.id, depBasis); }} onViewFy={(fy) => { setPeriod(fy.start_date, fy.end_date); setActiveView('daybook'); }} onToggleReopen={setShowReopenPrompt} onChangeReopenReason={setReopenReason} onConfirmReopen={handleReopen} />
 
-        {showReopenPrompt && (
-          <div className="bg-amber-950/50 border border-amber-500/50 rounded-xl p-5 space-y-3">
-            <h3 className="text-sm font-bold text-amber-300 font-mono">Reason for Reopening Financial Year</h3>
-            <textarea
-              value={reopenReason}
-              onChange={(e) => setReopenReason(e.target.value)}
-              placeholder="Mandatory statutory audit or reopening justification..."
-              rows={2}
-              className="w-full bg-[#0A1828] border border-amber-500/40 rounded p-2 text-xs font-mono text-white focus:outline-none"
-            />
-            <div className="flex justify-end space-x-2">
-              <button
-                onClick={() => setShowReopenPrompt(false)}
-                className="px-3 py-1 text-xs font-mono bg-slate-800 rounded"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleReopen}
-                disabled={!reopenReason.trim() || executing}
-                className="px-4 py-1 text-xs font-mono font-bold bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white rounded"
-              >
-                Confirm Reopen
-              </button>
+        {mode === 'split' ? (
+          <SplitCompanySection financialYears={allFys} ledgers={ledgers} currentDate={currentDate} onOpenSplitCompany={switchCompany} />
+        ) : activeFy && activeFy.status === 'open' ? (
+          <div className="bg-surface border border-line rounded-xl overflow-hidden">
+            <div className="flex border-b border-line bg-app">
+              {(['1. Health Checks', '2. Year-End Entries', '3. Capital & Settings', '4. Final Review & Close'] as const).map((label, idx) => {
+                const sNum = (idx + 1) as 1 | 2 | 3 | 4;
+                return (
+                  <button key={label} type="button" onClick={() => setStep(sNum)} className={`flex-1 py-3 px-4 text-xs font-bold text-left ${step === sNum ? 'bg-surface text-accent border-b-2 border-accent' : 'text-fg-muted hover:text-fg'}`}>{label}</button>
+                );
+              })}
             </div>
-          </div>
-        )}
-
-        {/* Wizard Steps */}
-        {activeFy && activeFy.status === 'open' && (
-          <div className="bg-[#10243C] border border-[#2C4F76] rounded-xl overflow-hidden">
-            {/* Step Tabs */}
-            <div className="flex border-b border-[#2C4F76] bg-[#0E1E32]">
-              <button
-                onClick={() => setStep(1)}
-                className={`flex-1 py-3 px-4 text-xs font-mono font-bold text-left transition-colors ${
-                  step === 1 ? 'bg-[#1B3A5B] text-[#F7B500] border-b-2 border-[#F7B500]' : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                1. Health Checks
-              </button>
-              <button
-                onClick={() => setStep(2)}
-                className={`flex-1 py-3 px-4 text-xs font-mono font-bold text-left transition-colors ${
-                  step === 2 ? 'bg-[#1B3A5B] text-[#F7B500] border-b-2 border-[#F7B500]' : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                2. Capital & Configuration
-              </button>
-              <button
-                onClick={() => setStep(3)}
-                className={`flex-1 py-3 px-4 text-xs font-mono font-bold text-left transition-colors ${
-                  step === 3 ? 'bg-[#1B3A5B] text-[#F7B500] border-b-2 border-[#F7B500]' : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                3. Final Review & Close
-              </button>
-            </div>
-
             <div className="p-6">
-              {step === 1 && (
-                <YearEndPreCheckStep
-                  preCheck={preCheck}
-                  onRefresh={loadData}
-                  onNext={() => setStep(2)}
-                />
-              )}
-
-              {step === 2 && (
-                <YearEndNextFyStep
-                  ledgers={ledgers}
-                  selectedCapitalLedger={selectedCapitalLedger}
-                  onSelectCapitalLedger={setSelectedCapitalLedger}
-                  closingReason={closingReason}
-                  onChangeClosingReason={setClosingReason}
-                  onBack={() => setStep(1)}
-                  onNext={() => setStep(3)}
-                />
-              )}
-
-              {step === 3 && (
+              {step === 1 && <YearEndPreCheckStep preCheck={preCheck} onRefresh={loadData} onNext={() => setStep(2)} />}
+              {step === 2 && <YearEndSuggestedEntriesStep suggestions={suggestions} comparison={depComparison} selectedBasis={depBasis} onChangeBasis={(b) => { setDepBasis(b); if (activeFy) void loadSuggestionsForFy(activeFy.id, b); }} postingId={postingSuggestionId} onPostSuggestion={handlePostSuggestion} onBack={() => setStep(1)} onNext={() => setStep(3)} />}
+              {step === 3 && <YearEndNextFyStep ledgers={ledgers} selectedCapitalLedger={selectedCapitalLedger} onSelectCapitalLedger={setSelectedCapitalLedger} closingReason={closingReason} onChangeClosingReason={setClosingReason} onBack={() => setStep(2)} onNext={() => setStep(4)} />}
+              {step === 4 && (
                 <div className="space-y-5">
-                  <div className="p-4 rounded-lg bg-amber-950/30 border border-amber-500/40 text-amber-200 text-xs font-mono space-y-2">
-                    <div className="font-bold flex items-center space-x-2">
-                      <Lock className="w-4 h-4 text-amber-400" />
-                      <span>Ready to lock {activeFy.label} and rollover accounts</span>
-                    </div>
-                    <ul className="list-disc pl-5 space-y-1 text-slate-300">
+                  <div className="p-4 rounded-lg bg-app border border-accent text-accent text-xs space-y-2">
+                    <div className="font-bold flex items-center space-x-2"><Lock className="w-4 h-4" /><span>Ready to lock {activeFy.label} and rollover accounts</span></div>
+                    <ul className="list-disc pl-5 space-y-1 text-fg-muted">
                       <li>Balance Sheet ledger closing balances carry forward as new FY openings.</li>
                       <li>Revenue and expense accounts close out; Net Profit carries into Capital.</li>
                       <li>Item godown closing quantities become new opening stock.</li>
-                      <li>Companies Act compliant tamper-evident edit log row with action `LOCK` will be generated.</li>
                     </ul>
                   </div>
                   <div className="flex justify-between pt-4">
-                    <button
-                      onClick={() => setStep(2)}
-                      className="px-4 py-2 rounded bg-slate-800 text-slate-300 text-xs font-mono"
-                    >
-                      Back
-                    </button>
-                    <button
-                      onClick={handleExecuteClosing}
-                      disabled={executing}
-                      className="px-6 py-2.5 rounded bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-mono font-bold flex items-center space-x-2 shadow-lg"
-                    >
-                      <Lock className="w-4 h-4" />
-                      <span>{executing ? 'Closing Financial Year...' : 'Execute Year-End Closing'}</span>
-                    </button>
+                    <button type="button" onClick={() => setStep(3)} className="px-4 py-2 rounded bg-surface border border-line text-fg-muted text-xs">Back</button>
+                    <button type="button" onClick={handleExecuteClosing} disabled={executing} className="px-6 py-2.5 rounded bg-accent text-accent-fg text-xs font-bold flex items-center space-x-2"><Lock className="w-4 h-4" /><span>{executing ? 'Closing Financial Year...' : 'Execute Year-End Closing'}</span></button>
                   </div>
                 </div>
               )}
             </div>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

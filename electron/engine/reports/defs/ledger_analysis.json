@@ -1,0 +1,22 @@
+{
+  "id": "ledger_analysis",
+  "title": "Party / Ledger Item Analysis",
+  "category": "accounting",
+  "source": "movement_analysis",
+  "params": ["targetId", "fromDate", "toDate"],
+  "columns": [
+    { "key": "name", "label": "Stock Item", "type": "text", "align": "left", "width": 230 },
+    { "key": "hsnCode", "label": "HSN/SAC", "type": "text", "align": "left", "width": 95 },
+    { "key": "inwardQtyMilli", "label": "Purchases Qty", "type": "qty", "align": "right", "width": 105 },
+    { "key": "inwardEffectiveRatePaise", "label": "Purchase Rate (₹)", "type": "money", "align": "right", "width": 120 },
+    { "key": "inwardValuePaise", "label": "Purchases Value (₹)", "type": "money", "align": "right", "width": 135, "total": true },
+    { "key": "outwardQtyMilli", "label": "Sales Qty", "type": "qty", "align": "right", "width": 105 },
+    { "key": "outwardEffectiveRatePaise", "label": "Sales Rate (₹)", "type": "money", "align": "right", "width": 120 },
+    { "key": "outwardValuePaise", "label": "Sales Value (₹)", "type": "money", "align": "right", "width": 135, "total": true }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "name", "direction": "asc" },
+  "filters": ["dateRange", "search"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_ledger"
+}

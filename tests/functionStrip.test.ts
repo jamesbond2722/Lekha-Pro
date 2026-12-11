@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { buildFunctionStrip, StripActions } from '../src/components/layout/functionStripItems';
-import { SHORTCUT_DEFINITIONS } from '../src/shortcuts/shortcutDefinitions';
+import { SHORTCUT_DEFINITIONS } from '../src/shortcuts/shortcutMap';
 
 function actions(): StripActions {
   return {
@@ -16,48 +16,53 @@ function actions(): StripActions {
 
 const idle = { activeView: 'dashboard', isVoucherOpen: false, voucherType: 'Payment' };
 
-describe('The bottom strip carries exactly the agreed keys', () => {
-  it('lists the twelve keys in order', () => {
+describe('The bottom strip is contextual and never duplicates active bars', () => {
+  it('lists focused voucher & settings keys on Home without duplicating TopBar date/company', () => {
     const entries = buildFunctionStrip(idle, actions());
     expect(entries.map((entry) => entry.keyLabel)).toEqual([
-      'F2', 'Ctrl+F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F11', 'F12', 'Esc'
+      'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F11', 'F12'
     ]);
     expect(entries.map((entry) => entry.label)).toEqual([
-      'Date', 'Period', 'Company', 'Contra', 'Payment', 'Receipt', 'Journal', 'Sales',
-      'Purchase', 'Features', 'Configure', 'Back'
+      'Contra', 'Payment', 'Receipt', 'Journal', 'Sales', 'Purchase', 'Features', 'Configure'
     ]);
   });
 
-  it('gives every key a working action', () => {
-    const a = actions();
-    const entries = buildFunctionStrip(idle, a);
-    for (const entry of entries) entry.onClick();
+  it('hides duplicate F4..F9 voucher buttons inside voucher entry', () => {
+    const voucherEntries = buildFunctionStrip(
+      { activeView: 'vouchers', isVoucherOpen: true, voucherType: 'Sales' },
+      actions()
+    );
+    expect(voucherEntries.map((e) => e.keyLabel)).toEqual(['F2', 'F11', 'F12', 'Esc']);
+  });
 
-    expect(a.openDate).toHaveBeenCalledTimes(1);
-    expect(a.openPeriod).toHaveBeenCalledTimes(1);
-    expect(a.openCompany).toHaveBeenCalledTimes(1);
+  it('gives every contextual key a working action and highlights active settings view', () => {
+    const a = actions();
+    for (const entry of buildFunctionStrip(idle, a)) entry.onClick();
     expect(a.openVoucher).toHaveBeenCalledTimes(6);
     expect(a.openFeatures).toHaveBeenCalledTimes(1);
     expect(a.openConfigure).toHaveBeenCalledTimes(1);
-    expect(a.goHome).toHaveBeenCalledTimes(1);
-  });
 
-  it('marks the voucher and screen that are open', () => {
-    const entries = buildFunctionStrip(
-      { activeView: 'features', isVoucherOpen: true, voucherType: 'Sales' },
+    const reportEntries = buildFunctionStrip(
+      { activeView: 'features', isVoucherOpen: false, voucherType: 'Payment' },
       actions()
     );
-    const active = entries.filter((entry) => entry.active).map((entry) => entry.label);
-    expect(active).toEqual(['Sales', 'Features']);
+    expect(reportEntries.map((e) => e.keyLabel)).toEqual(['Ctrl+F2', 'F11', 'F12', 'Esc']);
+    expect(reportEntries.filter((e) => e.active).map((e) => e.label)).toEqual(['Features']);
   });
 
-  it('keeps every key defined once for the main window', () => {
-    for (const entry of buildFunctionStrip(idle, actions())) {
-      // F12 also means "toggle detail" inside a dialog, which is a different scope.
-      const matches = SHORTCUT_DEFINITIONS.filter(
-        (def) => def.keyCombo === entry.keyLabel && def.scope !== 'dialog'
-      );
-      expect(matches.length, `${entry.keyLabel} is missing from the shortcut file`).toBe(1);
+  it('keeps every contextual key defined once in the shortcut file', () => {
+    const contexts = [
+      idle,
+      { activeView: 'vouchers', isVoucherOpen: true, voucherType: 'Sales' },
+      { activeView: 'trialBalance', isVoucherOpen: false, voucherType: 'Payment' }
+    ];
+    for (const ctx of contexts) {
+      for (const entry of buildFunctionStrip(ctx, actions())) {
+        const matches = SHORTCUT_DEFINITIONS.filter(
+          (def) => def.keyCombo === entry.keyLabel && def.scope !== 'dialog' && def.scope !== 'welcome'
+        );
+        expect(matches.length, `${entry.keyLabel} is missing from the shortcut file`).toBe(1);
+      }
     }
   });
 });

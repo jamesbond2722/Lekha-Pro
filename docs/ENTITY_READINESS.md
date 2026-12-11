@@ -13,13 +13,13 @@ wizard reads.
 | Proprietorship | firms | ready | 11 | 15 | 49 | Balances | — |
 | Partnership Firm | firms | ready | 12 | 22 | 52 | Balances | — |
 | Limited Liability Partnership (LLP) | firms | ready | 7 | 21 | 52 | Balances | — |
-| Hindu Undivided Family (HUF) | firms | partly ready | 0 | 12 | 49 | Balances | No industry pack lists this type yet; only the Custom pack is offered. |
+| Hindu Undivided Family (HUF) | firms | ready | 2 | 12 | 49 | Balances | — |
 | Individual Professional | firms | ready | 1 | 12 | 49 | Balances | — |
-| Charitable Trust / NGO | trusts | coming soon | 1 | 0 | 0 | Does not balance | Failed to create company: Company self-check validation failed: | Groups without valid statement line: Branch / Divisions, Capital Account, Current Assets, Current Liabilities, Direct Expenses, Direct Incomes, Fixed Assets, Indirect Expenses, Indirect Incomes, Investments, Loans (Liability), Misc. Expenses (Asset), Purchase Accounts, Sales Accounts, Bank Accounts, Bank OD A/c, Cash-in-Hand, Deposi |
-| Educational Trust / Society | trusts | coming soon | 1 | 0 | 0 | Does not balance | Failed to create company: Company self-check validation failed: | Groups without valid statement line: Branch / Divisions, Capital Account, Current Assets, Current Liabilities, Direct Expenses, Direct Incomes, Fixed Assets, Indirect Expenses, Indirect Incomes, Investments, Loans (Liability), Misc. Expenses (Asset), Purchase Accounts, Sales Accounts, Bank Accounts, Bank OD A/c, Cash-in-Hand, Deposi |
-| Section 8 Company | companies | coming soon | 1 | 0 | 0 | Does not balance | Failed to create company: Company self-check validation failed: | Groups without valid statement line: Branch / Divisions, Capital Account, Current Assets, Current Liabilities, Direct Expenses, Direct Incomes, Fixed Assets, Indirect Expenses, Indirect Incomes, Investments, Loans (Liability), Misc. Expenses (Asset), Purchase Accounts, Sales Accounts, Bank Accounts, Bank OD A/c, Cash-in-Hand, Deposi |
-| Co-operative Society | trusts | coming soon | 1 | 0 | 0 | Does not balance | Failed to create company: Company self-check validation failed: | Groups without valid statement line: Branch / Divisions, Capital Account, Current Assets, Current Liabilities, Direct Expenses, Direct Incomes, Fixed Assets, Indirect Expenses, Indirect Incomes, Investments, Loans (Liability), Misc. Expenses (Asset), Purchase Accounts, Sales Accounts, Bank Accounts, Bank OD A/c, Cash-in-Hand, Deposi |
-| Resident Welfare Association / Housing Society | trusts | coming soon | 1 | 0 | 0 | Does not balance | Failed to create company: Company self-check validation failed: | Groups without valid statement line: Branch / Divisions, Capital Account, Current Assets, Current Liabilities, Direct Expenses, Direct Incomes, Fixed Assets, Indirect Expenses, Indirect Incomes, Investments, Loans (Liability), Misc. Expenses (Asset), Purchase Accounts, Sales Accounts, Bank Accounts, Bank OD A/c, Cash-in-Hand, Deposi |
-| Private Limited Company | companies | coming soon | 10 | 0 | 0 | Does not balance | Failed to create company: Company self-check validation failed: | Groups without valid statement line: Branch / Divisions, Capital Account, Current Assets, Current Liabilities, Direct Expenses, Direct Incomes, Fixed Assets, Indirect Expenses, Indirect Incomes, Investments, Loans (Liability), Misc. Expenses (Asset), Purchase Accounts, Sales Accounts, Bank Accounts, Bank OD A/c, Cash-in-Hand, Deposi |
-| Association of Persons / Body of Individuals (AOP/BOI) | firms | partly ready | 0 | 4 | 48 | Balances | No industry pack lists this type yet; only the Custom pack is offered. |
-| One Person Company (OPC) | companies | coming soon | 0 | 0 | 0 | Does not balance | No chart-of-accounts template is configured yet. |
+| Charitable Trust / NGO | trusts | ready | 1 | 7 | 51 | Balances | — |
+| Educational Trust / Society | trusts | ready | 1 | 8 | 50 | Balances | — |
+| Section 8 Company | companies | ready | 1 | 5 | 50 | Balances | — |
+| Co-operative Society | trusts | ready | 1 | 8 | 51 | Balances | — |
+| Resident Welfare Association / Housing Society | trusts | ready | 1 | 8 | 51 | Balances | — |
+| Private Limited Company | companies | ready | 10 | 5 | 50 | Balances | — |
+| Association of Persons / Body of Individuals (AOP/BOI) | firms | ready | 2 | 4 | 48 | Balances | — |
+| One Person Company (OPC) | companies | ready | 4 | 5 | 50 | Balances | — |

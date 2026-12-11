@@ -84,7 +84,7 @@ export function checkNegativeCash(
     SELECT type, SUM(amount_paise) as total
     FROM voucher_entries ve
     JOIN vouchers v ON ve.voucher_id = v.id
-    WHERE ve.ledger_id = ? AND v.is_cancelled = 0
+    WHERE ve.ledger_id = ? AND v.is_cancelled = 0 AND COALESCE(v.is_optional, 0) = 0
     GROUP BY type
   `).all(opts.ledgerId) as { type: string; total: number }[];
 
@@ -116,7 +116,8 @@ export function checkNegativeStock(
     SELECT movement_type, SUM(qty_milli) as total
     FROM stock_movements sm
     JOIN vouchers v ON sm.voucher_id = v.id
-    WHERE sm.item_id = ? AND v.is_cancelled = 0
+    WHERE sm.item_id = ? AND v.is_cancelled = 0 AND v.is_optional = 0
+      AND COALESCE(v.voucher_type, '') NOT IN ('Sales Order', 'Purchase Order', 'Quotation', 'Proforma Invoice')
   `;
   const params: any[] = [opts.itemId];
 

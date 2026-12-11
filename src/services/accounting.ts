@@ -121,6 +121,7 @@ export function calculateAllLedgerBalances(
   }
 
   for (const vch of vouchers) {
+    if (vch.isCancelled || vch.isOptional) continue;
     if (upToDate && vch.date > upToDate) continue;
 
     for (const entry of vch.entries) {

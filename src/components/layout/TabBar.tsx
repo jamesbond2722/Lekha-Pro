@@ -16,42 +16,68 @@ import {
   Receipt
 } from 'lucide-react';
 import { AppView } from '../../types';
+import { useTranslation } from '../../i18n/LanguageContext';
+import type { TranslationKey } from '../../i18n/types';
+
+const TAB_TITLE_KEYS: Partial<Record<AppView, TranslationKey>> = {
+  dashboard: 'navHome',
+  masters: 'navPartiesItems',
+  vouchers: 'navVouchersEntry',
+  daybook: 'navDayBook',
+  ledgerStatement: 'navLedgerVouchers',
+  trialBalance: 'navTrialBalance',
+  pnl: 'navProfitAndLoss',
+  balanceSheet: 'navBalanceSheet',
+  stockSummary: 'navStockSummary',
+  gstSummary: 'navGstReturns',
+  gstHub: 'navGstReturns',
+  banking: 'navBankingBrs',
+  taxCenter: 'navTdsTax',
+  compliance: 'navDueDates',
+  partners: 'navPartnersCapital',
+  backupRestore: 'navBackupRestore',
+  xmlMigration: 'navImportMigration',
+  features: 'navFeatures',
+  configure: 'navSettings'
+};
 
 export const TabBar: React.FC = () => {
   const { tabs, activeTabId, switchTab, closeTab, voucherDraft } = useApp();
+  const { t, tr } = useTranslation();
 
   const getTabIcon = (view: AppView, isPinned?: boolean) => {
     if (isPinned || view === 'dashboard') {
-      return <Home className="w-3.5 h-3.5 text-amber-400 shrink-0" />;
+      return <Home className="w-3.5 h-3.5 text-accent shrink-0" />;
     }
     switch (view) {
       case 'vouchers':
-        return <Receipt className="w-3.5 h-3.5 text-emerald-400 shrink-0" />;
+        return <Receipt className="w-3.5 h-3.5 text-success shrink-0" />;
       case 'daybook':
-        return <BookOpen className="w-3.5 h-3.5 text-sky-400 shrink-0" />;
+        return <BookOpen className="w-3.5 h-3.5 text-accent shrink-0" />;
       case 'trialBalance':
-        return <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400 shrink-0" />;
+        return <FileSpreadsheet className="w-3.5 h-3.5 text-success shrink-0" />;
       case 'pnl':
-        return <BarChart3 className="w-3.5 h-3.5 text-purple-400 shrink-0" />;
+        return <BarChart3 className="w-3.5 h-3.5 text-accent shrink-0" />;
       case 'balanceSheet':
-        return <Scale className="w-3.5 h-3.5 text-teal-400 shrink-0" />;
+        return <Scale className="w-3.5 h-3.5 text-success shrink-0" />;
       case 'stockSummary':
-        return <Package className="w-3.5 h-3.5 text-amber-300 shrink-0" />;
+        return <Package className="w-3.5 h-3.5 text-accent shrink-0" />;
       case 'gstSummary':
-        return <FileCheck className="w-3.5 h-3.5 text-rose-400 shrink-0" />;
+        return <FileCheck className="w-3.5 h-3.5 text-danger shrink-0" />;
       case 'masters':
-        return <Layers className="w-3.5 h-3.5 text-indigo-400 shrink-0" />;
+        return <Layers className="w-3.5 h-3.5 text-accent shrink-0" />;
       case 'xmlMigration':
-        return <Database className="w-3.5 h-3.5 text-orange-400 shrink-0" />;
+        return <Database className="w-3.5 h-3.5 text-warning shrink-0" />;
       case 'plugins':
-        return <SlidersHorizontal className="w-3.5 h-3.5 text-blue-400 shrink-0" />;
+      case 'configure':
+        return <SlidersHorizontal className="w-3.5 h-3.5 text-accent shrink-0" />;
       default:
-        return <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />;
+        return <FileText className="w-3.5 h-3.5 text-fg-muted shrink-0" />;
     }
   };
 
   return (
-    <div className="bg-[#0B1A2C] border-b border-[#1E3B5C] px-2 flex items-center overflow-x-auto select-none shrink-0 h-9 z-20">
+    <div className="print:hidden relative bg-app border-b border-line px-3 pt-1 flex items-end overflow-x-auto select-none shrink-0 min-h-[2.5rem] z-10">
       <div className="flex items-center space-x-1 min-w-max">
         {tabs.map((tab, idx) => {
           const isActive = tab.id === activeTabId;
@@ -61,18 +87,25 @@ export const TabBar: React.FC = () => {
             <div
               key={tab.id}
               onClick={() => switchTab(tab.id)}
-              className={`group flex items-center space-x-2 px-3 py-1.5 rounded-t-md text-xs font-mono cursor-pointer transition relative ${
+              className={`group flex items-center space-x-2 px-3 py-1.5 rounded-t-lg text-xs cursor-pointer transition relative border-x border-t ${
                 isActive
-                  ? 'bg-[#153457] text-white font-bold border-t-2 border-[#F7B500] shadow-sm'
-                  : 'bg-[#0E2239] text-slate-400 hover:text-slate-200 hover:bg-[#122A44]'
+                  ? 'bg-surface text-fg font-semibold border-line shadow-sm -mb-px pb-2'
+                  : 'bg-transparent border-transparent text-fg-secondary hover:text-fg hover:bg-surface-subtle'
               }`}
-              title={`${tab.title} (Tab ${idx + 1})${isVoucherDirty ? ' • Unsaved changes' : ''}`}
+              title={`${tab.title} (Ctrl+${idx + 1})${isVoucherDirty ? ' • Unsaved changes' : ''}`}
             >
+              {isActive && (
+                <span className="absolute top-0 inset-x-2 h-0.5 rounded-full bg-accent" aria-hidden="true" />
+              )}
               {getTabIcon(tab.view, tab.isPinned)}
-              <span className="truncate max-w-[130px]">{tab.title}</span>
+              <span className="truncate max-w-[240px] leading-normal">
+                {TAB_TITLE_KEYS[tab.view] && !tab.metadata?.ledgerName
+                  ? t(TAB_TITLE_KEYS[tab.view]!)
+                  : tr(tab.title)}
+              </span>
 
               {isVoucherDirty && (
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" title="Unsaved changes"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" title="Unsaved changes"></span>
               )}
 
               {tab.closable && (
@@ -82,7 +115,7 @@ export const TabBar: React.FC = () => {
                     e.stopPropagation();
                     closeTab(tab.id);
                   }}
-                  className="p-0.5 rounded text-slate-500 hover:text-white hover:bg-rose-900/60 transition"
+                  className="p-0.5 rounded text-fg-muted hover:text-fg hover:bg-app transition opacity-70 group-hover:opacity-100"
                   title="Close Tab (Ctrl+W)"
                 >
                   <X className="w-3 h-3" />

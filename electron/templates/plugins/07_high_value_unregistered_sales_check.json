@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.1",
+  "name": "High-Value B2C Sales GST Check",
+  "version": "1.0.0",
+  "author": "LekhaPro Library",
+  "description": "Flags Sales invoices above Rs 2.5 Lakh where party GSTIN is blank.",
+  "whatItDoes": "Checks posted Sales vouchers over Rs 2,50,000 against party GSTIN.",
+  "dataItReads": "Sales vouchers and party ledgers",
+  "capability": "gst_check",
+  "payload": {
+    "capability": "gst_check",
+    "title": "Sales > Rs 2.5 Lakh without Party GSTIN",
+    "sql": "SELECT v.voucher_number, v.date, l.name AS party_name, v.total_paise FROM vouchers v JOIN ledgers l ON l.id = v.party_ledger_id WHERE v.voucher_type = 'Sales' AND v.is_cancelled = 0 AND v.is_optional = 0 AND v.total_paise > 25000000 AND (l.gstin IS NULL OR TRIM(l.gstin) = '')"
+  }
+}

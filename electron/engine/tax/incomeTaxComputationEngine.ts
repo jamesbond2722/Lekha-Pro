@@ -102,6 +102,7 @@ export function computeIncomeTaxDepreciation(
 
     results.push({
       blockName: blk.block_name,
+      rateBp,
       openingWdvPaise: blk.opening_wdv_paise,
       additionsFullPaise: blk.additions_more_than_180_days_paise,
       additionsHalfPaise: blk.additions_less_than_180_days_paise,
@@ -112,6 +113,40 @@ export function computeIncomeTaxDepreciation(
   }
 
   return { blocks: results, totalAllowableDepreciationPaise };
+}
+
+interface TaxRuleRow {
+  regime: string;
+  slabs_json: string;
+  rebate_87a_limit_paise: number;
+  rebate_87a_max_paise: number;
+  cess_bp: number;
+}
+
+function loadIncomeTaxRule(db: SqliteDatabase, entityType: string, financialYear: string, taxRegime?: string): TaxRuleRow {
+  if (taxRegime) {
+    const byRegime = db
+      .prepare('SELECT regime, slabs_json, rebate_87a_limit_paise, rebate_87a_max_paise, cess_bp FROM income_tax_rules WHERE entity_type = ? AND regime = ? LIMIT 1')
+      .get(entityType, taxRegime) as TaxRuleRow | undefined;
+    if (byRegime) return byRegime;
+  }
+  const byFy = db
+    .prepare('SELECT regime, slabs_json, rebate_87a_limit_paise, rebate_87a_max_paise, cess_bp FROM income_tax_rules WHERE entity_type = ? AND fy_label = ? LIMIT 1')
+    .get(entityType, financialYear) as TaxRuleRow | undefined;
+  if (byFy) return byFy;
+
+  const def = db
+    .prepare('SELECT regime, slabs_json, rebate_87a_limit_paise, rebate_87a_max_paise, cess_bp FROM income_tax_rules WHERE entity_type = ? ORDER BY is_default DESC LIMIT 1')
+    .get(entityType) as TaxRuleRow | undefined;
+  if (def) return def;
+
+  return {
+    regime: entityType === 'partnership' ? 'STANDARD' : 'NEW_2024',
+    slabs_json: entityType === 'partnership' ? '[[0,null,3000]]' : entityType === 'company' ? '[[0,null,2500]]' : '[[0,30000000,0],[30000000,70000000,500],[70000000,100000000,1000],[100000000,120000000,1500],[120000000,150000000,2000],[150000000,null,3000]]',
+    rebate_87a_limit_paise: entityType === 'proprietorship' ? 70000000 : 0,
+    rebate_87a_max_paise: entityType === 'proprietorship' ? 2500000 : 0,
+    cess_bp: 400
+  };
 }
 
 export function computeIncomeTax(
@@ -125,6 +160,7 @@ export function computeIncomeTax(
     disallowancesPaise?: number;
     tdsCreditsPaise?: number;
     advanceTaxPaidPaise?: number;
+    taxRegime?: string;
   }
 ): IncomeTaxComputation {
   const { totalAllowableDepreciationPaise } = computeIncomeTaxDepreciation(db, options.fyId);
@@ -136,56 +172,22 @@ export function computeIncomeTax(
     options.netProfitAsPerBooksPaise + addBackDep + disallowances - totalAllowableDepreciationPaise
   );
 
+  const rule = loadIncomeTaxRule(db, options.entityType, options.financialYear, options.taxRegime);
+  const slabs = JSON.parse(rule.slabs_json) as Array<[number, number | null, number]>;
   let grossTaxPaise = 0;
-  let taxRateBp = 0;
-
-  if (options.entityType === 'partnership') {
-    // Partnership firm: Flat 30%
-    taxRateBp = 3000;
-    grossTaxPaise = Math.round((taxableIncomePaise * taxRateBp) / 10000);
-  } else if (options.entityType === 'company') {
-    // Domestic Company: 22% (Section 115BAA) or standard 25%
-    taxRateBp = 2500;
-    grossTaxPaise = Math.round((taxableIncomePaise * taxRateBp) / 10000);
-  } else {
-    // Proprietorship (Individual - New Tax Regime default)
-    // Slabs: 0-3L @0%, 3-7L @5%, 7-10L @10%, 10-12L @15%, 12-15L @20%, >15L @30%
-    taxRateBp = 0; // progressive
-    const incomeRs = Math.floor(taxableIncomePaise / 100);
-    let taxRs = 0;
-
-    if (incomeRs > 1500000) {
-      taxRs += (incomeRs - 1500000) * 0.30;
-      taxRs += 300000 * 0.20; // 12L-15L
-      taxRs += 200000 * 0.15; // 10L-12L
-      taxRs += 300000 * 0.10; // 7L-10L
-      taxRs += 400000 * 0.05; // 3L-7L
-    } else if (incomeRs > 1200000) {
-      taxRs += (incomeRs - 1200000) * 0.20;
-      taxRs += 200000 * 0.15;
-      taxRs += 300000 * 0.10;
-      taxRs += 400000 * 0.05;
-    } else if (incomeRs > 1000000) {
-      taxRs += (incomeRs - 1000000) * 0.15;
-      taxRs += 300000 * 0.10;
-      taxRs += 400000 * 0.05;
-    } else if (incomeRs > 700000) {
-      taxRs += (incomeRs - 700000) * 0.10;
-      taxRs += 400000 * 0.05;
-    } else if (incomeRs > 300000) {
-      taxRs += (incomeRs - 300000) * 0.05;
-    }
-
-    // Section 87A rebate: if income <= 7,00,000, tax is nil
-    if (incomeRs <= 700000) {
-      taxRs = 0;
-    }
-
-    grossTaxPaise = Math.round(taxRs * 100);
+  for (const [minP, maxP, rateBp] of slabs) {
+    if (taxableIncomePaise <= minP) continue;
+    const upper = maxP === null ? taxableIncomePaise : Math.min(taxableIncomePaise, maxP);
+    const slice = Math.max(0, upper - minP);
+    grossTaxPaise += Math.round((slice * rateBp) / 10000);
+  }
+  if (rule.rebate_87a_limit_paise > 0 && taxableIncomePaise <= rule.rebate_87a_limit_paise) {
+    const rebateCap = rule.rebate_87a_max_paise || grossTaxPaise;
+    grossTaxPaise = Math.max(0, grossTaxPaise - Math.min(grossTaxPaise, rebateCap));
   }
 
-  // 4% Health & Education Cess
-  const cessPaise = Math.round((grossTaxPaise * 400) / 10000);
+  const taxRateBp = slabs.length === 1 ? slabs[0][2] : 0;
+  const cessPaise = Math.round((grossTaxPaise * (rule.cess_bp || 400)) / 10000);
   const totalTaxLiabilityPaise = grossTaxPaise + cessPaise;
 
   const tdsCreditsPaise = options.tdsCreditsPaise || 0;
@@ -195,6 +197,7 @@ export function computeIncomeTax(
   return {
     entityType: options.entityType,
     financialYear: options.financialYear,
+    regime: rule.regime,
     netProfitAsPerBooksPaise: options.netProfitAsPerBooksPaise,
     addBackDepreciationBooksPaise: addBackDep,
     deductIncomeTaxDepreciationPaise: totalAllowableDepreciationPaise,

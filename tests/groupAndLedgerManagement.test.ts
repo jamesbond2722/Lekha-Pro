@@ -174,7 +174,7 @@ describe('Task 5.2: Group and Ledger Management', () => {
       // 6. Try deleting a system group -> MUST REFUSE
       expect(() => {
         deleteGroupQuery(db, debtorsGroup.id);
-      }).toThrow(/System groups cannot be renamed or deleted/);
+      }).toThrow(/System groups cannot be deleted/);
     } finally {
       db.close();
     }

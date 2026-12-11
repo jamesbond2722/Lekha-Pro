@@ -1,0 +1,26 @@
+{
+  "id": "group_analysis",
+  "title": "Account Group Movement Analysis",
+  "category": "accounting",
+  "source": "movement_analysis",
+  "params": ["targetId", "fromDate", "toDate"],
+  "columns": [
+    { "key": "name", "label": "Stock Item", "type": "text", "align": "left", "width": 230 },
+    { "key": "unitSymbol", "label": "Unit", "type": "text", "align": "center", "width": 70 },
+    { "key": "inwardQtyMilli", "label": "Purchases Qty", "type": "qty", "align": "right", "width": 105 },
+    { "key": "inwardEffectiveRatePaise", "label": "Purchase Eff. Rate (₹)", "type": "money", "align": "right", "width": 125 },
+    { "key": "inwardValuePaise", "label": "Purchases Value (₹)", "type": "money", "align": "right", "width": 135, "total": true },
+    { "key": "outwardQtyMilli", "label": "Sales Qty", "type": "qty", "align": "right", "width": 105 },
+    { "key": "outwardEffectiveRatePaise", "label": "Sales Eff. Rate (₹)", "type": "money", "align": "right", "width": 125 },
+    { "key": "outwardValuePaise", "label": "Sales Value (₹)", "type": "money", "align": "right", "width": 135, "total": true }
+  ],
+  "groupBy": [],
+  "defaultSort": { "column": "name", "direction": "asc" },
+  "drilldown": {
+    "targetReport": "ledger_analysis",
+    "paramsMap": { "itemId": "id" }
+  },
+  "filters": ["dateRange", "search"],
+  "exports": ["xlsx", "csv", "pdf", "json", "print"],
+  "printTemplate": "standard_group_summary"
+}

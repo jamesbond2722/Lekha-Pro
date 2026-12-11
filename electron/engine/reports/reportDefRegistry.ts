@@ -1,14 +1,18 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { ReportDef } from './reportDefTypes';
+import { getAssetPath } from '../../db/assetPaths';
 
 let cachedDefinitions: Map<string, ReportDef> | null = null;
 
 function getDefsDirectory(): string {
-  // Check common resolution paths for dev and packaged Electron
   const localDefsPath = path.resolve(__dirname, 'defs');
   if (fs.existsSync(localDefsPath)) {
     return localDefsPath;
+  }
+  const assetDefs = getAssetPath('defs');
+  if (fs.existsSync(assetDefs)) {
+    return assetDefs;
   }
   const altDefsPath = path.resolve(__dirname, '../electron/engine/reports/defs');
   if (fs.existsSync(altDefsPath)) {

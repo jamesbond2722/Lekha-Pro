@@ -8,56 +8,89 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Semantic names only. Each one reads a CSS variable set by the active
-        // theme in src/theme/themes.css, so changing a theme never means
-        // editing a screen. Use these instead of slate-*, emerald-* or #hex.
-        app: 'var(--app-bg)',
-        surface: 'var(--surface)',
+        app: 'color-mix(in srgb, var(--app-bg) calc(<alpha-value> * 100%), transparent)',
+        surface: {
+          DEFAULT: 'color-mix(in srgb, var(--surface) calc(<alpha-value> * 100%), transparent)',
+          alt: 'color-mix(in srgb, var(--surface-alt) calc(<alpha-value> * 100%), transparent)',
+          subtle: 'color-mix(in srgb, var(--surface-subtle) calc(<alpha-value> * 100%), transparent)',
+          raised: 'color-mix(in srgb, var(--surface-raised) calc(<alpha-value> * 100%), transparent)'
+        },
+        row: {
+          hover: 'var(--row-hover)',
+          selected: 'var(--row-selected)'
+        },
+        selection: 'color-mix(in srgb, var(--selection) calc(<alpha-value> * 100%), transparent)',
+        mark: {
+          1: 'var(--mark-1)',
+          '1-soft': 'var(--mark-1-soft)',
+          2: 'var(--mark-2)',
+          '2-soft': 'var(--mark-2-soft)',
+          3: 'var(--mark-3)',
+          '3-soft': 'var(--mark-3-soft)',
+          4: 'var(--mark-4)',
+          '4-soft': 'var(--mark-4-soft)'
+        },
         fg: {
-          DEFAULT: 'var(--fg)',
-          secondary: 'var(--fg-secondary)',
-          muted: 'var(--fg-muted)'
+          DEFAULT: 'color-mix(in srgb, var(--fg) calc(<alpha-value> * 100%), transparent)',
+          secondary: 'color-mix(in srgb, var(--fg-secondary) calc(<alpha-value> * 100%), transparent)',
+          muted: 'color-mix(in srgb, var(--fg-muted) calc(<alpha-value> * 100%), transparent)'
         },
         accent: {
-          DEFAULT: 'var(--accent)',
-          fg: 'var(--on-accent)'
+          DEFAULT: 'color-mix(in srgb, var(--accent) calc(<alpha-value> * 100%), transparent)',
+          fg: 'color-mix(in srgb, var(--on-accent) calc(<alpha-value> * 100%), transparent)',
+          soft: 'color-mix(in srgb, var(--accent-soft) calc(<alpha-value> * 100%), transparent)'
         },
-        'on-accent': 'var(--on-accent)',
-        line: 'var(--line)',
-        success: 'var(--success)',
-        danger: 'var(--danger)',
-        warning: 'var(--warning)',
-        tally: {
-          navy: '#0A192F',
-          dark: '#0f2744',
-          header: '#1b3a5b',
-          ribbon: '#163350',
-          yellow: '#f7b500',
-          gold: '#e5a50a',
-          accent: '#008080',
-          green: '#107c41',
-          crimson: '#d83b01',
-          border: '#2c4f76',
-          rowHover: '#1c3e60',
-          activeRow: '#234d75',
-          panel: '#102840'
+        'on-accent': 'color-mix(in srgb, var(--on-accent) calc(<alpha-value> * 100%), transparent)',
+        line: {
+          DEFAULT: 'color-mix(in srgb, var(--line) calc(<alpha-value> * 100%), transparent)',
+          strong: 'color-mix(in srgb, var(--line-strong) calc(<alpha-value> * 100%), transparent)'
+        },
+        success: 'color-mix(in srgb, var(--success) calc(<alpha-value> * 100%), transparent)',
+        danger: 'color-mix(in srgb, var(--danger) calc(<alpha-value> * 100%), transparent)',
+        warning: 'color-mix(in srgb, var(--warning) calc(<alpha-value> * 100%), transparent)',
+        info: 'color-mix(in srgb, var(--info) calc(<alpha-value> * 100%), transparent)',
+        debit: {
+          DEFAULT: 'color-mix(in srgb, var(--debit) calc(<alpha-value> * 100%), transparent)',
+          soft: 'color-mix(in srgb, var(--debit-soft) calc(<alpha-value> * 100%), transparent)'
+        },
+        credit: {
+          DEFAULT: 'color-mix(in srgb, var(--credit) calc(<alpha-value> * 100%), transparent)',
+          soft: 'color-mix(in srgb, var(--credit-soft) calc(<alpha-value> * 100%), transparent)'
+        },
+        chart: {
+          1: 'var(--chart-1)',
+          2: 'var(--chart-2)',
+          3: 'var(--chart-3)',
+          4: 'var(--chart-4)',
+          5: 'var(--chart-5)',
+          6: 'var(--chart-6)'
+        },
+        pill: {
+          sales: 'var(--pill-sales)',
+          purchase: 'var(--pill-purchase)',
+          receipt: 'var(--pill-receipt)',
+          payment: 'var(--pill-payment)',
+          journal: 'var(--pill-journal)',
+          contra: 'var(--pill-contra)'
         }
       },
       fontFamily: {
-        // Inter is bundled for offline use (Design D3.4); Segoe UI is the fallback.
-        mono: ['"Inter Variable"', '"Segoe UI"', '-apple-system', 'BlinkMacSystemFont', 'Roboto', 'sans-serif'],
-        sans: ['"Inter Variable"', '"Segoe UI"', '-apple-system', 'BlinkMacSystemFont', 'Roboto', 'sans-serif'],
-        // Dedicated tabular numeral font for amounts & voucher grids
-        num: ['"Cascadia Mono"', 'Consolas', 'monospace']
+        mono: ['"Inter Variable"', 'var(--ui-font-family)', '"Segoe UI"', 'monospace'],
+        sans: ['var(--ui-font-family)', '"Inter Variable"', '"Segoe UI"', '-apple-system', 'BlinkMacSystemFont', 'Roboto', 'sans-serif'],
+        num: ['"Inter Variable"', 'var(--ui-font-family)', '"Segoe UI"', '-apple-system', 'BlinkMacSystemFont', 'Roboto', 'sans-serif']
       },
       fontSize: {
-        '2xs': ['0.75rem', { lineHeight: '1.1rem' }],   // 12px
-        'xs': ['0.8125rem', { lineHeight: '1.25rem' }], // 13px (replaces 10-11px)
-        'sm': ['0.9375rem', { lineHeight: '1.375rem' }], // 15px
-        'base': ['1rem', { lineHeight: '1.5rem' }],      // 16px
-        'lg': ['1.125rem', { lineHeight: '1.75rem' }],
-        'xl': ['1.25rem', { lineHeight: '1.75rem' }],
-        '2xl': ['1.5rem', { lineHeight: '2rem' }],
+        '2xs': ['var(--text-xs, 13px)', { lineHeight: '1.25rem' }],
+        'xs': ['var(--text-xs, 13px)', { lineHeight: '1.25rem' }],
+        'sm': ['var(--text-sm, 14px)', { lineHeight: '1.375rem' }],
+        'base': ['var(--text-base, 15px)', { lineHeight: '1.5rem' }],
+        'lg': ['var(--text-lg, 17px)', { lineHeight: '1.625rem' }],
+        'xl': ['var(--text-xl, 20px)', { lineHeight: '1.75rem' }],
+        '2xl': ['var(--text-2xl, 26px)', { lineHeight: '2.125rem' }]
+      },
+      boxShadow: {
+        floating: 'var(--shadow-floating)',
+        modal: 'var(--shadow-modal)'
       }
     },
   },

@@ -14,8 +14,10 @@ import {
 import {
   calculateTds,
   recordTdsDeduction,
-  cancelTdsDeduction
+  cancelTdsDeduction,
+  listTdsDeductions
 } from '../../engine/tax/tdsCalculationEngine';
+import { generateProfitAndLossReport } from '../../engine/reports/pnlReport';
 import {
   recordTdsChallan,
   getTdsChallansByQuarter,
@@ -37,6 +39,10 @@ import {
   estimateAdvanceTaxSchedule,
   computePresumptiveTax
 } from '../../engine/tax/incomeTaxComputationEngine';
+import {
+  getComplianceCalendar,
+  markComplianceFiled
+} from '../../engine/tax/complianceEngine';
 
 export function executeTaxDomainQuery(
   db: SqliteDatabase,
@@ -61,6 +67,8 @@ export function executeTaxDomainQuery(
       return calculateTds(db, params);
     case 'tax:recordDeduction':
       return recordTdsDeduction(db, params);
+    case 'tax:listDeductions':
+      return listTdsDeductions(db);
     case 'tax:cancelDeduction':
       return cancelTdsDeduction(db, params?.voucherId, params?.context);
 
@@ -95,12 +103,20 @@ export function executeTaxDomainQuery(
       return computeIncomeTaxDepreciation(db, params?.fyId);
     case 'tax:computeIncomeTax':
       return computeIncomeTax(db, params);
+    case 'tax:getBooksProfit':
+      return generateProfitAndLossReport(db, { fromDate: params?.fromDate, toDate: params?.toDate });
 
     // 13.7 & 13.8 Advance Tax & Presumptive
     case 'tax:estimateAdvanceTax':
       return estimateAdvanceTaxSchedule(params?.totalEstimatedTaxPaise, params?.paidTillDatePaise);
     case 'tax:computePresumptive':
       return computePresumptiveTax(params?.turnoverCashPaise, params?.turnoverDigitalPaise, params?.scheme);
+
+    // Compliance Calendar
+    case 'tax:getComplianceCalendar':
+      return getComplianceCalendar(db, params || {});
+    case 'tax:markComplianceFiled':
+      return markComplianceFiled(db, params);
 
     default:
       return undefined;

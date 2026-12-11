@@ -10,43 +10,37 @@ import {
   generateRecoveryKey,
   hashPassword,
   normaliseRecoveryKey,
-  normaliseUsername,
   validatePassword,
   verifyPassword,
   type UserRole
 } from './authEngine';
 import {
   PLACEHOLDER_OWNER,
+  authorizeSessionCompany,
   endSession,
   getSession,
   requirePermission,
+  setSessionRole,
   startSession,
   type SessionUser
 } from './session';
+import { resolveUserCompanyAccess, verifyUserCredentials } from './authCompanyAccess';
 import {
   clearLoginFailures,
-  countActiveOwners,
   countUsers,
-  failuresSince,
   findUserById,
   findUserByUsername,
   getAppSetting,
   insertUser,
-  listCompanyAccess,
   listUsers,
-  recordLoginFailure,
-  replaceCompanyAccess,
   setAppSetting,
   setPasswordHash,
-  setUserActive,
-  setUserRole,
   touchLastLogin,
-  type CompanyAccessRow,
   type UserRow
 } from '../../db/queries/userQueries';
 
-export const MAX_ATTEMPTS = 3;
-export const LOCK_WAIT_MS = 30_000;
+export * from './authCompanyAccess';
+
 const SETUP_SKIPPED_KEY = 'auth.setupSkipped';
 const ROLES: UserRole[] = ['Owner', 'Accountant', 'Auditor', 'DataEntry'];
 
@@ -98,11 +92,18 @@ function toSessionUser(row: UserRow): SessionUser {
 export function getAuthStatus(db: SqliteDatabase): AuthStatus {
   const hasUsers = countUsers(db) > 0;
   const user = getSession();
+  let mustChangePassword = false;
+  if (user && !user.isPlaceholder) {
+    const row = db
+      .prepare('SELECT must_change_password FROM users WHERE id = ?')
+      .get(user.userId) as { must_change_password?: number } | undefined;
+    mustChangePassword = Boolean(row?.must_change_password);
+  }
   return {
     hasUsers,
     setupSkipped: getAppSetting(db, SETUP_SKIPPED_KEY) === '1',
     user: user && !user.isPlaceholder ? user : null,
-    mustChangePassword: false
+    mustChangePassword
   };
 }
 
@@ -150,44 +151,50 @@ export function skipSetup(db: SqliteDatabase): AuthStatus {
   return getAuthStatus(db);
 }
 
-export function login(db: SqliteDatabase, username: string, password: string): LoginResult {
-  const name = String(username || '').trim();
-  const now = Date.now();
-  const recent = failuresSince(db, name, new Date(now - LOCK_WAIT_MS).toISOString());
+export function login(
+  db: SqliteDatabase,
+  username: string,
+  password: string,
+  companyFilePath?: string
+): LoginResult {
+  const row = verifyUserCredentials(db, username, password);
+  const companyRole = companyFilePath
+    ? resolveUserCompanyAccess(db, row.id, row.role, row.full_name, companyFilePath)
+    : null;
 
-  if (recent.length >= MAX_ATTEMPTS) {
-    const lastFailure = new Date(recent[recent.length - 1]).getTime();
-    const waitMs = lastFailure + LOCK_WAIT_MS - now;
-    if (waitMs > 0) {
-      throw new Error(
-        `Too many wrong attempts. Wait ${Math.ceil(waitMs / 1000)} seconds and try again.`
-      );
-    }
-  }
-
-  const row = findUserByUsername(db, name);
-  if (!row || !row.password_hash) {
-    recordLoginFailure(db, name, 'Unknown username');
-    throw new Error('Wrong username or password.');
-  }
-  if (!row.is_active) {
-    recordLoginFailure(db, name, 'Account is deactivated');
-    throw new Error('This account has been deactivated. Ask the Owner to switch it back on.');
-  }
-  if (!verifyPassword(String(password || ''), row.password_hash)) {
-    recordLoginFailure(db, name, 'Wrong password');
-    throw new Error('Wrong username or password.');
-  }
-
-  clearLoginFailures(db, name);
+  clearLoginFailures(db, row.username);
   touchLastLogin(db, row.id);
   const user = toSessionUser(row);
   startSession(user);
-  return { user, mustChangePassword: Boolean(row.must_change_password) };
+  if (companyRole) setSessionRole(companyRole);
+  if (companyFilePath) authorizeSessionCompany(companyFilePath);
+  return { user: getSession() || user, mustChangePassword: Boolean(row.must_change_password) };
 }
 
 export function lock(): void {
   endSession();
+}
+
+export interface LoginProfile {
+  id: string;
+  username: string;
+  displayName: string;
+  role: UserRole;
+  lastLoginAt: string | null;
+}
+
+/** Public active-user list shown on the Gateway Login screen (never leaks hashes). */
+export function listLoginProfiles(db: SqliteDatabase): LoginProfile[] {
+  return listUsers(db)
+    .filter((u) => Boolean(u.is_active))
+    .map((u) => ({
+      id: u.id,
+      username: u.username,
+      displayName: u.full_name,
+      role: u.role,
+      lastLoginAt: u.last_login_at || null
+    }))
+    .sort((a, b) => (b.lastLoginAt || '').localeCompare(a.lastLoginAt || ''));
 }
 
 export function listUserAccounts(db: SqliteDatabase): PublicUser[] {
@@ -279,75 +286,4 @@ export function recoverPassword(
   if (!policy.allowed) throw new Error(policy.reason);
   setPasswordHash(db, row.id, hashPassword(newPassword), false);
   clearLoginFailures(db, username);
-}
-
-export function setAccountActive(db: SqliteDatabase, userId: string, active: boolean): void {
-  const actor = requirePermission('users.manage');
-  const row = findUserById(db, userId);
-  if (!row) throw new Error('That user no longer exists.');
-  if (!active && row.id === actor.userId) {
-    throw new Error('You cannot deactivate the account you are signed in with.');
-  }
-  if (!active && row.role === 'Owner' && countActiveOwners(db) <= 1) {
-    throw new Error('At least one active Owner must remain.');
-  }
-  setUserActive(db, userId, active);
-}
-
-export function changeUserRole(db: SqliteDatabase, userId: string, role: UserRole): void {
-  requirePermission('users.manage');
-  if (!ROLES.includes(role)) throw new Error('Choose a valid role.');
-  const row = findUserById(db, userId);
-  if (!row) throw new Error('That user no longer exists.');
-  if (row.role === 'Owner' && role !== 'Owner' && countActiveOwners(db) <= 1) {
-    throw new Error('At least one active Owner must remain.');
-  }
-  setUserRole(db, userId, role);
-}
-
-export function saveCompanyAccess(
-  db: SqliteDatabase,
-  userId: string,
-  rows: CompanyAccessRow[]
-): void {
-  requirePermission('users.manage');
-  for (const row of rows) {
-    if (!ROLES.includes(row.role)) throw new Error('Choose a valid role for each company.');
-  }
-  replaceCompanyAccess(db, userId, rows);
-}
-
-export function getCompanyAccess(db: SqliteDatabase, userId: string): CompanyAccessRow[] {
-  requirePermission('users.manage');
-  return listCompanyAccess(db, userId);
-}
-
-/** The role a user gets in this company, or null when no special role is set. */
-export function resolveCompanyRole(
-  rows: CompanyAccessRow[],
-  companyPath: string
-): UserRole | null {
-  if (!companyPath) return null;
-  const wanted = companyPath.toLowerCase();
-  const match = rows.find((row) => row.company_file.toLowerCase() === wanted);
-  return match ? match.role : null;
-}
-
-/**
- * Refuses to open a company the user is not allowed to see. A user with no
- * company_access rows may open every company, which keeps existing files working.
- */
-export function assertCanOpenCompany(db: SqliteDatabase, companyPath: string): UserRole | null {
-  const session = getSession();
-  if (!session) {
-    throw new Error('Nobody is signed in. Sign in first.');
-  }
-  if (session.isPlaceholder) return null;
-  const rows = listCompanyAccess(db, session.userId);
-  if (rows.length === 0) return null;
-  const role = resolveCompanyRole(rows, companyPath);
-  if (!role) {
-    throw new Error(`${session.displayName} is not allowed to open this company.`);
-  }
-  return role;
 }

@@ -20,9 +20,11 @@ export function getSystemStockQtyMilli(
 
   const row = db.prepare(`
     SELECT
-      SUM(CASE WHEN movement_type = 'IN' THEN qty_milli ELSE -qty_milli END) AS net_milli
-    FROM stock_movements
-    WHERE item_id = ? AND godown_id = ? AND voucher_date <= ?
+      SUM(CASE WHEN sm.movement_type = 'IN' THEN sm.qty_milli ELSE -sm.qty_milli END) AS net_milli
+    FROM stock_movements sm
+    JOIN vouchers v ON sm.voucher_id = v.id
+    WHERE sm.item_id = ? AND sm.godown_id = ? AND sm.voucher_date <= ?
+      AND v.is_cancelled = 0 AND v.is_optional = 0
   `).get(itemId, godownId, asOfDate) as { net_milli: number | null };
 
   if (row && row.net_milli !== null) {
@@ -88,9 +90,15 @@ export function recordPhysicalStockCount(
         const amountPaise = Math.round((absQty * rate) / 1000);
         const movType = varianceQtyMilli > 0 ? 'IN' : 'OUT';
 
-        // Check if Physical Stock voucher type exists
+        // Check if Physical Stock voucher type exists; seed if absent
         const vType = db.prepare("SELECT id FROM voucher_types WHERE name = 'Physical Stock'").get() as { id: string } | undefined;
         const vTypeId = vType ? vType.id : 'vtype_physical_stock';
+        if (!vType) {
+          db.prepare(`
+            INSERT OR IGNORE INTO voucher_types (id, name, category, numbering_method, next_number, is_default, affects_stock, affects_accounts, is_order)
+            VALUES (?, 'Physical Stock', 'Journal', 'Auto', 1, 1, 1, 0, 0)
+          `).run(vTypeId);
+        }
 
         db.prepare(`
           INSERT INTO vouchers (

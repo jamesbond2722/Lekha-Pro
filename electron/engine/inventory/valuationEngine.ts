@@ -1,134 +1,131 @@
 /**
- * LekhaPro: Stock Valuation Engine (FIFO, Weighted Average, Back-dated COGS Restatement)
- * Rule: Strictly < 300 lines.
- * Rule: Zero float money (all integer paise), quantities in integer thousandths (qty_milli).
+ * LekhaPro: Stock Valuation Engine
+ * Supports FIFO, LIFO, Weighted Average, Last Purchase, Standard Cost, At Zero Cost.
+ * Rule: Strictly < 300 lines. Zero float money (integer paise, qty_milli).
  */
 
 import type { SqliteDatabase } from '../../db/types';
-import type { ValuationLot } from './types';
+import type { ConcreteValuationMethod } from './types';
+import {
+  evaluateValuationByMethod,
+  resolveEffectiveValuationMethod,
+  type ItemSeedMeta,
+  type ItemValuationResult,
+  type MovementTraceRow
+} from './valuationMethods';
 
-export interface ItemValuationResult {
-  itemId: string;
-  valuationMethod: string;
-  closingQtyMilli: number;
-  closingValuePaise: number;
-  effectiveUnitRatePaise: number;
-  totalCogsPaise: number;
-  remainingLots?: ValuationLot[];
+export type { ItemSeedMeta, ItemValuationResult };
+
+const EXCLUDED_ORDER_TYPES = "('Sales Order', 'Purchase Order', 'Quotation', 'Proforma Invoice')";
+
+export function getCompanyDefaultValuationMethod(db: SqliteDatabase): ConcreteValuationMethod {
+  try {
+    const row = db
+      .prepare('SELECT default_valuation_method FROM settings LIMIT 1')
+      .get() as { default_valuation_method?: string | null } | undefined;
+    return resolveEffectiveValuationMethod(row?.default_valuation_method, 'WEIGHTED_AVG');
+  } catch {
+    return 'WEIGHTED_AVG';
+  }
 }
 
-export function computeItemValuationFifo(
+function fetchMovementsUpTo(db: SqliteDatabase, asOfDate: string, itemId?: string): MovementTraceRow[] {
+  const itemSql = itemId ? ' AND sm.item_id = ?' : '';
+  const params = itemId ? [itemId, asOfDate] : [asOfDate];
+  return db
+    .prepare(
+      `SELECT sm.id, sm.item_id, sm.movement_type, sm.qty_milli, sm.rate_paise, sm.amount_paise,
+              COALESCE(sm.voucher_date, v.date) AS eff_date, v.voucher_type
+       FROM stock_movements sm
+       JOIN vouchers v ON sm.voucher_id = v.id
+       WHERE 1=1${itemSql}
+         AND COALESCE(sm.voucher_date, v.date) <= ?
+         AND v.is_cancelled = 0 AND COALESCE(v.is_optional, 0) = 0
+         AND COALESCE(v.voucher_type, '') NOT IN ${EXCLUDED_ORDER_TYPES}
+       ORDER BY eff_date ASC, CASE WHEN sm.movement_type = 'IN' THEN 0 ELSE 1 END, v.created_at ASC, sm.rowid ASC`
+    )
+    .all(...params) as MovementTraceRow[];
+}
+
+function getItemSeed(db: SqliteDatabase, itemId: string): ItemSeedMeta | undefined {
+  return db
+    .prepare(
+      `SELECT id, opening_qty_milli, opening_rate_paise, opening_value_paise,
+              standard_purchase_rate_paise, valuation_method
+       FROM stock_items WHERE id = ?`
+    )
+    .get(itemId) as ItemSeedMeta | undefined;
+}
+
+export function computeItemValuationByMethod(
+  db: SqliteDatabase,
+  itemId: string,
+  asOfDate: string,
+  methodOverride?: string | null
+): ItemValuationResult {
+  const item = getItemSeed(db, itemId);
+  const companyDefault = getCompanyDefaultValuationMethod(db);
+  const effectiveMethod = resolveEffectiveValuationMethod(
+    methodOverride || item?.valuation_method,
+    companyDefault
+  );
+  return evaluateValuationByMethod(effectiveMethod, item, fetchMovementsUpTo(db, asOfDate, itemId));
+}
+
+export function computeItemValuationFifo(db: SqliteDatabase, itemId: string, asOfDate: string): ItemValuationResult {
+  return computeItemValuationByMethod(db, itemId, asOfDate, 'FIFO');
+}
+
+export function computeItemValuationWeightedAvg(db: SqliteDatabase, itemId: string, asOfDate: string): ItemValuationResult {
+  return computeItemValuationByMethod(db, itemId, asOfDate, 'WEIGHTED_AVG');
+}
+
+export function compareItemValuations(
   db: SqliteDatabase,
   itemId: string,
   asOfDate: string
-): ItemValuationResult {
-  const item = db.prepare('SELECT opening_qty_milli, opening_rate_paise, opening_value_paise FROM stock_items WHERE id = ?')
-    .get(itemId) as { opening_qty_milli: number; opening_rate_paise: number; opening_value_paise: number } | undefined;
-
-  const lots: ValuationLot[] = [];
-  let totalCogsPaise = 0;
-
-  // 1. Opening stock lot
-  if (item && item.opening_qty_milli > 0) {
-    lots.push({
-      movementId: 'opening',
-      date: '1970-01-01',
-      qtyRemainingMilli: item.opening_qty_milli,
-      ratePaise: item.opening_rate_paise || Math.round((item.opening_value_paise * 1000) / item.opening_qty_milli)
-    });
-  }
-
-  // 2. Chronological movements
-  const movements = db.prepare(`
-    SELECT sm.id, sm.movement_type, sm.qty_milli, sm.rate_paise, sm.amount_paise, sm.voucher_date
-    FROM stock_movements sm
-    JOIN vouchers v ON sm.voucher_id = v.id
-    WHERE sm.item_id = ? AND sm.voucher_date <= ? AND v.is_cancelled = 0 AND v.is_optional = 0
-    ORDER BY sm.voucher_date ASC, sm.rowid ASC
-  `).all(itemId, asOfDate) as any[];
-
-  for (const mov of movements) {
-    if (mov.movement_type === 'IN') {
-      lots.push({
-        movementId: mov.id,
-        date: mov.voucher_date,
-        qtyRemainingMilli: mov.qty_milli,
-        ratePaise: mov.rate_paise
-      });
-    } else {
-      // OUT movement: consume from earliest available lot (FIFO)
-      let req = mov.qty_milli;
-      for (const lot of lots) {
-        if (req <= 0) break;
-        if (lot.qtyRemainingMilli <= 0) continue;
-
-        const take = Math.min(lot.qtyRemainingMilli, req);
-        lot.qtyRemainingMilli -= take;
-        req -= take;
-        totalCogsPaise += Math.round((take * lot.ratePaise) / 1000);
-      }
-    }
-  }
-
-  const remainingLots = lots.filter((l) => l.qtyRemainingMilli > 0);
-  const closingQtyMilli = remainingLots.reduce((sum, l) => sum + l.qtyRemainingMilli, 0);
-  const closingValuePaise = remainingLots.reduce((sum, l) => sum + Math.round((l.qtyRemainingMilli * l.ratePaise) / 1000), 0);
-  const effectiveUnitRatePaise = closingQtyMilli > 0 ? Math.round((closingValuePaise * 1000) / closingQtyMilli) : 0;
-
+): Record<ConcreteValuationMethod, ItemValuationResult> {
+  const item = getItemSeed(db, itemId);
+  const trace = fetchMovementsUpTo(db, asOfDate, itemId);
   return {
-    itemId,
-    valuationMethod: 'FIFO',
-    closingQtyMilli,
-    closingValuePaise,
-    effectiveUnitRatePaise,
-    totalCogsPaise,
-    remainingLots
+    FIFO: evaluateValuationByMethod('FIFO', item, trace),
+    LIFO: evaluateValuationByMethod('LIFO', item, trace),
+    WEIGHTED_AVG: evaluateValuationByMethod('WEIGHTED_AVG', item, trace),
+    LAST_PURCHASE: evaluateValuationByMethod('LAST_PURCHASE', item, trace),
+    STANDARD: evaluateValuationByMethod('STANDARD', item, trace),
+    AT_ZERO_COST: evaluateValuationByMethod('AT_ZERO_COST', item, trace)
   };
 }
 
-export function computeItemValuationWeightedAvg(
+export function computeAllItemValuations(
   db: SqliteDatabase,
-  itemId: string,
-  asOfDate: string
-): ItemValuationResult {
-  const item = db.prepare('SELECT opening_qty_milli, opening_rate_paise, opening_value_paise FROM stock_items WHERE id = ?')
-    .get(itemId) as { opening_qty_milli: number; opening_rate_paise: number; opening_value_paise: number } | undefined;
+  asOfDate: string,
+  items?: ItemSeedMeta[]
+): Map<string, ItemValuationResult> {
+  const companyDefault = getCompanyDefaultValuationMethod(db);
+  const itemRows =
+    items ||
+    (db
+      .prepare(
+        `SELECT id, opening_qty_milli, opening_rate_paise, opening_value_paise,
+                standard_purchase_rate_paise, valuation_method
+         FROM stock_items WHERE is_active = 1`
+      )
+      .all() as ItemSeedMeta[]);
 
-  let currQty = item?.opening_qty_milli || 0;
-  let currVal = item?.opening_value_paise || (currQty > 0 ? Math.round((currQty * (item?.opening_rate_paise || 0)) / 1000) : 0);
-  let totalCogsPaise = 0;
-
-  const movements = db.prepare(`
-    SELECT sm.id, sm.movement_type, sm.qty_milli, sm.rate_paise, sm.amount_paise, sm.voucher_date
-    FROM stock_movements sm
-    JOIN vouchers v ON sm.voucher_id = v.id
-    WHERE sm.item_id = ? AND sm.voucher_date <= ? AND v.is_cancelled = 0 AND v.is_optional = 0
-    ORDER BY sm.voucher_date ASC, sm.rowid ASC
-  `).all(itemId, asOfDate) as any[];
-
-  for (const mov of movements) {
-    if (mov.movement_type === 'IN') {
-      currQty += mov.qty_milli;
-      currVal += mov.amount_paise;
-    } else {
-      const avgRate = currQty > 0 ? Math.round((currVal * 1000) / currQty) : 0;
-      const issueVal = Math.round((mov.qty_milli * avgRate) / 1000);
-      currQty -= mov.qty_milli;
-      currVal = Math.max(0, currVal - issueVal);
-      totalCogsPaise += issueVal;
-    }
+  const byItem = new Map<string, MovementTraceRow[]>();
+  for (const mov of fetchMovementsUpTo(db, asOfDate)) {
+    const arr = byItem.get(mov.item_id);
+    if (arr) arr.push(mov);
+    else byItem.set(mov.item_id, [mov]);
   }
 
-  const effectiveUnitRatePaise = currQty > 0 ? Math.round((currVal * 1000) / currQty) : 0;
-
-  return {
-    itemId,
-    valuationMethod: 'WEIGHTED_AVG',
-    closingQtyMilli: currQty,
-    closingValuePaise: currVal,
-    effectiveUnitRatePaise,
-    totalCogsPaise
-  };
+  const results = new Map<string, ItemValuationResult>();
+  for (const it of itemRows) {
+    const method = resolveEffectiveValuationMethod(it.valuation_method, companyDefault);
+    results.set(it.id, evaluateValuationByMethod(method, it, byItem.get(it.id) || []));
+  }
+  return results;
 }
 
 export function recalculateCogsAndValuation(
@@ -136,83 +133,43 @@ export function recalculateCogsAndValuation(
   itemId: string,
   fromDate: string
 ): { updatedOutMovementsCount: number; newCogsPaise: number } {
-  const item = db.prepare('SELECT valuation_method FROM stock_items WHERE id = ?').get(itemId) as { valuation_method: string } | undefined;
-  const method = item?.valuation_method || 'FIFO';
-  const today = new Date().toISOString().slice(0, 10);
+  const item = getItemSeed(db, itemId);
+  const companyDefault = getCompanyDefaultValuationMethod(db);
+  const method = resolveEffectiveValuationMethod(item?.valuation_method, companyDefault);
+  const movements = fetchMovementsUpTo(db, '2099-12-31', itemId);
+  const cogsByOutId = new Map<string, { costRatePaise: number; cogsPaise: number }>();
 
-  // Compute fresh FIFO or Weighted Average trace
+  const evalRes = evaluateValuationByMethod(method, item, movements, cogsByOutId);
+
+  const cols = db.prepare('PRAGMA table_info(stock_movements)').all() as Array<{ name: string }>;
+  const hasCogsColumns = cols.some((c) => c.name === 'cogs_paise') && cols.some((c) => c.name === 'cost_rate_paise');
+
   let updatedCount = 0;
-  let newCogsPaise = 0;
-
-  const updateStmt = db.prepare('UPDATE stock_movements SET rate_paise = ?, amount_paise = ?, total_paise = ? WHERE id = ?');
+  const updateCogsStmt = hasCogsColumns
+    ? db.prepare('UPDATE stock_movements SET cost_rate_paise = ?, cogs_paise = ? WHERE id = ?')
+    : null;
 
   const tx = db.transaction(() => {
-    if (method === 'WEIGHTED_AVG') {
-      const res = computeItemValuationWeightedAvg(db, itemId, today);
-      newCogsPaise = res.totalCogsPaise;
-    } else {
-      // FIFO
-      const lots: ValuationLot[] = [];
-      const itemRow = db.prepare('SELECT opening_qty_milli, opening_rate_paise, opening_value_paise FROM stock_items WHERE id = ?').get(itemId) as any;
-      if (itemRow && itemRow.opening_qty_milli > 0) {
-        lots.push({
-          movementId: 'opening',
-          date: '1970-01-01',
-          qtyRemainingMilli: itemRow.opening_qty_milli,
-          ratePaise: itemRow.opening_rate_paise || Math.round((itemRow.opening_value_paise * 1000) / itemRow.opening_qty_milli)
-        });
+    for (const m of movements) {
+      if (m.movement_type !== 'OUT' || m.eff_date < fromDate) continue;
+      const calc = cogsByOutId.get(m.id);
+      if (!calc) continue;
+      // Preserve customer selling price (rate_paise, amount_paise, total_paise); only refresh COGS fields.
+      if (updateCogsStmt) {
+        updateCogsStmt.run(calc.costRatePaise, calc.cogsPaise, m.id);
       }
-
-      const allMovs = db.prepare(`
-        SELECT sm.id, sm.movement_type, sm.qty_milli, sm.rate_paise, sm.voucher_date
-        FROM stock_movements sm
-        JOIN vouchers v ON sm.voucher_id = v.id
-        WHERE sm.item_id = ? AND v.is_cancelled = 0 AND v.is_optional = 0
-        ORDER BY sm.voucher_date ASC, sm.rowid ASC
-      `).all(itemId) as any[];
-
-      for (const m of allMovs) {
-        if (m.movement_type === 'IN') {
-          lots.push({ movementId: m.id, date: m.voucher_date, qtyRemainingMilli: m.qty_milli, ratePaise: m.rate_paise });
-        } else {
-          let req = m.qty_milli;
-          let costPaise = 0;
-          for (const lot of lots) {
-            if (req <= 0) break;
-            if (lot.qtyRemainingMilli <= 0) continue;
-            const take = Math.min(lot.qtyRemainingMilli, req);
-            lot.qtyRemainingMilli -= take;
-            req -= take;
-            costPaise += Math.round((take * lot.ratePaise) / 1000);
-          }
-          newCogsPaise += costPaise;
-          if (m.voucher_date >= fromDate) {
-            const effectiveRate = Math.round((costPaise * 1000) / m.qty_milli);
-            updateStmt.run(effectiveRate, costPaise, costPaise, m.id);
-            updatedCount++;
-          }
-        }
-      }
+      updatedCount++;
     }
   });
-
   tx();
-  return { updatedOutMovementsCount: updatedCount, newCogsPaise };
+
+  return { updatedOutMovementsCount: updatedCount, newCogsPaise: evalRes.totalCogsPaise };
 }
 
 export function getTotalClosingStockValue(db: SqliteDatabase, asOfDate: string): number {
-  const items = db.prepare('SELECT id, valuation_method FROM stock_items WHERE is_active = 1').all() as Array<{ id: string; valuation_method: string }>;
   let totalValue = 0;
-
-  for (const it of items) {
-    if (it.valuation_method === 'WEIGHTED_AVG') {
-      const res = computeItemValuationWeightedAvg(db, it.id, asOfDate);
-      totalValue += res.closingValuePaise;
-    } else {
-      const res = computeItemValuationFifo(db, it.id, asOfDate);
-      totalValue += res.closingValuePaise;
-    }
+  for (const res of computeAllItemValuations(db, asOfDate).values()) {
+    totalValue += res.closingValuePaise;
   }
-
   return totalValue;
 }

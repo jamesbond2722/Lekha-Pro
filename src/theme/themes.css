@@ -1,78 +1,219 @@
 /*
- * The five themes. Values must match src/theme/themeTokens.ts exactly;
- * tests/themeTokens.test.ts fails if they drift apart.
- *
- * The theme is chosen by setting data-theme on <html>. Until every screen uses
- * the semantic token classes, Midnight is the default (see DEFAULT_THEME).
+ * The five themes (Phase P2). Palette values must match src/theme/themeTokens.ts
+ * exactly (`tests/themeTokens.test.ts` fails if they drift apart).
  */
 
-:root,
-[data-theme='midnight'] {
-  --app-bg: #0e1621;
-  --surface: #152231;
-  --fg: #e8eef6;
-  --fg-secondary: #b4c0cf;
-  --fg-muted: #93a1b3;
-  --accent: #e0a526;
-  --on-accent: #16110a;
-  --line: #2a3a4d;
-  --success: #4bc17b;
-  --danger: #f47a6c;
-  --warning: #e6b450;
+:root {
+  /* Type scale tokens (never below 13px) */
+  --text-xs: 13px;
+  --text-sm: 14px;
+  --text-base: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 26px;
+
+  /* Derived surface & tint tokens */
+  --surface-subtle: var(--surface-alt);
+  --accent-soft: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  --success-soft: color-mix(in srgb, var(--success) 12%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 11%, var(--surface));
+  --warning-soft: color-mix(in srgb, var(--warning) 13%, var(--surface));
+  --info-soft: color-mix(in srgb, var(--info) 12%, var(--surface));
+  --debit-soft: color-mix(in srgb, var(--debit) 11%, var(--surface));
+  --credit-soft: color-mix(in srgb, var(--credit) 11%, var(--surface));
+  --row-hover: color-mix(in srgb, var(--fg) 4%, var(--surface));
+  --row-selected: var(--selection);
+  --mark-1: var(--accent);
+  --mark-1-soft: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --mark-2: var(--success);
+  --mark-2-soft: color-mix(in srgb, var(--success) 10%, var(--surface));
+  --mark-3: var(--warning);
+  --mark-3-soft: color-mix(in srgb, var(--warning) 11%, var(--surface));
+  --mark-4: var(--danger);
+  --mark-4-soft: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  --focus-ring: color-mix(in srgb, var(--accent) 32%, transparent);
+
+  /* Row density defaults (Comfortable) */
+  --row-height-compact: 2rem;
+  --row-height-comfortable: 2.5rem;
+  --row-height-active: var(--row-height-comfortable);
+  --cell-py: 0.4375rem;
+  --cell-px: 0.625rem;
+  --radius-control: 0.4375rem;
+  --radius-panel: 0.625rem;
+  --shadow-card: none;
+  --shadow-floating: 0 12px 28px -8px rgba(15, 23, 42, 0.22);
+  --shadow-modal: 0 20px 45px -12px rgba(15, 23, 42, 0.26);
 }
 
+[data-density='compact'] {
+  --row-height-active: var(--row-height-compact);
+  --cell-py: 0.25rem;
+  --cell-px: 0.5rem;
+}
+
+:root,
 [data-theme='ledger-light'] {
   --app-bg: #f3f5f8;
   --surface: #ffffff;
+  --surface-alt: #f8fafc;
+  --surface-raised: #ffffff;
   --fg: #17202b;
   --fg-secondary: #455064;
   --fg-muted: #5f6b7c;
   --accent: #1d4ed8;
   --on-accent: #ffffff;
   --line: #d3dae4;
+  --line-strong: #94a3b8;
   --success: #0f7a3e;
   --danger: #b42318;
   --warning: #8a5300;
+  --info: #0369a1;
+  --debit: #1d4ed8;
+  --credit: #9a3412;
+  --selection: #dbeafe;
+  --chart-1: #1d4ed8;
+  --chart-2: #c2410c;
+  --chart-3: #0f766e;
+  --chart-4: #7c3aed;
+  --chart-5: #b45309;
+  --chart-6: #475569;
+  --pill-sales: #0f7a3e;
+  --pill-purchase: #1d4ed8;
+  --pill-receipt: #0f766e;
+  --pill-payment: #9a3412;
+  --pill-journal: #6d28d9;
+  --pill-contra: #475569;
 }
 
 [data-theme='paper'] {
   --app-bg: #f5f1e8;
   --surface: #fffcf5;
+  --surface-alt: #f6f0e2;
+  --surface-raised: #fffdf9;
   --fg: #2a241b;
   --fg-secondary: #52483a;
   --fg-muted: #6b5f4e;
   --accent: #8a4b0f;
   --on-accent: #ffffff;
   --line: #ddd3bf;
+  --line-strong: #a69880;
   --success: #1e6b3a;
   --danger: #a12a1a;
   --warning: #7a4a00;
+  --info: #1e5a8a;
+  --debit: #1e5a8a;
+  --credit: #8a4b0f;
+  --selection: #efe4ce;
+  --chart-1: #1e5a8a;
+  --chart-2: #9a4a12;
+  --chart-3: #1e6b3a;
+  --chart-4: #6b3fa0;
+  --chart-5: #8a5a00;
+  --chart-6: #52483a;
+  --pill-sales: #1e6b3a;
+  --pill-purchase: #1e5a8a;
+  --pill-receipt: #0f6b63;
+  --pill-payment: #8a4b0f;
+  --pill-journal: #6b3fa0;
+  --pill-contra: #52483a;
+}
+
+[data-theme='midnight'] {
+  --app-bg: #0e1621;
+  --surface: #152231;
+  --surface-alt: #1a293b;
+  --surface-raised: #1e3044;
+  --fg: #e8eef6;
+  --fg-secondary: #b4c0cf;
+  --fg-muted: #93a1b3;
+  --accent: #e0a526;
+  --on-accent: #16110a;
+  --line: #2a3a4d;
+  --line-strong: #4a617a;
+  --success: #4bc17b;
+  --danger: #f47a6c;
+  --warning: #e6b450;
+  --info: #5bc0f8;
+  --debit: #60b5ff;
+  --credit: #f0b24a;
+  --selection: #223a54;
+  --chart-1: #60b5ff;
+  --chart-2: #f0b24a;
+  --chart-3: #4bc17b;
+  --chart-4: #c09bff;
+  --chart-5: #f47a6c;
+  --chart-6: #93a1b3;
+  --pill-sales: #4bc17b;
+  --pill-purchase: #60b5ff;
+  --pill-receipt: #4fd1c5;
+  --pill-payment: #f0b24a;
+  --pill-journal: #c09bff;
+  --pill-contra: #b4c0cf;
 }
 
 [data-theme='graphite'] {
   --app-bg: #161718;
   --surface: #1f2123;
+  --surface-alt: #25282b;
+  --surface-raised: #2a2d31;
   --fg: #ecedee;
   --fg-secondary: #bdc1c6;
   --fg-muted: #9aa0a6;
   --accent: #6aa8ff;
   --on-accent: #0b1220;
   --line: #33373b;
+  --line-strong: #565c63;
   --success: #58c68a;
   --danger: #ff8a80;
   --warning: #f2c45a;
+  --info: #6cc8f5;
+  --debit: #6aa8ff;
+  --credit: #f2b857;
+  --selection: #2c3a4f;
+  --chart-1: #6aa8ff;
+  --chart-2: #f2b857;
+  --chart-3: #58c68a;
+  --chart-4: #c4a1ff;
+  --chart-5: #ff8a80;
+  --chart-6: #9aa0a6;
+  --pill-sales: #58c68a;
+  --pill-purchase: #6aa8ff;
+  --pill-receipt: #56d4c8;
+  --pill-payment: #f2b857;
+  --pill-journal: #c4a1ff;
+  --pill-contra: #bdc1c6;
 }
 
 [data-theme='high-contrast'] {
   --app-bg: #000000;
   --surface: #0a0a0a;
+  --surface-alt: #141414;
+  --surface-raised: #1a1a1a;
   --fg: #ffffff;
   --fg-secondary: #f0f0f0;
   --fg-muted: #d9d9d9;
   --accent: #ffd400;
   --on-accent: #000000;
   --line: #ffffff;
+  --line-strong: #ffffff;
   --success: #4dff88;
   --danger: #ff6b6b;
   --warning: #ffd400;
+  --info: #5ce1ff;
+  --debit: #5ce1ff;
+  --credit: #ffd400;
+  --selection: #333300;
+  --chart-1: #5ce1ff;
+  --chart-2: #ffd400;
+  --chart-3: #4dff88;
+  --chart-4: #e0a8ff;
+  --chart-5: #ff6b6b;
+  --chart-6: #d9d9d9;
+  --pill-sales: #4dff88;
+  --pill-purchase: #5ce1ff;
+  --pill-receipt: #66ffe0;
+  --pill-payment: #ffd400;
+  --pill-journal: #e0a8ff;
+  --pill-contra: #f0f0f0;
 }

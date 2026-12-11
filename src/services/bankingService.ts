@@ -4,6 +4,7 @@
  * Rule: Strictly < 300 lines.
  */
 
+import { getDbBridge } from './dbBridge';
 import type {
   ChequeBook,
   ChequeRegisterItem,
@@ -20,10 +21,11 @@ import type {
 import type { PaymentAdviceData } from '../../electron/engine/banking/paymentAdviceEngine';
 
 async function executeQuery<T>(name: string, params?: any): Promise<T> {
-  if (typeof window !== 'undefined' && (window as any).electronAPI?.executeQuery) {
-    return (window as any).electronAPI.executeQuery(name, params);
+  const db = getDbBridge();
+  if (db?.query) {
+    return await db.query(name, params);
   }
-  throw new Error('Electron API not available');
+  throw new Error('LekhaPro database bridge not available');
 }
 
 export const bankingService = {
@@ -66,8 +68,14 @@ export const bankingService = {
     bounceReason: string;
     bounceChargesPaise?: number;
     bankChargesLedgerId?: string;
-  }): Promise<ChequeRegisterItem> {
-    return executeQuery<ChequeRegisterItem>('banking:handleChequeBounce', input);
+    partyLedgerId?: string;
+    autoReverseVoucher?: boolean;
+    bounceDate?: string;
+  }): Promise<ChequeRegisterItem & { reversalVoucherId?: string | null; chargesVoucherId?: string | null }> {
+    return executeQuery<ChequeRegisterItem & { reversalVoucherId?: string | null; chargesVoucherId?: string | null }>(
+      'banking:handleChequeBounce',
+      input
+    );
   },
 
   async getChequeRegister(filters: {
@@ -106,8 +114,24 @@ export const bankingService = {
     return executeQuery<boolean>('banking:unreconcileEntry', { voucherEntryId });
   },
 
+  async listChequeBooks(ledgerId?: string): Promise<ChequeBook[]> {
+    return executeQuery<ChequeBook[]>('banking:listChequeBooks', { ledgerId });
+  },
+
   async computeBrs(bankLedgerId: string, asOfDate: string): Promise<BrsStatement> {
     return executeQuery<BrsStatement>('banking:computeBrs', { bankLedgerId, asOfDate });
+  },
+
+  async getBrsRows(bankLedgerId: string, fromDate?: string, toDate?: string): Promise<any[]> {
+    return executeQuery<any[]>('banking:getBrsRows', { bankLedgerId, fromDate, toDate });
+  },
+
+  async listPdcVouchers(): Promise<any[]> {
+    return executeQuery<any[]>('banking:listPdc', {});
+  },
+
+  async regularizePdcVoucher(voucherId: string): Promise<any> {
+    return executeQuery<any>('banking:regularizePdc', { voucherId });
   },
 
   // Bank Statement Import & Auto-Match
@@ -130,8 +154,14 @@ export const bankingService = {
     return executeQuery<CashCountRecord>('banking:recordCashCount', input);
   },
 
-  async checkCashLimit(cashLedgerId: string, limitPaise?: number) {
-    return executeQuery('banking:checkCashLimit', { cashLedgerId, limitPaise });
+  async checkCashLimit(
+    cashLedgerId: string,
+    limitPaise?: number
+  ): Promise<{ exceeds: boolean; currentBalancePaise: number; limitPaise: number; excessPaise: number }> {
+    return executeQuery<{ exceeds: boolean; currentBalancePaise: number; limitPaise: number; excessPaise: number }>(
+      'banking:checkCashLimit',
+      { cashLedgerId, limitPaise }
+    );
   },
 
   async getCashCountHistory(cashLedgerId: string, fromDate?: string, toDate?: string): Promise<CashCountRecord[]> {

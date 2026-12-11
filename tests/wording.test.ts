@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildGatewayMenuItems } from '../src/components/layout/gatewayMenuItems';
 import { SCREEN_TITLES } from '../src/labels';
 import { VIEW_SCOPE } from '../src/config/releaseScope';
+import { GLOSSARY_TERMS, lookupGlossaryTerm } from '../src/content/glossary';
 
 /**
  * The owner is an accountant, not a software user. Software words that leaked
@@ -48,5 +49,12 @@ describe('Plain-English wording', () => {
 
     expect(gstItem?.title).toBe('GST Returns');
     expect(SCREEN_TITLES.gstHub).toBe('GST Returns');
+  });
+
+  it('provides plain-English meanings in the glossary for every key accounting term', () => {
+    expect(GLOSSARY_TERMS.length).toBeGreaterThanOrEqual(13);
+    expect(lookupGlossaryTerm('ITC')?.term).toBe('Input tax credit');
+    expect(lookupGlossaryTerm('DCB')?.term).toBe('Demand, Collection and Balance');
+    expect(lookupGlossaryTerm('BRS')?.term).toBe('Bank reconciliation');
   });
 });

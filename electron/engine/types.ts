@@ -1,3 +1,5 @@
+export type { SqliteDatabase } from '../db/types';
+
 export interface PostVoucherEntryInput {
   id?: string;
   ledgerId: string;
@@ -10,8 +12,12 @@ export interface PostVoucherStockMovementInput {
   id?: string;
   itemId: string;
   godownId?: string;
+  batchNo?: string;
+  mfgDate?: string;
+  expiryDate?: string;
   movementType: 'IN' | 'OUT';
   qtyMilli: number;
+  freeQtyMilli?: number;
   ratePaise: number;
   amountPaise: number;
   discountPercent?: number;
@@ -20,6 +26,9 @@ export interface PostVoucherStockMovementInput {
   sgstPaise?: number;
   igstPaise?: number;
   totalPaise?: number;
+  isTaxInclusive?: boolean;
+  inclusiveRatePaise?: number;
+  serialNos?: string[];
 }
 
 export interface PostVoucherInput {
@@ -28,11 +37,15 @@ export interface PostVoucherInput {
   voucherType: string;
   seriesId?: string;
   voucherNumber?: string;
+  preserveRequestedNumber?: boolean;
   date: string; // YYYY-MM-DD
   referenceNo?: string;
   referenceDate?: string;
   partyLedgerId?: string;
+  sourceVoucherId?: string;
   isInterState?: boolean;
+  isRcm?: boolean;
+  isTaxInclusive?: boolean;
   narration?: string;
   subtotalPaise?: number;
   cgstPaise?: number;
@@ -43,6 +56,20 @@ export interface PostVoucherInput {
   entries: PostVoucherEntryInput[];
   stockMovements?: PostVoucherStockMovementInput[];
   isOptional?: boolean;
+  isPostDated?: boolean;
+  instrumentType?: string;
+  chequeNo?: string;
+  chequeDate?: string;
+  bankName?: string;
+  acPayee?: boolean;
+  transporterId?: string;
+  vehicleNumber?: string;
+  distanceKm?: number;
+  ewayBillNo?: string;
+  ewayBillDate?: string;
+  currencyCode?: string;
+  exchangeRatePaise?: number;
+  foreignTotalCents?: number;
   charges?: Array<{
     ledgerId: string;
     amountPaise: number;
@@ -62,6 +89,14 @@ export interface PostVoucherInput {
     costCentreId: string;
     amountPaise: number;
   }>;
+  tdsDeduction?: {
+    partyId: string;
+    sectionCode: string;
+    basePaise: number;
+    rateBp: number;
+    tdsPaise: number;
+    certNo?: string;
+  };
   performedBy?: string;
   overridePassword?: string;
   overrideReason?: string;

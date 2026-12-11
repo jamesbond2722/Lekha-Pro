@@ -4,16 +4,21 @@ export type AppView =
   | 'dashboard' 
   | 'vouchers' 
   | 'daybook' 
+  | 'ledgerStatement'
   | 'trialBalance' 
   | 'pnl' 
   | 'balanceSheet' 
+  | 'ratioAndCashFlow'
+  | 'exceptionReports'
   | 'stockSummary' 
+  | 'billsOutstanding'
   | 'gstSummary' 
   | 'masters' 
   | 'partners'
   | 'capitalNote'
   | 'xmlMigration' 
   | 'plugins'
+  | 'configure'
   | 'features'
   | 'editLog'
   | 'yearEndClosing'
@@ -25,7 +30,15 @@ export type AppView =
   | 'backupRestore'
   | 'compliance'
   | 'inventoryHub'
-  | 'institution';
+  | 'institution'
+  | 'scanBill'
+  | 'voiceAssistant'
+  | 'fixedAssetsSchedule'
+  | 'statutoryUpdates'
+  | 'blockedItcRegister'
+  | 'yearEndPack'
+  | 'proposedEntries'
+  | 'reconciliationWorkbench';
 
 export interface WorkspaceTab {
   id: string;
@@ -64,20 +77,28 @@ export interface Company {
   fileName?: string;
   /** False when the switcher could not read this company file. */
   readable?: boolean;
+  hasPassword?: boolean;
+  passwordHint?: string | null;
   entityType?: string;
   businessType?: string;
   icaiLevel?: string;
   gstScheme?: string;
   pinCode?: string;
   currencySymbol?: string;
+  defaultValuationMethod?: string;
+  negativeStockMode?: string;
 }
 
 export interface AccountGroup {
   id: string;
   name: string;
+  localName?: string;
+  alias?: string;
   parentGroupId?: string;
   nature: AccountingNature;
   affectsGrossProfit: boolean;
+  behavesLikeSubledger?: boolean;
+  nettDebitCredit?: boolean;
   isDefault?: boolean;
   isSystem?: boolean;
   isTemplate?: boolean;
@@ -89,6 +110,7 @@ export interface Ledger {
   id: string;
   companyId: string;
   name: string;
+  localName?: string;
   alias?: string;
   groupId: string;
   groupName?: string;
@@ -116,6 +138,9 @@ export interface Ledger {
   partnerId?: string | null;
   partnerRole?: 'NONE' | 'CAPITAL' | 'CURRENT' | 'DRAWINGS' | 'INTEREST' | 'REMUNERATION' | 'LOAN';
   isReserved?: boolean;
+  pan?: string;
+  panStatus?: string;
+  deducteeType?: 'individual' | 'huf' | 'company' | 'firm' | 'other';
 }
 
 import type { 
@@ -151,6 +176,7 @@ export interface VoucherEntry {
   type: 'Dr' | 'Cr';
   amountPaise: number;
   narration?: string;
+  bankDate?: string;
 }
 
 export interface StockEntry {
@@ -160,18 +186,58 @@ export interface StockEntry {
   hsnCode: string;
   qty: number;
   qtyMilli?: number;
+  freeQty?: number;
+  freeQtyMilli?: number;
   unitSymbol: string;
   ratePaise: number;
   amountPaise: number; // qty * ratePaise
   discountPercent?: number;
+  discountPaise?: number;
   gstRatePercent: number;
   cgstPaise: number;
   sgstPaise: number;
   igstPaise: number;
   totalPaise: number;
+  godownId?: string;
+  godownName?: string;
+  movementType?: 'IN' | 'OUT';
+  batchNo?: string;
+  mfgDate?: string;
+  expiryDate?: string;
+  serialNos?: string[];
+  isTaxInclusive?: boolean;
+  inclusiveRatePaise?: number;
   // F11 Plugin fields:
   weightKg?: number;
   dimensions?: string;
+}
+
+export interface VoucherBillRef {
+  id?: string;
+  ledgerId?: string;
+  refType: 'NewRef' | 'AgstRef' | 'Advance' | 'OnAccount';
+  refName: string;
+  amountPaise: number;
+  type: 'Dr' | 'Cr';
+  dueDate?: string;
+}
+
+export interface VoucherCharge {
+  id: string;
+  ledgerId: string;
+  ledgerName?: string;
+  amountPaise: number; // positive adds to invoice, negative deducts (discount)
+  gstRateBp?: number;
+  taxableFlag?: boolean;
+  percentBp?: number;
+  discountMode?: 'pre_tax_trade' | 'post_tax_cash';
+}
+
+export interface VoucherCostCentreAlloc {
+  entryIndex: number;
+  costCentreId: string;
+  costCentreName?: string;
+  amountPaise: number;
 }
 
 export interface Voucher {
@@ -187,20 +253,51 @@ export interface Voucher {
   partyGstin?: string;
   partyState?: string;
   partyStateCode?: string;
+  sourceVoucherId?: string;
   isInterState: boolean;
+  isTaxInclusive?: boolean;
+  isReverseCharge?: boolean;
   narration: string;
   entries: VoucherEntry[];
   stockEntries?: StockEntry[];
+  billReferences?: VoucherBillRef[];
+  charges?: VoucherCharge[];
+  costCentres?: VoucherCostCentreAlloc[];
+  tdsDeduction?: {
+    partyId: string;
+    sectionCode: string;
+    basePaise: number;
+    rateBp: number;
+    tdsPaise: number;
+    certNo?: string;
+  };
+  roundOffMethod?: 'nearest' | 'up' | 'down' | 'none';
+  roundOffLedgerId?: string;
   subtotalPaise: number;
   cgstTotalPaise: number;
   sgstTotalPaise: number;
   igstTotalPaise: number;
   roundOffPaise: number;
   totalAmountPaise: number;
-  // F11 eWay bill fields
+  // F11 eWay bill & E-Invoice fields
   transporterId?: string;
   vehicleNumber?: string;
-  distanceKm?: number;
+  distanceKm?: number; ewayBillNo?: string;
+  ewayBillDate?: string;
+  irn?: string;
+  irnAckNo?: string;
+  irnAckDate?: string;
+  irnQrCode?: string;
+  currencyCode?: string;
+  exchangeRatePaise?: number;
+  foreignTotalCents?: number;
+  isOptional?: boolean;
+  isPostDated?: boolean;
+  instrumentType?: string;
+  chequeNo?: string;
+  chequeDate?: string;
+  bankName?: string;
+  acPayee?: boolean;
   isCancelled?: boolean;
   cancelledAt?: string;
   cancelledReason?: string;
@@ -208,42 +305,5 @@ export interface Voucher {
   updatedAt: string;
 }
 
-export interface PluginSettings {
-  thermalReceipt: boolean;
-  thermalPaperWidth: '58mm' | '80mm';
-  whatsappShare: boolean;
-  customWeightDimensions: boolean;
-  eWayBillFields: boolean;
-  multiCurrency: boolean;
-  auditTrail: boolean;
-  defaultVisualMode: boolean; // true = Beginner Visual Mode, false = Tally Classic Mode
-  theme: 'tally' | 'modernDark' | 'cleanLight';
-}
-
-export interface AuditLog {
-  id: string;
-  companyId: string;
-  timestamp: string;
-  action: 'CREATE' | 'UPDATE' | 'DELETE' | 'BACKUP' | 'RESTORE';
-  entityType: 'VOUCHER' | 'LEDGER' | 'STOCK_ITEM' | 'COMPANY' | 'SYSTEM';
-  entityName: string;
-  details: string;
-}
-
-export interface FullBackupData {
-  version: string;
-  exportedAt: string;
-  companies: Company[];
-  groups: AccountGroup[];
-  stockGroups?: StockGroup[];
-  categories?: StockCategory[];
-  godowns?: Godown[];
-  ledgers: Ledger[];
-  units: Unit[];
-  stockItems: StockItem[];
-  vouchers: Voucher[];
-  pluginSettings: PluginSettings;
-  auditLogs: AuditLog[];
-}
-
 export * from './indianStates';
+export * from './settingsAndBackupTypes';

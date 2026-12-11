@@ -4,6 +4,7 @@
  * Rule: Strictly < 300 lines.
  */
 
+import { getDbBridge } from './dbBridge';
 import type {
   BatchRecord,
   BatchStock,
@@ -21,10 +22,11 @@ import type {
 import type { ItemValuationResult } from '../../electron/engine/inventory/valuationEngine';
 
 async function executeQuery<T>(name: string, params?: any): Promise<T> {
-  if (typeof window !== 'undefined' && (window as any).electronAPI?.executeQuery) {
-    return (window as any).electronAPI.executeQuery(name, params);
+  const db = getDbBridge();
+  if (db?.query) {
+    return await db.query(name, params);
   }
-  throw new Error('Electron API not available');
+  throw new Error('LekhaPro database bridge not available');
 }
 
 export const inventoryAdvancedService = {
@@ -114,6 +116,10 @@ export const inventoryAdvancedService = {
     return executeQuery('inventory:getBom', { bomId });
   },
 
+  async listBoms(): Promise<Array<BomRecord & { itemName: string }>> {
+    return executeQuery('inventory:listBoms');
+  },
+
   async executeManufacturing(input: {
     bomId: string;
     producedQtyMilli: number;
@@ -198,11 +204,21 @@ export const inventoryAdvancedService = {
     return executeQuery('inventory:computeAbc', options);
   },
 
-  async getSlowMoving(daysThreshold?: number) {
+  async getSlowMoving(
+    daysThreshold?: number
+  ): Promise<Array<{ itemId: string; itemName: string; currentStockMilli: number; lastOutDate: string | null; isDeadStock: boolean }>> {
     return executeQuery('inventory:getSlowMoving', { daysThreshold });
   },
 
   // Valuation
+  async computeValuation(itemId: string, asOfDate: string, method?: string): Promise<ItemValuationResult> {
+    return executeQuery('inventory:computeValuation', { itemId, asOfDate, method });
+  },
+
+  async compareValuations(itemId: string, asOfDate: string): Promise<Record<string, ItemValuationResult>> {
+    return executeQuery('inventory:compareValuations', { itemId, asOfDate });
+  },
+
   async computeValuationFifo(itemId: string, asOfDate: string): Promise<ItemValuationResult> {
     return executeQuery('inventory:computeValuationFifo', { itemId, asOfDate });
   },
@@ -211,11 +227,34 @@ export const inventoryAdvancedService = {
     return executeQuery('inventory:computeValuationWeightedAvg', { itemId, asOfDate });
   },
 
-  async recalculateCogs(itemId: string, fromDate: string) {
+  async recalculateCogs(
+    itemId: string,
+    fromDate: string
+  ): Promise<{ updatedOutMovementsCount: number; newCogsPaise: number }> {
     return executeQuery('inventory:recalculateCogs', { itemId, fromDate });
   },
 
   async getTotalClosingStock(asOfDate: string): Promise<number> {
     return executeQuery('inventory:getTotalClosingStock', { asOfDate });
+  },
+
+  async getStockAgeing(asOfDate: string): Promise<any[]> {
+    return executeQuery('inventory:getStockAgeing', { asOfDate });
+  },
+
+  async getItemProfitability(options?: { fromDate?: string; toDate?: string }): Promise<any[]> {
+    return executeQuery('inventory:getItemProfitability', options);
+  },
+
+  async getGodownSummary(asOfDate: string): Promise<any[]> {
+    return executeQuery('inventory:getGodownSummary', { asOfDate });
+  },
+
+  async getItemMovementRegister(itemId: string, fromDate?: string, toDate?: string): Promise<any> {
+    return executeQuery('inventory:getItemMovementRegister', { itemId, fromDate, toDate });
+  },
+
+  async getInventoryExceptions(asOfDate: string): Promise<{ negativeItems: any[]; expiredBatches: any[]; nearExpiryBatches: any[] }> {
+    return executeQuery('inventory:getExceptions', { asOfDate });
   }
 };
